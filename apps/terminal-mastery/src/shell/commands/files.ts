@@ -2,12 +2,13 @@
 
 import { L, m } from "@mastery/i18n/text";
 
+import { gunzipData, rawSize, unpackTar } from "../archive";
 import { globToRegExp } from "../glob";
 import { formatTime, humanSize, modeString, parseOctal, typeChar } from "../format";
 import type { Ctx, NativeCommand } from "../types";
-import { FsError, basename, compareNames, dirname, joinPath, normalizePath, type Node } from "../vfs";
+import { FsError, GROUPS, USERS, basename, compareNames, dirname, groupId, joinPath, normalizePath, type Node } from "../vfs";
 import { say } from "../words";
-import { fsFail, joinLines, lines, optionError, parseOpts, readInputs } from "./util";
+import { fsFail, joinLines, lines, notSimulated, optionError, parseOpts, readInputs } from "./util";
 
 // ── ls ──────────────────────────────────────────────────────────────────────
 
@@ -48,11 +49,16 @@ function columns(names: string[], width = 80): string {
 const ls: NativeCommand = ctx => {
     const parsed = parseOpts("ls", ctx.args, {
         flags: "aAlhRdrtS1FUicx",
-        long: { all: "a", "almost-all": "A", "human-readable": "h", recursive: "R", directory: "d", reverse: "r", color: "c", classify: "F" },
+        long: { all: "a", "almost-all": "A", "human-readable": "h", recursive: "R", directory: "d", reverse: "r", color: "c", classify: "F", sort: "s" },
+        values: "s",
         lenientLong: true,
     });
     if (parsed.error) return optionError(ctx, parsed);
     const { flags } = parsed;
+    // `--sort=size` and `--sort=time` are `-S` and `-t`.
+    if (parsed.values.s === "size") flags.add("S");
+    else if (parsed.values.s === "time") flags.add("t");
+    else if (parsed.values.s !== undefined && parsed.values.s !== "name") return notSimulated(ctx, `--sort=${parsed.values.s}`);
     const vfs = ctx.shell.vfs;
     const long = flags.has("l");
     const operands = parsed.operands.length > 0 ? parsed.operands : ["."];
@@ -78,7 +84,7 @@ const ls: NativeCommand = ctx => {
         const rows = entries.map(entry => {
             const { node } = entry;
             const links =
-                node.type === "dir" ? 2 + Object.values(node.children).filter(child => child.type === "dir").length : 1;
+                node.type === "dir" ? 2 + Object.values(node.children).filter(child => child.type === "dir").length : vfs.linkCount(node);
             let name = classify(entry, flags.has("F"));
             if (node.type === "link") name = `${entry.name} -> ${node.target}`;
             return [
@@ -152,9 +158,15 @@ const ls: NativeCommand = ctx => {
     for (const operand of operands) {
         const path = ctx.shell.resolve(operand);
         try {
+            const own = vfs.need(path, false);
+            // With `-l`, `-d` or `-F` a link to a folder is shown as the link itself (`link/` shows the folder).
+            if (own.type === "link" && !operand.endsWith("/") && (long || flags.has("d") || flags.has("F"))) {
+                files.push({ name: operand, path, node: own });
+                continue;
+            }
             const node = vfs.need(path);
             if (node.type === "dir" && !flags.has("d")) dirs.push(operand);
-            else files.push({ name: operand, path, node: vfs.need(path, false) });
+            else files.push({ name: operand, path, node: own });
         } catch (error) {
             status = 2;
             ctx.io.err(`ls: cannot access '${operand}': ${error instanceof FsError ? error.message : "error"}\n`);
@@ -381,6 +393,12 @@ const rm: NativeCommand = ctx => {
                 }
                 continue;
             }
+            // `rm -r link/` means the folder behind the link, which `rm` will not take away through it.
+            if (node.type === "link" && name.endsWith("/")) {
+                status = 1;
+                ctx.io.err(`rm: cannot remove '${name}': Not a directory\n`);
+                continue;
+            }
             if (node.type === "dir" && !recursive) {
                 if (parsed.flags.has("d") && Object.keys(node.children).length === 0) ctx.shell.vfs.removeEmptyDir(path);
                 else {
@@ -547,35 +565,67 @@ const mv: NativeCommand = ctx => {
 };
 
 const ln: NativeCommand = ctx => {
-    const parsed = parseOpts("ln", ctx.args, { flags: "sfv", long: { symbolic: "s", force: "f" } });
+    const parsed = parseOpts("ln", ctx.args, { flags: "sfvn", long: { symbolic: "s", force: "f", verbose: "v", "no-dereference": "n" } });
     if (parsed.error) return optionError(ctx, parsed);
-    if (parsed.operands.length < 1) {
+    const { flags, operands } = parsed;
+    if (operands.length === 0) {
         ctx.io.err("ln: missing file operand\nTry 'ln --help' for more information.\n");
         return 1;
     }
-    const [sourceName, linkName] = parsed.operands as [string, string | undefined];
     const vfs = ctx.shell.vfs;
-    const name = linkName ?? basename(sourceName);
-    const { path: link } = vfs.isDir(ctx.shell.resolve(name))
-        ? { path: joinPath(ctx.shell.resolve(name), basename(sourceName)) }
-        : { path: ctx.shell.resolve(name) };
-    try {
-        if (parsed.flags.has("f") && vfs.exists(link)) vfs.remove(link);
-        if (parsed.flags.has("s")) vfs.symlink(sourceName, link);
-        else {
-            // A hard link shares the content; a copy is the closest thing the simulator keeps.
-            vfs.copy(ctx.shell.resolve(sourceName), link);
+    const symbolic = flags.has("s");
+    const kind = symbolic ? "symbolic" : "hard";
+    // `ln -s TARGET` makes the link here, under the target's name.
+    const destination = operands.length === 1 ? "." : operands[operands.length - 1]!;
+    const sources = operands.length === 1 ? operands : operands.slice(0, -1);
+    const own = () => {
+        try {
+            return vfs.lookup(ctx.shell.resolve(destination), false);
+        } catch {
+            return null;
         }
-        return 0;
-    } catch (error) {
-        const message = error instanceof FsError ? error.message : "error";
-        ctx.io.err(
-            error instanceof FsError && error.kind === "EEXIST"
-                ? `ln: failed to create ${parsed.flags.has("s") ? "symbolic" : "hard"} link '${name}': File exists\n`
-                : `ln: failed to access '${sourceName}': ${message}\n`,
-        );
+    };
+    // `-n`: a link to a folder is replaced like any file, not entered.
+    const into = vfs.isDir(ctx.shell.resolve(destination)) && !(flags.has("n") && own()?.type === "link");
+    if (sources.length > 1 && !into) {
+        ctx.io.err(`ln: target '${destination}': Not a directory\n`);
         return 1;
     }
+    let status = 0;
+    for (const source of sources) {
+        const name = !into ? destination : operands.length === 1 ? basename(source) : `${destination.replace(/\/$/, "")}/${basename(source)}`;
+        const link = ctx.shell.resolve(name);
+        try {
+            const node = symbolic ? null : vfs.lookup(ctx.shell.resolve(source), false);
+            if (!symbolic && !node) {
+                ctx.io.err(`ln: failed to access '${source}': No such file or directory\n`);
+                status = 1;
+                continue;
+            }
+            if (node?.type === "dir") {
+                ctx.io.err(`ln: ${source}: hard link not allowed for directory\n`);
+                status = 1;
+                continue;
+            }
+            const existing = vfs.lookup(link, false);
+            if (existing && flags.has("f")) {
+                if (existing.type === "dir") {
+                    ctx.io.err(`ln: ${name}: cannot overwrite directory\n`);
+                    status = 1;
+                    continue;
+                }
+                vfs.remove(link);
+            }
+            if (node) vfs.link(node, link);
+            else vfs.symlink(source, link);
+            if (flags.has("v")) ctx.io.out(`'${name}' ${symbolic ? "->" : "=>"} '${source}'\n`);
+        } catch (error) {
+            status = 1;
+            const message = error instanceof FsError ? error.message : "error";
+            ctx.io.err(`ln: failed to create ${kind} link '${name}': ${message}\n`);
+        }
+    }
+    return status;
 };
 
 // ── permissions ─────────────────────────────────────────────────────────────
@@ -671,42 +721,74 @@ const chmod: NativeCommand = ctx => {
     return status;
 };
 
-/** `chown` and `chgrp`: a normal user may not give files away, so only "no change" succeeds. */
+/**
+ * `chown` and `chgrp`. Only root gives a file to another user; an owner may hand it to a group they are
+ * in themselves.
+ */
 const chown: NativeCommand = ctx => {
-    const group = ctx.name === "chgrp";
-    const operands = ctx.args.filter(arg => !/^-[RvcfhH]+$/.test(arg) && arg !== "--recursive");
-    const [spec, ...files] = operands;
+    const byGroup = ctx.name === "chgrp";
+    const parsed = parseOpts(ctx.name, ctx.args, { flags: "Rvcfh", long: { recursive: "R", verbose: "v", changes: "c", silent: "f", quiet: "f" } });
+    if (parsed.error) return optionError(ctx, parsed);
+    const { flags } = parsed;
+    const [spec, ...files] = parsed.operands;
     if (spec === undefined || files.length === 0) {
         ctx.io.err(`${ctx.name}: missing operand${spec === undefined ? "" : ` after ‘${spec}’`}\nTry '${ctx.name} --help' for more information.\n`);
         return 1;
     }
-    const [owner, owningGroup] = group ? ["", spec] : (spec.split(/[:.]/, 2) as [string, string | undefined]);
-    if (owner !== "" && !["user", "root", "1000", "0"].includes(owner)) {
-        ctx.io.err(`chown: invalid user: ‘${spec}’\n`);
+    const vfs = ctx.shell.vfs;
+    const who = vfs.identity;
+    const [ownerSpec, groupSpec] = byGroup ? ["", spec] : (spec.split(/[:.](.*)/s) as [string, string | undefined]);
+    const userName = (text: string) => Object.entries(USERS).find(([name, id]) => text === name || text === String(id))?.[0];
+    const known = [...new Set([...Object.keys(GROUPS), ...who.groups])];
+    const groupName = (text: string) => known.find(name => text === name || text === String(groupId(name, who)));
+    const owner = ownerSpec === "" ? undefined : userName(ownerSpec);
+    if (ownerSpec !== "" && owner === undefined) {
+        ctx.io.err(`${ctx.name}: invalid user: ‘${spec}’\n`);
         return 1;
     }
-    if (owningGroup !== undefined && owningGroup !== "" && !["user", "root", "sudo", "1000", "0", "27"].includes(owningGroup)) {
+    // `chown name: file` also takes that account's own group.
+    let group = groupSpec === undefined ? undefined : groupSpec === "" ? owner : groupName(groupSpec);
+    if (groupSpec !== undefined && groupSpec !== "" && group === undefined) {
         ctx.io.err(`${ctx.name}: invalid group: ‘${spec}’\n`);
         return 1;
     }
     let status = 0;
-    for (const file of files) {
-        let node;
-        try {
-            node = ctx.shell.vfs.lookup(ctx.shell.resolve(file));
-        } catch {
-            node = undefined;
-        }
-        if (!node) {
-            ctx.io.err(`${ctx.name}: cannot access '${file}': No such file or directory\n`);
+    const change = (path: string, shown: string, follow: boolean) => {
+        const node = vfs.need(path, follow);
+        const newOwner = owner ?? node.owner;
+        const newGroup = group ?? node.group;
+        const allowed =
+            who.name === "root" || (node.owner === who.name && newOwner === node.owner && (newGroup === node.group || who.groups.includes(newGroup)));
+        const before = byGroup ? node.group : owner !== undefined && group === undefined ? node.owner : `${node.owner}:${node.group}`;
+        const after = byGroup ? newGroup : owner !== undefined && group === undefined ? newOwner : `${newOwner}:${newGroup}`;
+        const what = owner === undefined ? "group" : "ownership";
+        if (!allowed) {
             status = 1;
-            continue;
+            if (!flags.has("f")) ctx.io.err(`${ctx.name}: changing ${what} of '${shown}': Operation not permitted\n`);
+            return;
         }
-        const sameOwner = owner === "" || owner === node.owner || (owner === "1000" && node.owner === "user");
-        const sameGroup = owningGroup === undefined || owningGroup === "" || owningGroup === node.group || (owningGroup === "1000" && node.group === "user");
-        if (sameOwner && sameGroup) continue;
-        ctx.io.err(`${ctx.name}: changing ${group ? "group" : "ownership"} of '${file}': Operation not permitted\n`);
-        status = 1;
+        const changed = newOwner !== node.owner || newGroup !== node.group;
+        node.owner = newOwner;
+        node.group = newGroup;
+        if (flags.has("v") || (flags.has("c") && changed)) {
+            ctx.io.out(changed ? `changed ${what} of '${shown}' from ${before} to ${after}\n` : `${what} of '${shown}' retained as ${after}\n`);
+        }
+    };
+    for (const file of files) {
+        const path = ctx.shell.resolve(file);
+        try {
+            if (!vfs.lookup(path)) throw new FsError("ENOENT", path);
+            if (flags.has("R") && vfs.lookup(path, false)?.type === "dir") {
+                const found: string[] = [];
+                vfs.walk(path, entry => found.push(entry));
+                // Deepest first, so a folder stays open until its content is done.
+                for (const entry of found.reverse()) change(entry, `${file.replace(/\/$/, "")}${entry.slice(path.length)}`, false);
+            } else change(path, file, true);
+        } catch (error) {
+            status = 1;
+            const message = error instanceof FsError ? error.message : "error";
+            ctx.io.err(`${ctx.name}: cannot access '${file}': ${message}\n`);
+        }
     }
     return status;
 };
@@ -738,7 +820,7 @@ const stat: NativeCommand = ctx => {
             }
             ctx.io.out(
                 `  File: ${name}${node.type === "link" ? ` -> ${node.target}` : ""}\n  Size: ${ctx.shell.vfs.size(node)}\t\tBlocks: 8          IO Block: 4096   ${kind}\n` +
-                    `Access: (${octal}/${typeChar(node)}${modeString(node.mode)})  Uid: ( 1000/ ${node.owner})   Gid: ( 1000/ ${node.group})\n` +
+                    `Access: (${octal}/${typeChar(node)}${modeString(node.mode)})  Uid: (${String(USERS[node.owner] ?? 1001).padStart(5)}/ ${node.owner})   Gid: (${String(groupId(node.group, ctx.shell.vfs.identity)).padStart(5)}/ ${node.group})\n` +
                     `Modify: ${modified}\n`,
             );
         } catch (error) {
@@ -756,8 +838,20 @@ const file: NativeCommand = ctx => {
             const node = ctx.shell.vfs.need(ctx.shell.resolve(name), false);
             let kind: string;
             if (node.type === "dir") kind = "directory";
-            else if (node.type === "link") kind = `symbolic link to ${node.target}`;
-            else if (node.content === "") kind = "empty";
+            else if (node.type === "link") {
+                let broken = false;
+                try {
+                    broken = !ctx.shell.vfs.lookup(ctx.shell.resolve(name));
+                } catch {
+                    broken = true;
+                }
+                kind = `${broken ? "broken " : ""}symbolic link to ${node.target}`;
+            } else if (node.content === "") kind = "empty";
+            else if (gunzipData(node.content)) {
+                const packed = gunzipData(node.content)!;
+                const from = packed.name === "" ? "" : ` was "${packed.name}",`;
+                kind = `gzip compressed data,${from} from Unix, original size modulo 2^32 ${rawSize(packed.data)}`;
+            } else if (unpackTar(node.content)) kind = "POSIX tar archive (GNU)";
             else if (node.content.startsWith("\u007fELF")) kind = "ELF 64-bit LSB executable, x86-64";
             else if (node.content.startsWith("#!")) kind = `${node.content.split("\n")[0]!.includes("bash") ? "Bourne-Again shell" : "POSIX shell"} script, ASCII text executable`;
             else kind = "ASCII text";

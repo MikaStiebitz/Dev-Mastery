@@ -113,6 +113,15 @@ export const frontendApp = defineApp({
             rule: { kind: "course", course: "css-basics" },
         },
         {
+            id: "semantic-html",
+            title: { en: "For everyone", de: "Für alle" },
+            description: {
+                en: "Finish HTML semantics and accessibility.",
+                de: "Schließe HTML-Semantik und Barrierefreiheit ab.",
+            },
+            rule: { kind: "course", course: "html-a11y" },
+        },
+        {
             id: "layout-pro",
             title: { en: "Layout wizard", de: "Layout-Zauberer" },
             description: { en: "Finish Layout and responsive.", de: "Schließe Layout und Responsive ab." },
@@ -160,7 +169,8 @@ export const frontendApp = defineApp({
         {
             id: "everything",
             title: { en: "Frontend Master", de: "Frontend-Meister" },
-            description: { en: "Pass all four exams.", de: "Bestehe alle vier Prüfungen." },
+            // Four, though there are five exams: whoever earned this before the fifth keeps it.
+            description: { en: "Pass four final exams.", de: "Bestehe vier Abschlussprüfungen." },
             rule: { kind: "custom", test: context => context.passedExams.length >= 4 },
         },
     ],

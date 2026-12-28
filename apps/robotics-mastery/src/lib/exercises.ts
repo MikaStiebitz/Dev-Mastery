@@ -2,10 +2,12 @@ import { slashAsPoint } from "@mastery/i18n/numbers";
 
 import type {
     ArmExercise,
+    AstarExercise,
     CircuitExercise,
     DriveExercise,
     FilterExercise,
     FrameExercise,
+    GridCell,
     MatchExercise,
     NumericPart,
     OrderExercise,
@@ -130,6 +132,14 @@ const UNITS: Record<string, readonly [string, number]> = {
     Ohm: ["resistance", 1],
     kOhm: ["resistance", 1e3],
     MOhm: ["resistance", 1e6],
+    C: ["charge", 1],
+    mC: ["charge", 1e-3],
+    µC: ["charge", 1e-6],
+    uC: ["charge", 1e-6],
+    nC: ["charge", 1e-9],
+    Hz: ["frequency", 1],
+    kHz: ["frequency", 1e3],
+    MHz: ["frequency", 1e6],
     m: ["length", 1],
     mm: ["length", 1e-3],
     cm: ["length", 1e-2],
@@ -176,6 +186,10 @@ const UNIT_WORDS: Record<string, readonly string[]> = {
     kΩ: ["kohms", "kohmios", "کیلواهم", "کیلو اهم", "किलोओम", "किलोओह्म"],
     MΩ: ["مگااهم", "مگا اهم", "मेगाओम", "मेगाओह्म"],
     m: ["متر", "मीटर"],
+    mC: ["میلیکولن", "میلی کولن", "मिलीकूलॉम"],
+    µC: ["میکروکولن", "میکرو کولن", "माइक्रोकूलॉम"],
+    Hz: ["hertz", "hercios", "هرتز", "हर्ट्ज़", "हर्ट्ज"],
+    kHz: ["کیلوهرتز", "کیلو هرتز", "किलोहर्ट्ज़", "किलोहर्ट्ज"],
     cm: ["سانتیمتر", "سانتی متر", "सेमी", "सेंटीमीटर"],
     mm: ["میلیمتر", "میلی متر", "मिमी", "मिलीमीटर"],
     s: ["sn", "ثانیه", "सेकंड"],
@@ -443,6 +457,79 @@ export function filterResult(exercise: FilterExercise, alpha: number): FilterRes
             { id: "drift", ok: metrics.drift <= exercise.maxDrift },
         ],
     };
+}
+
+/* ── A* ── */
+
+const cellKey = ([x, y]: GridCell) => `${x},${y}`;
+
+/** How far A* has got: the cost and predecessor of every cell seen, the open and the expanded cells. */
+export interface AstarState {
+    g: ReadonlyMap<string, number>;
+    parent: ReadonlyMap<string, string>;
+    open: ReadonlySet<string>;
+    closed: ReadonlySet<string>;
+    /** The goal has been picked: the path is found. */
+    done: boolean;
+}
+
+/** The Manhattan distance from a cell to the goal. */
+export function astarHeuristic(exercise: AstarExercise, [x, y]: GridCell): number {
+    return Math.abs(exercise.goal[0] - x) + Math.abs(exercise.goal[1] - y);
+}
+
+export function astarExpand(exercise: AstarExercise, state: AstarState, cell: GridCell): AstarState {
+    const key = cellKey(cell);
+    const g = new Map(state.g);
+    const parent = new Map(state.parent);
+    const open = new Set(state.open);
+    const closed = new Set(state.closed).add(key);
+    open.delete(key);
+    if (key === cellKey(exercise.goal)) return { g, parent, open, closed, done: true };
+    const cost = g.get(key)! + 1;
+    for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+    ] as const) {
+        const next: GridCell = [cell[0] + dx, cell[1] + dy];
+        const nextKey = cellKey(next);
+        if (next[0] < 0 || next[1] < 0 || next[0] >= exercise.cols || next[1] >= exercise.rows) continue;
+        if (closed.has(nextKey) || exercise.walls.some(wall => cellKey(wall) === nextKey)) continue;
+        if (cost >= (g.get(nextKey) ?? Infinity)) continue;
+        g.set(nextKey, cost);
+        parent.set(nextKey, key);
+        open.add(nextKey);
+    }
+    return { g, parent, open, closed, done: false };
+}
+
+/** The state at the beginning: the start is expanded, its neighbours are open. */
+export function astarStart(exercise: AstarExercise): AstarState {
+    const key = cellKey(exercise.start);
+    const blank = { g: new Map([[key, 0]]), parent: new Map<string, string>(), closed: new Set<string>() };
+    return astarExpand(exercise, { ...blank, open: new Set([key]), done: false }, exercise.start);
+}
+
+/** The values of an open cell, and whether A* may expand it now: no open cell has a smaller f. */
+export function astarChoice(exercise: AstarExercise, state: AstarState, cell: GridCell) {
+    const f = (key: string) => {
+        const [x, y] = key.split(",").map(Number) as [number, number];
+        return state.g.get(key)! + astarHeuristic(exercise, [x, y]);
+    };
+    const key = cellKey(cell);
+    const g = state.g.get(key) ?? 0;
+    const h = astarHeuristic(exercise, cell);
+    const ok = !state.done && state.open.has(key) && f(key) === Math.min(...[...state.open].map(f));
+    return { g, h, f: g + h, ok };
+}
+
+/** The cells of the path from the start to the goal, once the goal is reached. */
+export function astarPath(exercise: AstarExercise, state: AstarState): string[] {
+    const path: string[] = [];
+    for (let key: string | undefined = cellKey(exercise.goal); key; key = state.parent.get(key)) path.unshift(key);
+    return state.done ? path : [];
 }
 
 export const allOk = (checks: readonly Check[]) => checks.every(check => check.ok);

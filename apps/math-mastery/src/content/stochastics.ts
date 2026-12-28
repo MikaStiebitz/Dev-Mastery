@@ -18,6 +18,118 @@ function median(values: readonly number[]): number {
 
 const list = (values: readonly number[]) => values.join(";\\ ");
 
+/** P(X ≤ k) of a binomial distribution. */
+function cumulative(n: number, p: number, k: number): number {
+    let sum = 0;
+    for (let i = 0; i <= k; i += 1) sum += nCr(n, i) * p ** i * (1 - p) ** (n - i);
+    return sum;
+}
+
+interface TestSetup {
+    n: number;
+    p: number;
+    /** The significance level in percent. */
+    alpha: number;
+    /** Left-tailed: the region is {0, …, k}. Right-tailed: {k, …, n}. */
+    k: number;
+}
+
+/**
+ * Binomial tests whose rejection region can be read off a table of four-decimal values: it is not
+ * empty, and no value near its edge is so close to α that rounding would decide.
+ */
+function testSetups(tail: "left" | "right"): TestSetup[] {
+    const setups: TestSetup[] = [];
+    for (const n of [20, 25, 30, 40, 50])
+        for (const p of [0.2, 0.25, 0.3, 0.4, 0.5, 0.6])
+            for (const alpha of [1, 5, 10]) {
+                const tailOf = (k: number) => (tail === "left" ? cumulative(n, p, k) : 1 - cumulative(n, p, k - 1));
+                const inside = Array.from({ length: n + 1 }, (_, k) => k).filter(k => tailOf(k) <= alpha / 100);
+                const k = tail === "left" ? inside.at(-1) : inside[0];
+                if (k === undefined || k < 2 || k > n - 2) continue;
+                const clear = [k - 1, k, k + 1].every(j => Math.abs(tailOf(j) - alpha / 100) > 0.0006);
+                if (clear) setups.push({ n, p, alpha, k });
+            }
+    return setups;
+}
+
+const LEFT_TESTS = testSetups("left");
+const RIGHT_TESTS = testSetups("right");
+
+/** "$P(X \\le 3) = 0.0160$; …" for the given counts. */
+const table = (n: number, p: number, counts: readonly number[]) =>
+    counts.map(k => `$P(X \\le ${k}) = ${cumulative(n, p, k).toFixed(4)}$`).join("; ");
+
+/** Claims with a suspicion that has a direction. */
+const SUSPICIONS = [
+    {
+        story: L(
+            "A maker says that 3 % of its lamps are faulty. A shop suspects that there are more.",
+            "Ein Hersteller sagt, dass 3 % seiner Lampen defekt sind. Ein Geschäft vermutet, dass es mehr sind.",
+        ),
+        p: 0.03,
+        more: true,
+    },
+    {
+        story: L(
+            "A medicine is said to help in 70 % of cases. A doctor suspects that it helps less often.",
+            "Ein Medikament soll in 70 % der Fälle helfen. Eine Ärztin vermutet, dass es seltener hilft.",
+        ),
+        p: 0.7,
+        more: false,
+    },
+    {
+        story: L(
+            "A party got 40 % at the last election. It fears that it has lost support.",
+            "Eine Partei hatte bei der letzten Wahl 40 %. Sie befürchtet, an Zustimmung verloren zu haben.",
+        ),
+        p: 0.4,
+        more: false,
+    },
+    {
+        story: L(
+            "A firm says that 90 % of its parcels arrive the next day. A customer thinks the share is smaller.",
+            "Eine Firma sagt, dass 90 % ihrer Pakete am nächsten Tag ankommen. Ein Kunde hält den Anteil für kleiner.",
+        ),
+        p: 0.9,
+        more: false,
+    },
+    {
+        story: L(
+            "80 % of a kind of seed germinate. A gardener hopes that a new method raises this share.",
+            "80 % einer Saatgutsorte keimen. Eine Gärtnerin hofft, dass eine neue Methode diesen Anteil erhöht.",
+        ),
+        p: 0.8,
+        more: true,
+    },
+    {
+        story: L(
+            "10 % of customers used to buy a warranty. After an advert the shop hopes that more do.",
+            "Bisher kauften 10 % der Kunden eine Garantie. Nach einer Werbung hofft das Geschäft, dass es mehr sind.",
+        ),
+        p: 0.1,
+        more: true,
+    },
+] as const;
+
+/** The quantile of the usual confidence level of 95 %. */
+const Z95 = 1.96;
+
+/** The half-width of the 95 % interval around the relative frequency h. */
+const margin = (h: number, n: number) => Z95 * Math.sqrt((h * (1 - h)) / n);
+
+/** Whether rounding to three decimals is safe: the value is not close to a half step. */
+const clearAtThree = (value: number) => Math.abs(((value * 1000) % 1) - 0.5) > 0.1;
+
+/** Samples whose margin and limits round without doubt, with at least 10 hits and 10 misses. */
+const SAMPLES: readonly { n: number; hits: number }[] = [100, 200, 250, 400, 500, 800, 1000, 2000].flatMap(n =>
+    [0.15, 0.2, 0.3, 0.35, 0.4, 0.45, 0.55, 0.6, 0.65, 0.7, 0.8].flatMap(h => {
+        const e = margin(h, n);
+        const hits = Math.round(h * n);
+        return [e, h - e, h + e].every(clearAtThree) ? [{ n, hits }] : [];
+    }),
+);
+
 export const STOCHASTICS: readonly Level[] = [
     {
         id: "mean-median",
@@ -1098,6 +1210,528 @@ export const STOCHASTICS: readonly Level[] = [
                     explain: L(
                         m`All probabilities add up to 1: $1 - ${num(a)} - ${num(b)} = ${num(c)}$`,
                         m`Alle Wahrscheinlichkeiten ergeben zusammen 1: $1 - ${num(a)} - ${num(b)} = ${num(c)}$`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "hypothesis-tests",
+        title: L("Testing a hypothesis", "Hypothesen testen"),
+        summary: L(
+            "Deciding with data whether a claim about a probability still holds.",
+            "Mit Daten entscheiden, ob eine Behauptung über eine Wahrscheinlichkeit noch haltbar ist.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "A test checks a claim about a probability $p$ with data. The claim is the **null hypothesis** $H_0$, say $p = 0.5$. What is suspected instead is the **alternative** $H_1$: $p < 0.5$ (a **left-tailed** test) or $p > 0.5$ (a **right-tailed** test).",
+                    "Ein Test prüft eine Behauptung über eine Wahrscheinlichkeit $p$ mit Daten. Die Behauptung ist die **Nullhypothese** $H_0$, etwa $p = 0.5$. Was man stattdessen vermutet, ist die **Gegenhypothese** $H_1$: $p < 0.5$ (ein **linksseitiger** Test) oder $p > 0.5$ (ein **rechtsseitiger** Test).",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "You run $n$ trials and count the hits $X$. If $H_0$ is true, $X$ is binomial, so you know which counts are rare. The **rejection region** $K$ holds the counts that speak for $H_1$ and together have a probability of at most $\\alpha$, the **significance level** (often $5\\,\\%$). If the count you observe lies in $K$, you reject $H_0$.",
+                    "Du machst $n$ Versuche und zählst die Treffer $X$. Stimmt $H_0$, ist $X$ binomialverteilt, du weißt also, welche Anzahlen selten sind. Der **Ablehnungsbereich** $K$ enthält die Anzahlen, die für $H_1$ sprechen und zusammen höchstens die Wahrscheinlichkeit $\\alpha$ haben, das **Signifikanzniveau** (oft $5\\,\\%$). Liegt die beobachtete Anzahl in $K$, verwirfst du $H_0$.",
+                ),
+            },
+            {
+                type: "math",
+                tex: [
+                    "H_1: p < p_0 \\Rightarrow P(X \\le k) \\le \\alpha, \\quad K = \\{0, \\ldots, k\\}",
+                    "H_1: p > p_0 \\Rightarrow P(X \\ge k) \\le \\alpha, \\quad K = \\{k, \\ldots, n\\}",
+                    "P(X \\ge k) = 1 - P(X \\le k - 1)",
+                ],
+                caption: L(
+                    "On the left take the largest $k$ that fits, on the right the smallest.",
+                    "Links nimmt man das größte $k$, das passt, rechts das kleinste.",
+                ),
+            },
+            {
+                type: "example",
+                title: L(
+                    "$n = 20$, $H_0: p = 0.5$, $H_1: p < 0.5$, $\\alpha = 5\\,\\%$",
+                    "$n = 20$, $H_0: p = 0.5$, $H_1: p < 0.5$, $\\alpha = 5\\,\\%$",
+                ),
+                steps: [
+                    L("$P(X \\le 5) = 0.0207$, still at most $0.05$", "$P(X \\le 5) = 0.0207$, noch höchstens $0.05$"),
+                    L("$P(X \\le 6) = 0.0577$, already too much", "$P(X \\le 6) = 0.0577$, schon zu viel"),
+                    L(
+                        "So $K = \\{0, \\ldots, 5\\}$. With $7$ hits you do not reject $H_0$, with $4$ you do.",
+                        "Also $K = \\{0, \\ldots, 5\\}$. Bei $7$ Treffern verwirfst du $H_0$ nicht, bei $4$ schon.",
+                    ),
+                ],
+            },
+            {
+                type: "figure",
+                figure: {
+                    view: [-1, 21, -0.03, 0.2],
+                    grid: 0.05,
+                    items: Array.from({ length: 21 }, (_, k) => ({
+                        kind: "segment" as const,
+                        from: [k, 0] as const,
+                        to: [k, nCr(20, k) * 0.5 ** 20] as const,
+                        tone: k <= 5 ? ("coral" as const) : ("cyan" as const),
+                    })),
+                    alt: L(
+                        "Bars for n = 20, p = 0.5; the bars from 0 to 5 are marked as the rejection region.",
+                        "Balken für n = 20, p = 0,5; die Balken von 0 bis 5 sind als Ablehnungsbereich markiert.",
+                    ),
+                },
+                caption: L(
+                    "The coral bars are the rejection region: together about $2.1\\,\\%$.",
+                    "Die roten Balken sind der Ablehnungsbereich: zusammen etwa $2.1\\,\\%$.",
+                ),
+            },
+            {
+                type: "note",
+                tone: "warn",
+                text: L(
+                    "Not rejecting $H_0$ does not prove it. Two errors are possible: rejecting a true $H_0$ (**type I**, its probability is at most $\\alpha$) and keeping a false $H_0$ (**type II**). A claim like “at most $3\\,\\%$” is tested with the value $p = 0.03$ at its edge.",
+                    "$H_0$ nicht zu verwerfen, beweist sie nicht. Zwei Fehler sind möglich: eine wahre $H_0$ verwerfen (**Fehler 1. Art**, seine Wahrscheinlichkeit ist höchstens $\\alpha$) und eine falsche $H_0$ beibehalten (**Fehler 2. Art**). Eine Behauptung wie „höchstens $3\\,\\%$“ testet man mit dem Randwert $p = 0.03$.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("alternative", rng => {
+                const { story, p, more } = rng.pick(SUSPICIONS);
+                const smaller = `$H_1: p < ${num(p)}$`;
+                const larger = `$H_1: p > ${num(p)}$`;
+                const either = `$H_1: p \\ne ${num(p)}$`;
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        m`${story} Which alternative is tested against $H_0: p = ${num(p)}$?`,
+                        m`${story} Welche Gegenhypothese wird gegen $H_0: p = ${num(p)}$ getestet?`,
+                    ),
+                    options: rng.shuffle([
+                        { label: more ? larger : smaller, correct: true as const },
+                        { label: more ? smaller : larger },
+                        {
+                            label: either,
+                            why: L(
+                                "That would be a two-sided test. Here the suspicion has one direction.",
+                                "Das wäre ein zweiseitiger Test. Hier hat die Vermutung eine Richtung.",
+                            ),
+                        },
+                        {
+                            label: `$H_1: p = ${num(p)}$`,
+                            why: L(
+                                "That is the claim being tested, the null hypothesis.",
+                                "Das ist die geprüfte Behauptung, die Nullhypothese.",
+                            ),
+                        },
+                    ]),
+                    explain: more
+                        ? L(
+                              m`The suspicion is “more”, so $H_1: p > ${num(p)}$: a right-tailed test.`,
+                              m`Vermutet wird „mehr“, also $H_1: p > ${num(p)}$: ein rechtsseitiger Test.`,
+                          )
+                        : L(
+                              m`The suspicion is “less”, so $H_1: p < ${num(p)}$: a left-tailed test.`,
+                              m`Vermutet wird „weniger“, also $H_1: p < ${num(p)}$: ein linksseitiger Test.`,
+                          ),
+                };
+            }),
+            gen("left-region", rng => {
+                const { n, p, alpha, k } = rng.pick(LEFT_TESTS);
+                const values = table(n, p, [k - 1, k, k + 1, k + 2]);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`$n = ${n}$, $H_0: p = ${num(p)}$, $H_1: p < ${num(p)}$, $\\alpha = ${alpha}\\,\\%$. Under $H_0$: ${values}. The rejection region is $\\{0, \\ldots, k\\}$. What is $k$?`,
+                        m`$n = ${n}$, $H_0: p = ${num(p)}$, $H_1: p < ${num(p)}$, $\\alpha = ${alpha}\\,\\%$. Unter $H_0$ gilt: ${values}. Der Ablehnungsbereich ist $\\{0, \\ldots, k\\}$. Wie groß ist $k$?`,
+                    ),
+                    fields: [{ label: "$k =$", answer: k, form: "integer" }],
+                    hint: L(
+                        "Find the last count whose value is still at most α.",
+                        "Suche die letzte Anzahl, deren Wert noch höchstens α ist.",
+                    ),
+                    explain: L(
+                        m`$P(X \\le ${k}) = ${cumulative(n, p, k).toFixed(4)} \\le ${num(alpha / 100)}$, but $P(X \\le ${k + 1}) = ${cumulative(n, p, k + 1).toFixed(4)}$ is larger. So $K = \\{0, \\ldots, ${k}\\}$.`,
+                        m`$P(X \\le ${k}) = ${cumulative(n, p, k).toFixed(4)} \\le ${num(alpha / 100)}$, aber $P(X \\le ${k + 1}) = ${cumulative(n, p, k + 1).toFixed(4)}$ ist größer. Also $K = \\{0, \\ldots, ${k}\\}$.`,
+                    ),
+                };
+            }),
+            gen("right-region", rng => {
+                const { n, p, alpha, k } = rng.pick(RIGHT_TESTS);
+                const values = table(n, p, [k - 3, k - 2, k - 1, k]);
+                const tail = (from: number) => (1 - Number(cumulative(n, p, from - 1).toFixed(4))).toFixed(4);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`$n = ${n}$, $H_0: p = ${num(p)}$, $H_1: p > ${num(p)}$, $\\alpha = ${alpha}\\,\\%$. Under $H_0$: ${values}. The rejection region is $\\{k, \\ldots, ${n}\\}$. What is the smallest possible $k$?`,
+                        m`$n = ${n}$, $H_0: p = ${num(p)}$, $H_1: p > ${num(p)}$, $\\alpha = ${alpha}\\,\\%$. Unter $H_0$ gilt: ${values}. Der Ablehnungsbereich ist $\\{k, \\ldots, ${n}\\}$. Was ist das kleinstmögliche $k$?`,
+                    ),
+                    fields: [{ label: "$k =$", answer: k, form: "integer" }],
+                    hint: L("P(X ≥ k) is 1 minus P(X ≤ k − 1).", "P(X ≥ k) ist 1 minus P(X ≤ k − 1)."),
+                    explain: L(
+                        m`$P(X \\ge ${k}) = 1 - P(X \\le ${k - 1}) = ${tail(k)} \\le ${num(alpha / 100)}$, but $P(X \\ge ${k - 1}) = ${tail(k - 1)}$ is larger. So $k = ${k}$.`,
+                        m`$P(X \\ge ${k}) = 1 - P(X \\le ${k - 1}) = ${tail(k)} \\le ${num(alpha / 100)}$, aber $P(X \\ge ${k - 1}) = ${tail(k - 1)}$ ist größer. Also $k = ${k}$.`,
+                    ),
+                };
+            }),
+            gen("decide", rng => {
+                const left = rng.bool();
+                const { n, p, alpha, k } = rng.pick(left ? LEFT_TESTS : RIGHT_TESTS);
+                const rejected = rng.bool();
+                // Near the edge of the region, on the side the draw asks for.
+                const step = rng.int(0, 2);
+                const x = left ? (rejected ? k - step : k + 1 + step) : rejected ? k + step : k - 1 - step;
+                const region = left ? `\\{0, \\ldots, ${k}\\}` : `\\{${k}, \\ldots, ${n}\\}`;
+                const reject = L("reject $H_0$", "$H_0$ verwerfen");
+                const keep = L("do not reject $H_0$", "$H_0$ nicht verwerfen");
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        m`A test with $n = ${n}$, $H_0: p = ${num(p)}$ and $\\alpha = ${alpha}\\,\\%$ has the rejection region $${region}$. You observe $${x}$ hits. What do you decide?`,
+                        m`Ein Test mit $n = ${n}$, $H_0: p = ${num(p)}$ und $\\alpha = ${alpha}\\,\\%$ hat den Ablehnungsbereich $${region}$. Du beobachtest $${x}$ Treffer. Wie entscheidest du?`,
+                    ),
+                    options: [
+                        rejected ? { label: reject, correct: true as const } : { label: reject },
+                        rejected ? { label: keep } : { label: keep, correct: true as const },
+                    ],
+                    explain: rejected
+                        ? L(
+                              m`$${x}$ lies in $${region}$: so rare under $H_0$ that $H_0$ is rejected.`,
+                              m`$${x}$ liegt in $${region}$: unter $H_0$ so selten, dass $H_0$ verworfen wird.`,
+                          )
+                        : L(
+                              m`$${x}$ does not lie in $${region}$, so the data are no reason to reject $H_0$. That does not prove it.`,
+                              m`$${x}$ liegt nicht in $${region}$, die Daten geben also keinen Grund, $H_0$ zu verwerfen. Bewiesen ist sie damit nicht.`,
+                          ),
+                };
+            }),
+            gen("type-one", rng => {
+                const { n, p, k } = rng.pick(RIGHT_TESTS);
+                const below = cumulative(n, p, k - 1).toFixed(4);
+                const error = round(1 - Number(below), 4);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`A test with $n = ${n}$ and $H_0: p = ${num(p)}$ rejects for $X \\ge ${k}$. Under $H_0$, $P(X \\le ${k - 1}) = ${below}$. How large is the probability of a type I error?`,
+                        m`Ein Test mit $n = ${n}$ und $H_0: p = ${num(p)}$ verwirft bei $X \\ge ${k}$. Unter $H_0$ ist $P(X \\le ${k - 1}) = ${below}$. Wie groß ist die Wahrscheinlichkeit für einen Fehler 1. Art?`,
+                    ),
+                    fields: [{ answer: error, tol: 0.00006 }],
+                    hint: L(
+                        "A type I error: H₀ is true, and the count still lands in the rejection region.",
+                        "Fehler 1. Art: H₀ stimmt, und die Anzahl landet trotzdem im Ablehnungsbereich.",
+                    ),
+                    explain: L(
+                        m`It is the probability of the rejection region under $H_0$: $P(X \\ge ${k}) = 1 - ${below} = ${error.toFixed(4)}$.`,
+                        m`Es ist die Wahrscheinlichkeit des Ablehnungsbereichs unter $H_0$: $P(X \\ge ${k}) = 1 - ${below} = ${error.toFixed(4)}$.`,
+                    ),
+                };
+            }),
+            gen("error-kind", rng => {
+                const fair = rng.bool();
+                const rejected = rng.bool();
+                const truth = fair
+                    ? L("In truth the die is fair.", "In Wahrheit ist der Würfel fair.")
+                    : L("In truth the die shows too many sixes.", "In Wahrheit zeigt der Würfel zu viele Sechsen.");
+                const verdict = rejected
+                    ? L("The test rejected $H_0$.", "Der Test hat $H_0$ verworfen.")
+                    : L("The test did not reject $H_0$.", "Der Test hat $H_0$ nicht verworfen.");
+                const kinds = [
+                    { label: L("type I error", "Fehler 1. Art"), right: fair && rejected },
+                    { label: L("type II error", "Fehler 2. Art"), right: !fair && !rejected },
+                    { label: L("no error", "kein Fehler"), right: fair !== rejected },
+                ];
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        m`$H_0$: the die is fair. ${truth} ${verdict} Which error was made?`,
+                        m`$H_0$: Der Würfel ist fair. ${truth} ${verdict} Welcher Fehler wurde gemacht?`,
+                    ),
+                    options: kinds.map(kind =>
+                        kind.right ? { label: kind.label, correct: true as const } : { label: kind.label },
+                    ),
+                    explain:
+                        fair && rejected
+                            ? L(
+                                  "A true $H_0$ was rejected: that is a type I error.",
+                                  "Eine wahre $H_0$ wurde verworfen: Das ist ein Fehler 1. Art.",
+                              )
+                            : !fair && !rejected
+                              ? L(
+                                    "A false $H_0$ was kept: that is a type II error.",
+                                    "Eine falsche $H_0$ wurde beibehalten: Das ist ein Fehler 2. Art.",
+                                )
+                              : L(
+                                    "The decision matches the truth, so no error was made.",
+                                    "Die Entscheidung passt zur Wahrheit, es wurde also kein Fehler gemacht.",
+                                ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "confidence-intervals",
+        title: L("Confidence intervals", "Konfidenzintervalle"),
+        summary: L(
+            "From a sample to a range for the unknown probability.",
+            "Von der Stichprobe zu einem Bereich für die unbekannte Wahrscheinlichkeit.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "A test asks whether one value of $p$ fits the data. A **confidence interval** asks the other way round: which values of $p$ fit? In a sample of size $n$ with $k$ hits, the **relative frequency** $h = \\frac{k}{n}$ is the best estimate of $p$, but another sample would give another $h$.",
+                    "Ein Test fragt, ob ein bestimmter Wert von $p$ zu den Daten passt. Ein **Konfidenzintervall** fragt umgekehrt: Welche Werte von $p$ passen? In einer Stichprobe vom Umfang $n$ mit $k$ Treffern ist die **relative Häufigkeit** $h = \\frac{k}{n}$ die beste Schätzung für $p$, eine andere Stichprobe ergäbe aber ein anderes $h$.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "For large $n$ the binomial bars form a bell shape, and about $95\\,\\%$ of all counts lie within $1.96 \\cdot \\sigma$ of $\\mu = np$. Divided by $n$: $h$ usually lies within $1.96 \\cdot \\sqrt{\\frac{p(1-p)}{n}}$ of $p$. Since $p$ is unknown, $h$ takes its place under the root.",
+                    "Für große $n$ bilden die Binomialbalken eine Glockenform, und etwa $95\\,\\%$ aller Anzahlen liegen höchstens $1.96 \\cdot \\sigma$ von $\\mu = np$ entfernt. Durch $n$ geteilt: $h$ liegt meist höchstens $1.96 \\cdot \\sqrt{\\frac{p(1-p)}{n}}$ von $p$ entfernt. Weil $p$ unbekannt ist, setzt man unter der Wurzel $h$ ein.",
+                ),
+            },
+            {
+                type: "math",
+                tex: [
+                    "e = z \\cdot \\sqrt{\\frac{h (1 - h)}{n}}",
+                    "h - e \\le p \\le h + e",
+                    "90\\,\\%: z = 1.645 \\qquad 95\\,\\%: z = 1.96 \\qquad 99\\,\\%: z = 2.576",
+                ],
+                caption: L(
+                    "What is added and subtracted is the margin of error.",
+                    "Was addiert und abgezogen wird, ist der Stichprobenfehler.",
+                ),
+            },
+            {
+                type: "example",
+                title: L(
+                    "$400$ people are asked, $160$ say yes ($95\\,\\%$)",
+                    "$400$ Personen werden befragt, $160$ sagen Ja ($95\\,\\%$)",
+                ),
+                steps: [
+                    L("$h = \\frac{160}{400} = 0.4$", "$h = \\frac{160}{400} = 0.4$"),
+                    L(
+                        "Margin: $1.96 \\cdot \\sqrt{\\frac{0.4 \\cdot 0.6}{400}} \\approx 0.048$",
+                        "Stichprobenfehler: $1.96 \\cdot \\sqrt{\\frac{0.4 \\cdot 0.6}{400}} \\approx 0.048$",
+                    ),
+                    L("$0.352 \\le p \\le 0.448$", "$0.352 \\le p \\le 0.448$"),
+                ],
+            },
+            {
+                type: "note",
+                tone: "tip",
+                text: L(
+                    "The $95\\,\\%$ describes the method: of many samples, about $95\\,\\%$ of the intervals built this way contain the true $p$. The formula is an approximation that needs at least about $10$ hits and $10$ misses.",
+                    "Die $95\\,\\%$ beschreiben das Verfahren: Von vielen Stichproben enthalten etwa $95\\,\\%$ der so gebauten Intervalle das wahre $p$. Die Formel ist eine Näherung, die mindestens etwa $10$ Treffer und $10$ Nieten braucht.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "A larger sample gives a narrower interval: four times the sample halves the margin. $h(1-h)$ is never more than $0.25$, so at $95\\,\\%$ the margin is surely at most $e$ when $n \\ge \\left(\\frac{1.96 \\cdot 0.5}{e}\\right)^2$.",
+                    "Eine größere Stichprobe ergibt ein schmaleres Intervall: Der vierfache Umfang halbiert den Stichprobenfehler. $h(1-h)$ ist nie größer als $0.25$, bei $95\\,\\%$ ist der Fehler also sicher höchstens $e$, wenn $n \\ge \\left(\\frac{1.96 \\cdot 0.5}{e}\\right)^2$.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("margin", rng => {
+                const { n, hits } = rng.pick(SAMPLES);
+                const h = hits / n;
+                const e = round(margin(h, n), 3);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`In a sample of $n = ${n}$ there are $${hits}$ hits. How large is the margin of error at $95\\,\\%$ ($z = 1.96$)? Answer as a decimal, rounded to three places.`,
+                        m`In einer Stichprobe mit $n = ${n}$ gibt es $${hits}$ Treffer. Wie groß ist der Stichprobenfehler bei $95\\,\\%$ ($z = 1.96$)? Antworte als Dezimalzahl, auf drei Stellen gerundet.`,
+                    ),
+                    fields: [{ answer: e, tol: 0.00051 }],
+                    hint: L("First h = k/n, then 1.96 · √(h(1 − h)/n).", "Erst h = k/n, dann 1.96 · √(h(1 − h)/n)."),
+                    explain: L(
+                        m`$h = \\frac{${hits}}{${n}} = ${num(h)}$, $1.96 \\cdot \\sqrt{\\frac{${num(h)} \\cdot ${num(round(1 - h, 2))}}{${n}}} \\approx ${num(e)}$`,
+                        m`$h = \\frac{${hits}}{${n}} = ${num(h)}$, $1.96 \\cdot \\sqrt{\\frac{${num(h)} \\cdot ${num(round(1 - h, 2))}}{${n}}} \\approx ${num(e)}$`,
+                    ),
+                };
+            }),
+            gen("interval", rng => {
+                const { n, hits } = rng.pick(SAMPLES);
+                const h = hits / n;
+                const e = margin(h, n);
+                const [low, high] = [round(h - e, 3), round(h + e, 3)];
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`$${hits}$ of $${n}$ tested people prefer the new design. Give the $95\\,\\%$ confidence interval for $p$ (decimals, three places).`,
+                        m`$${hits}$ von $${n}$ Testpersonen bevorzugen das neue Design. Gib das $95\\,\\%$-Konfidenzintervall für $p$ an (Dezimalzahlen, drei Stellen).`,
+                    ),
+                    fields: [
+                        { label: L("lower limit", "untere Grenze"), answer: low, tol: 0.00051 },
+                        { label: L("upper limit", "obere Grenze"), answer: high, tol: 0.00051 },
+                    ],
+                    hint: L("h minus the margin, and h plus the margin.", "h minus den Fehler und h plus den Fehler."),
+                    explain: L(
+                        m`$h = ${num(h)}$, margin $1.96 \\cdot \\sqrt{\\frac{h(1-h)}{${n}}} \\approx ${num(round(e, 4))}$, so $${num(low)} \\le p \\le ${num(high)}$.`,
+                        m`$h = ${num(h)}$, Fehler $1.96 \\cdot \\sqrt{\\frac{h(1-h)}{${n}}} \\approx ${num(round(e, 4))}$, also $${num(low)} \\le p \\le ${num(high)}$.`,
+                    ),
+                };
+            }),
+            gen("width", rng => {
+                const half = L("half as wide", "halb so breit");
+                const double = L("twice as wide", "doppelt so breit");
+                const wider = L("wider, but less than twice", "breiter, aber nicht doppelt so breit");
+                const narrower = L("narrower, but more than half", "schmaler, aber mehr als halb so breit");
+                const change = rng.pick([
+                    {
+                        question: L(
+                            "The sample is made four times as large and $h$ stays the same. What happens to the confidence interval?",
+                            "Die Stichprobe wird viermal so groß, $h$ bleibt gleich. Was passiert mit dem Konfidenzintervall?",
+                        ),
+                        right: half,
+                        explain: L(
+                            "$n$ stands under the root: $\\sqrt{4} = 2$, so the margin is halved.",
+                            "$n$ steht unter der Wurzel: $\\sqrt{4} = 2$, der Fehler halbiert sich also.",
+                        ),
+                    },
+                    {
+                        question: L(
+                            "The sample is only a quarter as large and $h$ stays the same. What happens to the confidence interval?",
+                            "Die Stichprobe ist nur ein Viertel so groß, $h$ bleibt gleich. Was passiert mit dem Konfidenzintervall?",
+                        ),
+                        right: double,
+                        explain: L(
+                            "$n$ stands under the root: $\\sqrt{\\frac{1}{4}} = \\frac{1}{2}$ in the denominator, so the margin doubles.",
+                            "$n$ steht unter der Wurzel: $\\sqrt{\\frac{1}{4}} = \\frac{1}{2}$ im Nenner, der Fehler verdoppelt sich also.",
+                        ),
+                    },
+                    {
+                        question: L(
+                            "The level is raised from $95\\,\\%$ to $99\\,\\%$ for the same sample. What happens to the confidence interval?",
+                            "Das Niveau steigt bei derselben Stichprobe von $95\\,\\%$ auf $99\\,\\%$. Was passiert mit dem Konfidenzintervall?",
+                        ),
+                        right: wider,
+                        explain: L(
+                            "To be surer you need a wider range: $z$ grows from $1.96$ to $2.576$.",
+                            "Um sicherer zu sein, braucht man einen breiteren Bereich: $z$ wächst von $1.96$ auf $2.576$.",
+                        ),
+                    },
+                    {
+                        question: L(
+                            "The level is lowered from $95\\,\\%$ to $90\\,\\%$ for the same sample. What happens to the confidence interval?",
+                            "Das Niveau sinkt bei derselben Stichprobe von $95\\,\\%$ auf $90\\,\\%$. Was passiert mit dem Konfidenzintervall?",
+                        ),
+                        right: narrower,
+                        explain: L(
+                            "With less certainty the range can be tighter: $z$ falls from $1.96$ to $1.645$.",
+                            "Mit weniger Sicherheit darf der Bereich enger sein: $z$ sinkt von $1.96$ auf $1.645$.",
+                        ),
+                    },
+                ]);
+                return {
+                    kind: "choice",
+                    prompt: change.question,
+                    options: [half, double, wider, narrower].map(label =>
+                        label === change.right ? { label, correct: true as const } : { label },
+                    ),
+                    explain: change.explain,
+                };
+            }),
+            gen("meaning", rng => {
+                const low = rng.int(20, 60);
+                const interval = `[${num(low / 100)};\\ ${num((low + 6) / 100)}]`;
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        m`A poll gives the $95\\,\\%$ confidence interval $${interval}$ for a party's share. What does the $95\\,\\%$ say?`,
+                        m`Eine Umfrage ergibt für den Anteil einer Partei das $95\\,\\%$-Konfidenzintervall $${interval}$. Was sagen die $95\\,\\%$ aus?`,
+                    ),
+                    options: rng.shuffle([
+                        {
+                            label: L(
+                                "Of many samples, about 95 % of the intervals built this way contain the true share.",
+                                "Von vielen Stichproben enthalten etwa 95 % der so gebauten Intervalle den wahren Anteil.",
+                            ),
+                            correct: true as const,
+                        },
+                        {
+                            label: L(
+                                "The true share certainly lies in this interval.",
+                                "Der wahre Anteil liegt sicher in diesem Intervall.",
+                            ),
+                            why: L(
+                                "A sample can mislead. About one interval in twenty misses the true value.",
+                                "Eine Stichprobe kann täuschen. Etwa jedes zwanzigste Intervall verfehlt den wahren Wert.",
+                            ),
+                        },
+                        {
+                            label: L("95 % of all voters choose this party.", "95 % aller Wähler wählen diese Partei."),
+                            why: L(
+                                "The interval is about the party's share; 95 % is how reliable the method is.",
+                                "Das Intervall beschreibt den Anteil der Partei; 95 % ist die Zuverlässigkeit des Verfahrens.",
+                            ),
+                        },
+                        {
+                            label: L("95 % of those asked are unsure.", "95 % der Befragten sind unsicher."),
+                        },
+                    ]),
+                    explain: L(
+                        "The level belongs to the method: it catches the true value in about 95 of 100 samples.",
+                        "Das Niveau gehört zum Verfahren: Es trifft den wahren Wert in etwa 95 von 100 Stichproben.",
+                    ),
+                };
+            }),
+            gen("claim", rng => {
+                const { n, hits } = rng.pick(SAMPLES);
+                const h = hits / n;
+                const e = margin(h, n);
+                const [low, high] = [round(h - e, 3), round(h + e, 3)];
+                const inside = rng.bool();
+                // Clearly inside the interval, or clearly outside it.
+                const away = inside ? e * rng.pick([0.2, 0.5]) : e * rng.pick([1.6, 2.2]);
+                const side = rng.sign();
+                // A probability lies between 0 and 1: below a small h the claim goes to the other side.
+                const claim = round(
+                    h + side * away > 0.01 && h + side * away < 0.99 ? h + side * away : h - side * away,
+                    2,
+                );
+                const fits = claim >= low && claim <= high;
+                const yes = L("compatible with the data", "mit den Daten verträglich");
+                const no = L("not compatible with the data", "nicht mit den Daten verträglich");
+                const interval = `[${num(low)};\\ ${num(high)}]`;
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        m`A sample of size $${n}$ gives the $95\\,\\%$ confidence interval $${interval}$. Someone claims $p = ${num(claim)}$. Is that claim …`,
+                        m`Eine Stichprobe vom Umfang $${n}$ ergibt das $95\\,\\%$-Konfidenzintervall $${interval}$. Jemand behauptet $p = ${num(claim)}$. Ist die Behauptung …`,
+                    ),
+                    options: [
+                        fits ? { label: yes, correct: true as const } : { label: yes },
+                        fits ? { label: no } : { label: no, correct: true as const },
+                    ],
+                    explain: fits
+                        ? L(
+                              m`$${num(claim)}$ lies in $${interval}$: the sample gives no reason to doubt it, though it does not prove it.`,
+                              m`$${num(claim)}$ liegt in $${interval}$: Die Stichprobe gibt keinen Grund zum Zweifel, beweist es aber auch nicht.`,
+                          )
+                        : L(
+                              m`$${num(claim)}$ lies outside $${interval}$: the data speak against the claim.`,
+                              m`$${num(claim)}$ liegt außerhalb von $${interval}$: Die Daten sprechen gegen die Behauptung.`,
+                          ),
+                };
+            }),
+            gen("sample-size", rng => {
+                const percent = rng.int(1, 8);
+                const e = percent / 100;
+                // (1.96 · 0.5 / e)² in whole numbers: 9604 / percent², so no float noise pushes it up.
+                const needed = Math.ceil(9604 / percent ** 2);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`How many people must you ask so that the margin of error at $95\\,\\%$ is surely at most $${num(e)}$?`,
+                        m`Wie viele Personen musst du befragen, damit der Stichprobenfehler bei $95\\,\\%$ sicher höchstens $${num(e)}$ ist?`,
+                    ),
+                    fields: [{ label: "$n \\ge$", answer: needed, form: "integer" }],
+                    hint: L("Use n ≥ (1.96 · 0.5 / e)² and round up.", "Nutze n ≥ (1.96 · 0.5 / e)² und runde auf."),
+                    explain: L(
+                        m`$n \\ge \\left(\\frac{1.96 \\cdot 0.5}{${num(e)}}\\right)^2 = ${num(round(9604 / percent ** 2, 2))}$, rounded up: $${needed}$.`,
+                        m`$n \\ge \\left(\\frac{1.96 \\cdot 0.5}{${num(e)}}\\right)^2 = ${num(round(9604 / percent ** 2, 2))}$, aufgerundet: $${needed}$.`,
                     ),
                 };
             }),

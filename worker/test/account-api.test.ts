@@ -204,6 +204,16 @@ const levelCoins = () => LEVEL_COINS * seasonalCoinMultiplierAt(Date.now());
 const levelEvent = (stage: string, level: number) => ({ kind: "level", stage, level, at: NOW() });
 const sync = (account: Account, body: unknown, env?: Env) =>
     call("POST", "/v1/sync", { token: account.token, body, env });
+/** Sends more events than one request takes the way the game does: batch after batch. */
+const syncInBatches = async (account: Account, events: unknown[]) => {
+    const accepted: string[] = [];
+    let body: Json = null;
+    for (let i = 0; i < events.length; i += MAX_EVENTS_PER_SYNC) {
+        ({ body } = await sync(account, { events: events.slice(i, i + MAX_EVENTS_PER_SYNC) }));
+        accepted.push(...body.accepted);
+    }
+    return { accepted, body };
+};
 
 describe.skipIf(sqlite === null)("the account routes through the Worker", () => {
     let ada: Account;
@@ -493,8 +503,8 @@ describe.skipIf(sqlite === null)("the account routes through the Worker", () => 
             const everyLevel = Object.entries(STAGE_LEVELS).flatMap(([stage, levels]) =>
                 levels.map(level => levelEvent(stage, level)),
             );
-            const real = await sync(ada, { events: everyLevel });
-            expect(real.body.accepted).toHaveLength(totalLevelCount());
+            const real = await syncInBatches(ada, everyLevel);
+            expect(real.accepted).toHaveLength(totalLevelCount());
             expect(real.body.state.score).toBe(10 * totalLevelCount());
             expect(count("SELECT COUNT(*) FROM events WHERE user_id = ?1", ada.id)).toBeLessThanOrEqual(
                 maxLedgerRows(),
@@ -517,8 +527,7 @@ describe.skipIf(sqlite === null)("the account routes through the Worker", () => 
             const everyLevel = Object.entries(STAGE_LEVELS).flatMap(([stage, levels]) =>
                 levels.map(level => levelEvent(stage, level)),
             );
-            expect(everyLevel.length).toBeLessThanOrEqual(MAX_EVENTS_PER_SYNC);
-            await sync(ada, { events: everyLevel });
+            await syncInBatches(ada, everyLevel);
             await sync(ben, {
                 events: [
                     levelEvent("intro", 1),

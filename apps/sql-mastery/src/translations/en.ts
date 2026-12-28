@@ -159,6 +159,10 @@ export const en = {
     "feedback.hiddenOnly":
         "That works for the data you can see, but not in general: we also check with other rows. Describe the rows with a condition instead of picking ids or names.",
     "feedback.keywords": "The result is right, but this level is about {keywords}. Use it in your statement.",
+    "feedback.openTransaction":
+        "Your transaction is still open, so nothing is saved yet. Finish it with COMMIT, or throw it away with ROLLBACK.",
+    "feedback.notAtomic":
+        "The data looks right, but the changes were saved one by one. Reset, then make all of them inside one transaction: BEGIN, the changes, COMMIT.",
     "feedback.dataChanged":
         "You changed data in this level, so the tables differ from the original. Reset the level to start fresh.",
     "feedback.dataChangedState":

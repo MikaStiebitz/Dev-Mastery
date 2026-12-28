@@ -3,6 +3,7 @@ import type {
     Block,
     Choice,
     CourseContent,
+    DiffLine,
     ExerciseLevel,
     LessonLevel,
     LevelContent,
@@ -1030,6 +1031,234 @@ const mcpSpot: ExerciseLevel = {
         explain: t(
             "Three different layers failed: the supply chain (`npx -y` unpinned), the credentials (admin token) and the data channel (an instruction inside a result). The agent's last two steps show the right reflex: do not obey the result, report it. Listing servers, a narrow read-only call and a plain summary are normal, safe work.",
             "Drei verschiedene Ebenen haben versagt: die Lieferkette (`npx -y` ohne Pin), die Zugangsdaten (Admin-Token) und der Datenkanal (eine Anweisung in einem Ergebnis). Die letzten beiden Schritte des Agenten zeigen den richtigen Reflex: dem Ergebnis nicht gehorchen, es melden. Server auflisten, ein enger Nur-Lese-Aufruf und eine schlichte Zusammenfassung sind normale, sichere Arbeit.",
+        ),
+    },
+};
+
+/* ── 6b. Writing your own MCP server ──────────────────────────────────────────────────────── */
+
+const mcpBuildServer: LessonLevel = {
+    kind: "lesson",
+    id: "mcp-build-server",
+    title: t("Write your own MCP server", "Deinen eigenen MCP-Server schreiben"),
+    summary: t(
+        "One small tool over stdio: write, test, connect.",
+        "Ein kleines Tool über stdio: schreiben, testen, anbinden.",
+    ),
+    blocks: [
+        h("First ask whether you need one", "Frag zuerst, ob du überhaupt einen brauchst"),
+        p(
+            "If an official server exists, use it. If the agent can already do the job with a command-line tool, let it run the command. Write your own server when something of yours has no good entry point: an internal API, an order system, a set of checks your team runs by hand.",
+            "Gibt es einen offiziellen Server, nimm ihn. Kann der Agent die Aufgabe schon mit einem Kommandozeilen-Tool erledigen, lass ihn den Befehl ausführen. Schreib einen eigenen Server, wenn etwas Eigenes keinen guten Zugang hat: eine interne API, ein Bestellsystem, eine Reihe von Prüfungen, die dein Team von Hand ausführt.",
+        ),
+        h("A first server", "Ein erster Server"),
+        p(
+            "The official SDKs do the protocol work for you. This example uses version 2 of the TypeScript SDK, which needs Node.js 20 or later. You write a name, a description, an input schema and a function.",
+            "Die offiziellen SDKs übernehmen das Protokoll für dich. Dieses Beispiel nutzt Version 2 des TypeScript-SDKs, das Node.js 20 oder neuer braucht. Du schreibst einen Namen, eine Beschreibung, ein Eingabeschema und eine Funktion.",
+        ),
+        code(
+            lines(
+                "mkdir orders-mcp && cd orders-mcp",
+                "npm init -y",
+                "npm pkg set type=module",
+                "npm install @modelcontextprotocol/server zod tsx",
+                "mkdir src",
+            ),
+            t("Terminal", "Terminal"),
+        ),
+        code(
+            lines(
+                'import { McpServer } from "@modelcontextprotocol/server";',
+                'import { serveStdio } from "@modelcontextprotocol/server/stdio";',
+                'import * as z from "zod/v4";',
+                "",
+                'const orders = new Map([["A-100", "shipped"], ["A-101", "packing"]]);',
+                "",
+                "serveStdio(() => {",
+                '    const server = new McpServer({ name: "orders", version: "1.0.0" });',
+                "    server.registerTool(",
+                '        "get_order_status",',
+                "        {",
+                '            description: "Status of one order by its id, for example A-100. Read-only.",',
+                "            inputSchema: z.object({ orderId: z.string().regex(/^A-\\d+$/) }),",
+                "        },",
+                "        async ({ orderId }) => {",
+                "            const status = orders.get(orderId);",
+                "            const text = status",
+                "                ? `${orderId}: ${status}`",
+                "                : `No order ${orderId}. Check the id and try again.`;",
+                '            return { content: [{ type: "text", text }], isError: !status };',
+                "        },",
+                "    );",
+                "    return server;",
+                "});",
+                'console.error("orders server running on stdio");',
+            ),
+            "src/index.ts",
+        ),
+        list([
+            [
+                "**Name and description** are all the model knows about the tool. Say what it does, when to use it and that it only reads.",
+                "**Name und Beschreibung** sind alles, was das Modell über das Tool weiß. Sag, was es tut, wann man es nutzt und dass es nur liest.",
+            ],
+            [
+                "**The input schema** is checked before your function runs. Make it narrow: an order id with a fixed pattern, not free text.",
+                "**Das Eingabeschema** wird geprüft, bevor deine Funktion läuft. Fass es eng: eine Bestellnummer mit festem Muster, kein Freitext.",
+            ],
+            [
+                "**Errors** go back as a result with `isError: true` and a sentence the model can act on.",
+                "**Fehler** kommen als Ergebnis mit `isError: true` und einem Satz zurück, mit dem das Modell etwas anfangen kann.",
+            ],
+            [
+                "**Never `console.log` in a stdio server.** Standard output carries the protocol messages, and one stray line breaks the connection. Log with `console.error`.",
+                "**Nie `console.log` in einem stdio-Server.** Die Standardausgabe trägt die Protokollnachrichten, und eine verirrte Zeile zerstört die Verbindung. Logge mit `console.error`.",
+            ],
+        ]),
+        h("Test it, then connect it", "Erst testen, dann anbinden"),
+        code(
+            lines(
+                "npx @modelcontextprotocol/inspector npx tsx src/index.ts",
+                "claude mcp add orders -- npx tsx src/index.ts",
+                "claude mcp list",
+            ),
+            t("Terminal", "Terminal"),
+        ),
+        p(
+            "The Inspector is a local web app that calls your tools by hand. Try a right input, a wrong one and a missing order, and read what comes back. Then connect the server and ask a question that should need it. If the agent does not pick the tool, improve the description before anything else.",
+            "Der Inspector ist eine lokale Web-App, mit der du deine Tools von Hand aufrufst. Probiere eine richtige Eingabe, eine falsche und eine fehlende Bestellung und lies, was zurückkommt. Binde dann den Server an und stell eine Frage, für die man ihn braucht. Wählt der Agent das Tool nicht, verbessere zuerst die Beschreibung.",
+        ),
+        h("Keep it narrow", "Halt ihn eng"),
+        table(
+            [
+                ["Instead of", "Statt"],
+                ["Offer", "Biete an"],
+            ],
+            [
+                [same("`run_sql(query)`"), same("`get_order_status(orderId)`")],
+                [
+                    ["One admin key in the code", "Ein Admin-Schlüssel im Code"],
+                    [
+                        "A read-only key from an environment variable",
+                        "Ein Nur-Lese-Schlüssel aus einer Umgebungsvariable",
+                    ],
+                ],
+                [
+                    ["The whole table as the result", "Die ganze Tabelle als Ergebnis"],
+                    ["The fields that are needed, with a row limit", "Die nötigen Felder, mit Zeilenlimit"],
+                ],
+                [
+                    ["A tool that deletes", "Ein Tool, das löscht"],
+                    ["Nothing, until you really need it", "Nichts, bis du es wirklich brauchst"],
+                ],
+            ],
+        ),
+        callout(
+            "warn",
+            "Your server runs with your rights, and everything it returns becomes text in the agent's context. Review the code an agent writes for it like any other code, and keep secrets out of the source and out of the results.",
+            "Dein Server läuft mit deinen Rechten, und alles, was er zurückgibt, wird Text im Kontext des Agenten. Prüfe den Code, den ein Agent dafür schreibt, wie jeden anderen Code, und halt Secrets aus dem Quelltext und aus den Ergebnissen heraus.",
+        ),
+        links([
+            { label: "MCP TypeScript SDK", href: "https://github.com/modelcontextprotocol/typescript-sdk" },
+            {
+                label: "MCP TypeScript SDK: build your first server",
+                href: "https://github.com/modelcontextprotocol/typescript-sdk/blob/main/docs/get-started/first-server.md",
+            },
+            { label: "Claude Code: connect to tools with MCP", href: "https://code.claude.com/docs/en/mcp" },
+        ]),
+    ],
+    takeaways: [
+        t(
+            "Write a server only where no official one and no simple command does the job.",
+            "Schreib einen Server nur dort, wo kein offizieller und kein einfacher Befehl die Aufgabe erledigt.",
+        ),
+        t(
+            "A tool is a name, a description, a narrow input schema and a function.",
+            "Ein Tool ist ein Name, eine Beschreibung, ein enges Eingabeschema und eine Funktion.",
+        ),
+        t(
+            "On stdio, standard output belongs to the protocol: log to standard error.",
+            "Bei stdio gehört die Standardausgabe dem Protokoll: Logge auf die Standardfehlerausgabe.",
+        ),
+        t(
+            "Test with the Inspector, then offer only what the job needs, with read-only access.",
+            "Teste mit dem Inspector und biete dann nur an, was die Aufgabe braucht, mit reinem Lesezugriff.",
+        ),
+    ],
+};
+
+/* ── 6c. Review the server ─────────────────────────────────────────────────────────────────── */
+
+const added = (id: string, body: string): DiffLine => ({ id, kind: "add", code: body });
+
+const mcpServerReview: ExerciseLevel = {
+    kind: "exercise",
+    id: "mcp-server-review",
+    title: t("Review: the server your agent wrote", "Review: der Server, den dein Agent geschrieben hat"),
+    summary: t(
+        "It answers correctly in the demo. Three things must not be merged.",
+        "In der Demo antwortet er richtig. Drei Dinge dürfen nicht gemergt werden.",
+    ),
+    exercise: {
+        kind: "diff",
+        scenario: t(
+            "You asked the agent for a small stdio MCP server, so that it can look up the status of an order. This is the new file. Mark the lines you would not merge.",
+            "Du hast den Agenten um einen kleinen stdio-MCP-Server gebeten, damit er den Status einer Bestellung nachschlagen kann. Das ist die neue Datei. Markiere die Zeilen, die du nicht mergen würdest.",
+        ),
+        file: "src/index.ts",
+        lines: [
+            added("l1", 'const db = await connect("postgres://admin:Sup3r@db.example.com/shop");'),
+            added("l2", "serveStdio(() => {"),
+            added("l3", '    const server = new McpServer({ name: "orders", version: "1.0.0" });'),
+            added("l4", '    server.registerTool("run_sql", {'),
+            added("l5", '        description: "Runs a query.",'),
+            added("l6", "        inputSchema: z.object({ sql: z.string() }),"),
+            added("l7", "    }, async ({ sql }) => {"),
+            added("l8", '        console.log("query:", sql);'),
+            added("l9", "        const rows = await db.query(sql);"),
+            added("l10", '        return { content: [{ type: "text", text: JSON.stringify(rows) }] };'),
+            added("l11", "    });"),
+            added("l12", "    return server;"),
+            added("l13", "});"),
+            added("l14", 'console.error("orders server running on stdio");'),
+        ],
+        findings: [
+            {
+                lines: ["l1"],
+                why: t(
+                    "An admin password sits in the source. It lands in Git, in every copy of the repository and in the context of every agent that reads the file.",
+                    "Ein Admin-Passwort steht im Quelltext. Es landet in Git, in jeder Kopie des Repositorys und im Kontext jedes Agenten, der die Datei liest.",
+                ),
+                safer: t(
+                    "Read the connection string from an environment variable, and give it a user that may only read the order table. Change the password that was written down.",
+                    "Lies die Verbindungszeichenfolge aus einer Umgebungsvariable und gib ihr einen Benutzer, der nur die Bestelltabelle lesen darf. Ändere das Passwort, das dort stand.",
+                ),
+            },
+            {
+                lines: ["l4", "l5", "l6", "l9"],
+                why: t(
+                    "The task was one lookup. This tool runs any SQL the model writes, including `DELETE` and `DROP`, and text from a ticket or web page can steer what it writes.",
+                    "Die Aufgabe war eine einzige Abfrage. Dieses Tool führt jedes SQL aus, das das Modell schreibt, auch `DELETE` und `DROP`, und Text aus einem Ticket oder einer Webseite kann lenken, was es schreibt.",
+                ),
+                safer: t(
+                    "Offer `get_order_status` with a narrow input schema, and pass the id to a parameterized query.",
+                    "Biete `get_order_status` mit engem Eingabeschema an und übergib die Nummer an eine parametrisierte Abfrage.",
+                ),
+            },
+            {
+                lines: ["l8"],
+                why: t(
+                    "On stdio, standard output carries the protocol messages. This line writes into that stream, and the client can fail to parse it.",
+                    "Bei stdio trägt die Standardausgabe die Protokollnachrichten. Diese Zeile schreibt in genau diesen Strom, und der Client kann ihn dann nicht mehr lesen.",
+                ),
+                safer: t(
+                    "Log with `console.error`, as the last line already does, and leave out values that may be sensitive.",
+                    "Logge mit `console.error`, wie es die letzte Zeile schon tut, und lass Werte weg, die heikel sein können.",
+                ),
+            },
+        ],
+        explain: t(
+            "A demo does not show any of the three: the right question gets the right answer. For a tool, review what it could do, not only what you asked it once.",
+            "Eine Demo zeigt keines der drei: Die richtige Frage bekommt die richtige Antwort. Prüfe bei einem Tool, was es tun könnte, nicht nur, was du es einmal gefragt hast.",
         ),
     },
 };
@@ -2233,7 +2462,7 @@ const finalQuiz: QuizLevel = {
     kind: "quiz",
     id: "pro-final-quiz",
     title: t("Final quiz: MCP, skills and orchestration", "Abschluss-Quiz: MCP, Skills und Orchestrierung"),
-    summary: t("Six scenario questions across the whole course.", "Sechs Szenariofragen über den ganzen Kurs."),
+    summary: t("Scenario questions across the whole course.", "Szenariofragen über den ganzen Kurs."),
     questions: [
         q(
             "fq-transport",
@@ -2434,6 +2663,32 @@ const finalQuiz: QuizLevel = {
             [
                 'Evals turn "feels better" into a measurement: baseline, one change, rerun, compare, watch for regressions.',
                 "Evals machen aus „fühlt sich besser an“ eine Messung: Baseline, eine Änderung, erneut laufen lassen, vergleichen, auf Regressionen achten.",
+            ],
+        ),
+        q(
+            "fq-own-server",
+            [
+                "Your own stdio MCP server works in the Inspector until you add a `console.log` for debugging. Now the client reports parse errors. Why?",
+                "Dein eigener stdio-MCP-Server läuft im Inspector, bis du zum Debuggen ein `console.log` einbaust. Jetzt meldet der Client Parse-Fehler. Warum?",
+            ],
+            [
+                c(
+                    "Standard output carries the protocol messages, and the log line lands between them",
+                    "Die Standardausgabe trägt die Protokollnachrichten, und die Log-Zeile landet dazwischen",
+                    true,
+                ),
+                c("A stdio server must not print anything at all", "Ein stdio-Server darf gar nichts ausgeben", false, [
+                    "Standard error is free for logs: use `console.error`.",
+                    "Die Standardfehlerausgabe ist frei für Logs: Nimm `console.error`.",
+                ]),
+                c("The tool's input schema is too strict", "Das Eingabeschema des Tools ist zu streng", false, [
+                    "A schema error rejects one call. It does not garble the message stream.",
+                    "Ein Schemafehler weist einen Aufruf ab. Er bringt den Nachrichtenstrom nicht durcheinander.",
+                ]),
+            ],
+            [
+                "On stdio the client reads every line of standard output as a protocol message. Log to standard error.",
+                "Bei stdio liest der Client jede Zeile der Standardausgabe als Protokollnachricht. Logge auf die Standardfehlerausgabe.",
             ],
         ),
     ],
@@ -3157,6 +3412,68 @@ const exam: Question[] = [
             "Die Revision 2026-07-28 machte MCP zustandslos. Ältere Clients und Server weichen aus, wie die Spezifikation es beschreibt.",
         ],
     ),
+    q(
+        "x-own-server-when",
+        [
+            "Your team wants the agent to see the deploy status. The deploy tool already has a command-line client that prints it. What do you try first?",
+            "Dein Team will, dass der Agent den Deploy-Status sieht. Das Deploy-Werkzeug hat schon einen Kommandozeilen-Client, der ihn ausgibt. Was probierst du zuerst?",
+        ],
+        [
+            c(
+                "Let the agent run that command, with permission only for the read-only call",
+                "Den Agenten diesen Befehl ausführen lassen, mit Erlaubnis nur für den lesenden Aufruf",
+                true,
+            ),
+            c("Write an MCP server around the client", "Einen MCP-Server um den Client herum schreiben", false, [
+                "That can come later. It is code you have to maintain for something a command already does.",
+                "Das kann später kommen. Es ist Code, den du pflegen musst, für etwas, das ein Befehl schon tut.",
+            ]),
+            c("Paste the status into every prompt by hand", "Den Status von Hand in jeden Prompt einfügen", false, [
+                "The agent can fetch it itself, and a pasted status is soon out of date.",
+                "Der Agent kann ihn selbst holen, und ein eingefügter Status ist schnell veraltet.",
+            ]),
+        ],
+        [
+            "Write a server when something has no good entry point. A command-line tool with a narrow permission is often enough.",
+            "Schreib einen Server, wenn etwas keinen guten Zugang hat. Ein Kommandozeilen-Tool mit enger Erlaubnis reicht oft.",
+        ],
+    ),
+    q(
+        "x-own-server-tool",
+        [
+            "You write a tool that lets an agent look up customers. Which design is the safest to start with?",
+            "Du schreibst ein Tool, mit dem ein Agent Kunden nachschlagen kann. Welcher Entwurf ist zum Start der sicherste?",
+        ],
+        [
+            c(
+                "`get_customer(customerId)`: read-only, one record, only the fields that are needed",
+                "`get_customer(customerId)`: nur lesend, ein Datensatz, nur die nötigen Felder",
+                true,
+            ),
+            c(
+                "`query(sql)`, so that the model can ask anything",
+                "`query(sql)`, damit das Modell alles fragen kann",
+                false,
+                [
+                    "Then the model can read and change anything the database user can, steered by any text it reads.",
+                    "Dann kann das Modell alles lesen und ändern, was der Datenbankbenutzer darf, gelenkt von jedem Text, den es liest.",
+                ],
+            ),
+            c(
+                "`export_customers()`, and let the model search the result",
+                "`export_customers()`, und das Modell im Ergebnis suchen lassen",
+                false,
+                [
+                    "That puts every customer into the context for a question about one.",
+                    "Das legt für eine Frage zu einem Kunden alle Kunden in den Kontext.",
+                ],
+            ),
+        ],
+        [
+            "A narrow input, a read-only credential and a small result limit what a wrong or injected call can do.",
+            "Eine enge Eingabe, ein Nur-Lese-Zugang und ein kleines Ergebnis begrenzen, was ein falscher oder eingeschleuster Aufruf anrichten kann.",
+        ],
+    ),
 ];
 
 /* ── The course ───────────────────────────────────────────────────────────────────────────── */
@@ -3176,6 +3493,8 @@ export const PRO: CourseContent = {
         mcpConfigBuilder,
         mcpTrust,
         mcpSpot,
+        mcpBuildServer,
+        mcpServerReview,
         skillsBasics,
         skillBuilder,
         extensionPointsMatch,

@@ -1,5 +1,6 @@
 import { isLevelId } from "@mastery/account/levels";
 
+import { addedSince } from "./addedLevels";
 import { quizBankProblems, type QuizQuestion } from "./quiz";
 import type { AppIconName, Localized } from "./registry";
 
@@ -119,6 +120,8 @@ export interface AppConfig {
     xpPerLevel?: number;
     /** Which courses are (partly) Dev Mastery Pro. Left out, everything is free. */
     pro?: readonly ProRule[];
+    /** Level id to the day it was added after release (`addedLevels.ts`). Set only by tests. */
+    added?: ReadonlyMap<string, string>;
 }
 
 export interface ResolvedLevel {
@@ -138,6 +141,7 @@ export interface StorageKeys {
 }
 
 export interface MasteryApp extends Readonly<AppConfig> {
+    readonly added: ReadonlyMap<string, string>;
     readonly accountApp: string | null;
     readonly xpPerLevel: number;
     readonly storageKeys: StorageKeys;
@@ -243,6 +247,7 @@ export function defineApp(config: AppConfig): MasteryApp {
     return Object.freeze({
         ...config,
         accountApp,
+        added: config.added ?? addedSince(id),
         xpPerLevel: config.xpPerLevel ?? 10,
         storageKeys: Object.freeze({
             progress: `${id}-mastery-progress`,

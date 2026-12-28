@@ -100,6 +100,15 @@ export function hmacSha256(key: string, text: string): string {
     return hex(sha256Bytes(outerInput));
 }
 
+/** SHA-256 as base64url without padding, the form PKCE's S256 challenge takes (RFC 7636, 4.2). */
+export function sha256Base64Url(text: string): string {
+    const bytes = sha256Bytes(encoder.encode(text));
+    return btoa(String.fromCharCode(...bytes))
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
+}
+
 /** A short, stable fingerprint for ETags. */
 export function shortHash(text: string): string {
     return sha256(text).slice(0, 12);

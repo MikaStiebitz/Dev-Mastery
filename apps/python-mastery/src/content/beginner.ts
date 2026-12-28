@@ -129,6 +129,31 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
         },
     },
     {
+        id: "type-conversion",
+        title: { en: "Changing types", de: "Typen umwandeln" },
+        lesson: {
+            en: "Every value has a **type**: `str` (text), `int` (whole number), `float` (decimal number) or `bool`. `type(value)` tells you which one it is. Python does not mix text and numbers on its own: `'Age: ' + 36` is a `TypeError`. You **convert** the value first:\n\n```python\nprint('Age: ' + str(36))   # Age: 36\nprint(int('12') + 1)       # 13\nprint(float('2.5') * 2)    # 5.0\nprint(int(3.9))            # 3\nprint(len(str(2026)))      # 4\n```\n\n`str()` turns anything into text, `int()` and `float()` read a number from text. `int('2.5')` raises a `ValueError`: go through `float` first. From a `float`, `int()` cuts off the decimals and does not round.",
+            de: "Jeder Wert hat einen **Typ**: `str` (Text), `int` (ganze Zahl), `float` (Dezimalzahl) oder `bool`. `type(wert)` verrät dir, welcher es ist. Python mischt Text und Zahlen nicht von allein: `'Alter: ' + 36` ist ein `TypeError`. Du **wandelst** den Wert zuerst um:\n\n```python\nprint('Alter: ' + str(36))   # Alter: 36\nprint(int('12') + 1)       # 13\nprint(float('2.5') * 2)    # 5.0\nprint(int(3.9))            # 3\nprint(len(str(2026)))      # 4\n```\n\n`str()` macht aus allem einen Text, `int()` und `float()` lesen eine Zahl aus einem Text. `int('2.5')` löst einen `ValueError` aus: Geh zuerst über `float`. Bei einem `float` schneidet `int()` die Nachkommastellen ab und rundet nicht.",
+        },
+        task: {
+            en: "The variables `number` (a whole number, 0 or more), `width` and `height` (texts holding numbers, like `'2.5'`) exist. Print three lines: how many digits `number` has; the area `width` times `height` as a decimal number; and that area with the decimals cut off.",
+            de: "Die Variablen `number` (eine ganze Zahl, mindestens 0), `width` und `height` (Texte mit Zahlen, etwa `'2.5'`) gibt es schon. Gib drei Zeilen aus: wie viele Ziffern `number` hat; die Fläche `width` mal `height` als Dezimalzahl; und diese Fläche mit abgeschnittenen Nachkommastellen.",
+        },
+        starter: m`# ${L("`number`, `width` and `height` already exist.", "`number`, `width` und `height` gibt es schon.")}\n# ${L("Print the number of digits, the area and the area without decimals.", "Gib die Anzahl der Ziffern, die Fläche und die Fläche ohne Nachkommastellen aus.")}\n`,
+        solution: `print(len(str(number)))\narea = float(width) * float(height)\nprint(area)\nprint(int(area))`,
+        tests: [
+            { setup: "number = 2026\nwidth = '2.5'\nheight = '4'" },
+            { setup: "number = 7\nwidth = '1.5'\nheight = '3'" },
+            { setup: "number = 0\nwidth = '10'\nheight = '10'", hidden: true },
+            { setup: "number = 1000000\nwidth = '0.5'\nheight = '0.5'", hidden: true },
+            { setup: "number = 45\nwidth = '2.5'\nheight = '1.5'", hidden: true },
+        ],
+        hint: {
+            en: "`len()` does not work on a number, but it does on `str(number)`. Turn `width` and `height` into numbers with `float()`.",
+            de: "`len()` funktioniert nicht bei einer Zahl, wohl aber bei `str(number)`. Mach aus `width` und `height` mit `float()` Zahlen.",
+        },
+    },
+    {
         id: "comparisons",
         title: { en: "Comparisons", de: "Vergleiche" },
         lesson: {
@@ -342,6 +367,31 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
         },
     },
     {
+        id: "string-slicing",
+        title: { en: "Strings: indexes and slices", de: "Strings: Indizes und Slices" },
+        lesson: {
+            en: "A string is a row of characters, and you can pick them out like items of a list. Indexes start at `0`, negative ones count from the end:\n\n```python\nword = 'Python'\nprint(word[0])      # P\nprint(word[-1])     # n\nprint(word[2:4])    # th\nprint(word[:3])     # Pyt\nprint(word[3:])     # hon\nprint(word[::2])    # Pto\nprint(word[::-1])   # nohtyP\n```\n\nA **slice** `[start:stop:step]` begins at `start`, stops **before** `stop` and moves by `step`. Every part may be left out. A slice that reaches too far is simply shorter, but a single index that does not exist is an `IndexError`.\n\nStrings cannot be changed: `word[0] = 'J'` is an error. Build a new one instead: `'J' + word[1:]`.",
+            de: "Ein String ist eine Reihe von Zeichen, und du kannst sie herausgreifen wie die Elemente einer Liste. Indizes beginnen bei `0`, negative zählen von hinten:\n\n```python\nword = 'Python'\nprint(word[0])      # P\nprint(word[-1])     # n\nprint(word[2:4])    # th\nprint(word[:3])     # Pyt\nprint(word[3:])     # hon\nprint(word[::2])    # Pto\nprint(word[::-1])   # nohtyP\n```\n\nEin **Slice** `[start:stop:schritt]` beginnt bei `start`, endet **vor** `stop` und geht in Schritten von `schritt` weiter. Jeden Teil kannst du weglassen. Ein Slice, der zu weit reicht, wird einfach kürzer, ein einzelner Index, den es nicht gibt, ist dagegen ein `IndexError`.\n\nStrings lassen sich nicht ändern: `word[0] = 'J'` ist ein Fehler. Baue stattdessen einen neuen: `'J' + word[1:]`.",
+        },
+        task: {
+            en: "The variable `word` (text, at least 4 characters) exists. Print four lines: its first and last character together; the word without its first and last character; the word backwards; and every second character, starting with the first.",
+            de: "Die Variable `word` (Text, mindestens 4 Zeichen) gibt es schon. Gib vier Zeilen aus: das erste und das letzte Zeichen zusammen; das Wort ohne sein erstes und letztes Zeichen; das Wort rückwärts; und jedes zweite Zeichen, beginnend beim ersten.",
+        },
+        starter: m`# ${L("`word` already exists.", "`word` gibt es schon.")}\n# ${L("Print: first and last character, the middle, backwards, every second character.", "Gib aus: erstes und letztes Zeichen, die Mitte, rückwärts, jedes zweite Zeichen.")}\nprint(word[0])\n`,
+        solution: `print(word[0] + word[-1])\nprint(word[1:-1])\nprint(word[::-1])\nprint(word[::2])`,
+        tests: [
+            { setup: "word = 'Python'" },
+            { setup: "word = 'level'" },
+            { setup: "word = 'abcd'", hidden: true },
+            { setup: "word = 'Mississippi'", hidden: true },
+            { setup: "word = 'a b c d!'", hidden: true },
+        ],
+        hint: {
+            en: "`+` glues two characters together. The middle is the slice from `1` to `-1`, and a step of `-1` or `2` does the rest.",
+            de: "`+` klebt zwei Zeichen zusammen. Die Mitte ist der Slice von `1` bis `-1`, und eine Schrittweite von `-1` oder `2` erledigt den Rest.",
+        },
+    },
+    {
         id: "loop-over-lists",
         title: { en: "Looping over lists", de: "Listen durchlaufen" },
         lesson: {
@@ -378,6 +428,31 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
         hint: {
             en: "Inside the loop: add the price to `total`, and if it is bigger than `best`, replace `best`.",
             de: "In der Schleife: Preis zu `total` addieren, und wenn er größer als `best` ist, `best` ersetzen.",
+        },
+    },
+    {
+        id: "tuples-basics",
+        title: { en: "Tuples", de: "Tupel" },
+        lesson: {
+            en: "A **tuple** is a row of values that belong together, written with parentheses. You read it like a list, but you cannot change it:\n\n```python\npoint = (3, 5)\nprint(point[0])     # 3\nprint(len(point))   # 2\nprint(point)        # (3, 5)\n\nx, y = point        # unpacking\nprint(y)            # 5\n\nfor name, age in [('Ada', 36), ('Alan', 41)]:\n    print(name, age)\n```\n\n**Unpacking** gives each value its own name in one step; the number of names must match. It also swaps two variables: `a, b = b, a`.\n\n`point[0] = 4` is a `TypeError`. A tuple with one item needs a comma, `(5,)`, because `(5)` is just the number 5. Use a list for a collection that grows, and a tuple for a fixed record.",
+            de: "Ein **Tupel** ist eine Reihe von Werten, die zusammengehören, geschrieben in runden Klammern. Du liest es wie eine Liste, kannst es aber nicht ändern:\n\n```python\npoint = (3, 5)\nprint(point[0])     # 3\nprint(len(point))   # 2\nprint(point)        # (3, 5)\n\nx, y = point        # Entpacken\nprint(y)            # 5\n\nfor name, age in [('Ada', 36), ('Alan', 41)]:\n    print(name, age)\n```\n\n**Entpacken** gibt jedem Wert in einem Schritt einen eigenen Namen; die Anzahl der Namen muss passen. So tauschst du auch zwei Variablen: `a, b = b, a`.\n\n`point[0] = 4` ist ein `TypeError`. Ein Tupel mit einem Element braucht ein Komma, `(5,)`, denn `(5)` ist nur die Zahl 5. Nimm eine Liste für eine Sammlung, die wächst, und ein Tupel für einen festen Datensatz.",
+        },
+        task: {
+            en: "The list `players` exists: at least one tuple `(name, score)`. Print each player as `<name>: <score>`, one per line. Then print the tuple of the player with the highest score, for example `('Ada', 90)`. If two have the highest score, take the first one.",
+            de: "Die Liste `players` gibt es schon: mindestens ein Tupel `(name, score)`. Gib jede Person als `<name>: <score>` aus, je eine Zeile. Gib danach das Tupel der Person mit der höchsten Punktzahl aus, zum Beispiel `('Ada', 90)`. Haben zwei die höchste Punktzahl, nimm die erste.",
+        },
+        starter: m`# ${L("`players` already exists: a list of `(name, score)` tuples.", "`players` gibt es schon: eine Liste von `(name, score)`-Tupeln.")}\n# ${L("Print every player, then the tuple of the best one.", "Gib jede Person aus, dann das Tupel der besten.")}\nbest = players[0]\nfor name, score in players:\n    print(name, score)\n`,
+        solution: `best = players[0]\nfor name, score in players:\n    print(f"{name}: {score}")\n    if score > best[1]:\n        best = (name, score)\nprint(best)`,
+        tests: [
+            { setup: "players = [('Ada', 90), ('Alan', 75)]" },
+            { setup: "players = [('Mia', 4), ('Noah', 9), ('Lena', 7)]" },
+            { setup: "players = [('Solo', 0)]", hidden: true },
+            { setup: "players = [('Kim', 8), ('Lee', 8), ('Sam', 3)]", hidden: true },
+            { setup: "players = [('A', -5), ('B', -2), ('C', -9)]", hidden: true },
+        ],
+        hint: {
+            en: "Start with `best = players[0]`; `best[1]` is its score. Replace `best` only when a score is **greater**.",
+            de: "Beginne mit `best = players[0]`; `best[1]` ist die Punktzahl. Ersetze `best` nur, wenn eine Punktzahl **größer** ist.",
         },
     },
     {

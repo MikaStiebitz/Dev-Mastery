@@ -77,7 +77,7 @@ describe("getToolbox", () => {
         expect(toolbox.level.find(tool => tool.id === "WHERE")?.required).toBe(true);
         expect(toolbox.level.find(tool => tool.id === "SELECT")?.required).toBe(false);
         // Known from earlier levels, without what this level has.
-        expect(ids(toolbox.known)).toEqual(["DISTINCT", "AS"]);
+        expect(ids(toolbox.known)).toEqual(["DISTINCT", "AS", "+", "-", "/", "||"]);
     });
 
     it("lists the level's tables with all their columns, never the solution's values", () => {
@@ -140,6 +140,33 @@ describe("getToolbox", () => {
             "=",
             "ORDER BY",
         ]);
+    });
+
+    it("has a chip for what each level checks for, marked as what the level is about", () => {
+        for (const { level } of ALL_LEVELS) {
+            const box = getToolbox(level, [], SCHEMA);
+            for (const phrase of level.task.requireKeywords ?? []) {
+                const chip = box.level.find(tool => tool.id === phrase || tool.id.split(" ").includes(phrase));
+                expect(chip, `${level.id} ${phrase}`).toBeDefined();
+                expect(chip!.required, `${level.id} ${phrase}`).toBe(true);
+            }
+        }
+    });
+
+    it.each([
+        ["right-join", ["RIGHT JOIN"]],
+        ["cast", ["CAST", "ROUND", "/"]],
+        ["window-over", ["OVER"]],
+        ["last-value", ["FIRST_VALUE", "LAST_VALUE", "ROWS BETWEEN", "UNBOUNDED PRECEDING", "UNBOUNDED FOLLOWING"]],
+        ["recursive-days", ["WITH RECURSIVE", "UNION ALL"]],
+        ["explain-plan", ["EXPLAIN QUERY PLAN"]],
+        ["unique-index", ["CREATE UNIQUE INDEX"]],
+        ["savepoint", ["SAVEPOINT", "ROLLBACK TO", "BEGIN", "COMMIT"]],
+        ["upsert", ["ON CONFLICT", "DO UPDATE", "EXCLUDED"]],
+        ["check-constraint", ["CHECK", "NOT NULL", "PRIMARY KEY"]],
+        ["trigger", ["CREATE TRIGGER", "AFTER UPDATE OF", "NEW", "BEGIN", "END"]],
+    ])("shows the chips of %s", (id, expected) => {
+        expect(ids(toolboxOf(id).level)).toEqual(expect.arrayContaining(expected));
     });
 
     it("has keywords for every level of the course", () => {

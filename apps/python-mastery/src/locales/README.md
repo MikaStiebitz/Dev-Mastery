@@ -1,6 +1,6 @@
 # Translating Python Mastery
 
-The app teaches Python 3 to people who may never have programmed: 20 short beginner levels, then an
+The app teaches Python 3 to people who may never have programmed: 23 short beginner levels, then an
 advanced and a pro course. A level has a lesson, a task, a hint and messages; the learner writes real
 Python, which runs in the browser. Every course ends with an exam and a certificate. Beginner texts
 are the simplest ones: short sentences, everyday words, one idea at a time.

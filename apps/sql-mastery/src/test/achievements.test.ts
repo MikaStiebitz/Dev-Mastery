@@ -10,10 +10,16 @@ import {
     STAR_COLLECTOR_TARGET,
     totalStars,
 } from "~/lib/achievements";
-import type { Progress, Stars } from "~/lib/progress";
+import { doneAt, isCourseFinished, type Progress, type Stars } from "~/lib/progress";
 
-import { SQL_ADDED_LEVELS, SQL_COURSES, SQL_LEVEL_IDS, SQL_STAGES } from "../../../../worker/src/catalogs/sql";
-import { ADDED_LEVELS, levelsBefore } from "~/content/legacy";
+import {
+    SQL_ADDED_LEVELS,
+    SQL_COURSES,
+    SQL_LEVEL_IDS,
+    SQL_SECOND_WAVE,
+    SQL_STAGES,
+} from "../../../../worker/src/catalogs/sql";
+import { ADDED_LEVELS, levelsBefore, SECOND_WAVE } from "~/content/legacy";
 import { SQL_ACHIEVEMENT_IDS, unlockedSqlAchievements } from "../../../../worker/src/sqlAchievements";
 
 /**
@@ -25,12 +31,22 @@ import { SQL_ACHIEVEMENT_IDS, unlockedSqlAchievements } from "../../../../worker
 const ids = ALL_LEVELS.map(entry => entry.level.id);
 const at = "2026-12-07T00:00:00.000Z";
 
-function progressOf(stars: Record<string, number>): Progress {
+/** The day after the second wave: whatever is first done then was not done in time. */
+const late = "2027-01-05T00:00:00.000Z";
+
+function progressOf(stars: Record<string, number>, when: (id: string) => string = () => at): Progress {
     return {
         version: 1,
-        levels: Object.fromEntries(Object.entries(stars).map(([id, s]) => [id, { stars: s as Stars, at }])),
+        levels: Object.fromEntries(Object.entries(stars).map(([id, s]) => [id, { stars: s as Stars, at: when(id) }])),
     };
 }
+
+/** The Worker's answer for the same save, with the times it reads from its table. */
+const workerIds = (progress: Progress) =>
+    unlockedSqlAchievements(
+        Object.fromEntries(Object.entries(progress.levels).map(([id, record]) => [id, record.stars])),
+        Object.fromEntries(Object.keys(progress.levels).map(id => [id, doneAt(progress, id)])),
+    );
 
 const unlockedIds = (progress: Progress) =>
     getAchievements(progress)
@@ -63,7 +79,9 @@ describe("the Worker's SQL catalog and the game", () => {
 
     it("name the same levels as added later, all of them levels the game has", () => {
         expect([...SQL_ADDED_LEVELS]).toEqual([...ADDED_LEVELS]);
-        for (const id of ADDED_LEVELS) expect(ids, id).toContain(id);
+        expect(SQL_SECOND_WAVE).toEqual(SECOND_WAVE);
+        for (const id of [...ADDED_LEVELS, ...SECOND_WAVE.levels]) expect(ids, id).toContain(id);
+        for (const id of SECOND_WAVE.levels) expect(ADDED_LEVELS, id).not.toContain(id);
     });
 });
 
@@ -100,6 +118,66 @@ describe("a save from before the three courses", () => {
         delete partly["where"];
         expect(unlockedIds(progressOf(partly))).not.toContain("filter-fan");
         expect(unlockedSqlAchievements(partly)).not.toContain("filter-fan");
+    });
+});
+
+describe("a save from before the second wave", () => {
+    const older = ids.filter(id => !SECOND_WAVE.levels.includes(id));
+    const stars = Object.fromEntries(older.map(id => [id, 3]));
+    const groupBadges = [
+        "halfway",
+        "completionist",
+        "stage-clear",
+        "filter-fan",
+        "data-editor",
+        "joiner",
+        "window-watcher",
+        "architect",
+        "beginner-course",
+        "advanced-course",
+        "pro-course",
+        "flawless-course",
+    ] as const;
+
+    it("keeps every course finished and every badge it had", () => {
+        const progress = progressOf(stars);
+        for (const course of COURSES) expect(isCourseFinished(progress, course), course.id).toBe(true);
+        const unlocked = unlockedIds(progress);
+        for (const id of groupBadges) expect(unlocked, id).toContain(id);
+        expect(workerIds(progress)).toEqual(unlocked);
+    });
+
+    it("does not hand them to someone who finishes those levels later", () => {
+        const progress = progressOf(stars, () => late);
+        for (const course of COURSES) expect(isCourseFinished(progress, course), course.id).toBe(false);
+        const unlocked = unlockedIds(progress);
+        for (const id of ["beginner-course", "advanced-course", "pro-course", "data-editor", "joiner"] as const) {
+            expect(unlocked, id).not.toContain(id);
+        }
+        expect(workerIds(progress)).toEqual(unlocked);
+    });
+
+    it("needs the new levels when one of the older ones came too late", () => {
+        const progress = progressOf(stars, id => (id === "insert" ? late : at));
+        expect(isCourseFinished(progress, COURSES[0]!)).toBe(false);
+        expect(isCourseFinished(progress, COURSES[1]!)).toBe(true);
+    });
+
+    it("asks a late finisher of the two-course levels for the newest ones, not the first wave", () => {
+        const original = Object.fromEntries(levelsBefore(ids).map(id => [id, 1]));
+        expect(
+            isCourseFinished(
+                progressOf(original, () => late),
+                COURSES[0]!,
+            ),
+        ).toBe(false);
+        const withNewest = { ...original, "drop-table": 1 };
+        expect(
+            isCourseFinished(
+                progressOf(withNewest, () => late),
+                COURSES[0]!,
+            ),
+        ).toBe(true);
     });
 });
 
@@ -146,6 +224,10 @@ describe("achievements", () => {
             if (round % 11 === 0) for (const id of SQL_COURSES.beginner!.flatMap(s => SQL_STAGES[s]!)) stars[id] = 3;
 
             expect(unlockedIds(progressOf(stars)), JSON.stringify(stars)).toEqual(unlockedSqlAchievements(stars));
+            // And with some levels first done after the second wave.
+            const lateShare = next() < 0.5 ? 0.02 : next();
+            const progress = progressOf(stars, () => (next() < lateShare ? late : at));
+            expect(unlockedIds(progress), JSON.stringify(progress)).toEqual(workerIds(progress));
         }
     });
 });

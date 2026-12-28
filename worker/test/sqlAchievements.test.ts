@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SQL_ADDED_LEVELS, SQL_COURSES, SQL_LEVEL_IDS, SQL_STAGES } from "../src/catalogs/sql";
+import { SQL_ADDED_LEVELS, SQL_COURSES, SQL_LEVEL_IDS, SQL_SECOND_WAVE, SQL_STAGES } from "../src/catalogs/sql";
 import { SQL_ACHIEVEMENT_IDS, unlockedSqlAchievements, type SqlStars } from "../src/sqlAchievements";
 
 const stars = (ids: readonly string[], value = 1): SqlStars => Object.fromEntries(ids.map(id => [id, value]));
@@ -21,21 +21,38 @@ describe("SQL achievements", () => {
         expect(unlockedSqlAchievements(stars(SQL_LEVEL_IDS.slice(0, 10)))).toContain("getting-going");
         expect(unlockedSqlAchievements(stars(SQL_LEVEL_IDS.slice(0, 9)))).not.toContain("getting-going");
         const half = Math.ceil(SQL_LEVEL_IDS.length / 2);
-        // New levels first, so the count alone decides (see the save from before the three courses below).
+        // New levels first and every time after the second wave, so the count alone decides (see the
+        // saves from before the new levels below).
         const newFirst = [...SQL_ADDED_LEVELS, ...SQL_LEVEL_IDS.filter(id => !SQL_ADDED_LEVELS.includes(id))];
-        expect(unlockedSqlAchievements(stars(newFirst.slice(0, half)))).toContain("halfway");
-        expect(unlockedSqlAchievements(stars(newFirst.slice(0, half - 1)))).not.toContain("halfway");
+        const late = (ids: readonly string[]) =>
+            unlockedSqlAchievements(
+                stars(ids),
+                Object.fromEntries(ids.map(id => [id, Date.parse("2027-02-01T00:00:00Z")])),
+            );
+        expect(late(newFirst.slice(0, half))).toContain("halfway");
+        expect(late(newFirst.slice(0, half - 1))).not.toContain("halfway");
         expect(unlockedSqlAchievements(stars(SQL_LEVEL_IDS))).toContain("completionist");
     });
 
     it("keeps what a save from before the three courses had earned", () => {
-        const before = SQL_LEVEL_IDS.filter(id => !SQL_ADDED_LEVELS.includes(id));
+        const before = SQL_LEVEL_IDS.filter(
+            id => !SQL_ADDED_LEVELS.includes(id) && !SQL_SECOND_WAVE.levels.includes(id),
+        );
         const unlocked = unlockedSqlAchievements(stars(before));
         expect(unlocked).toEqual(
             expect.arrayContaining(["halfway", "completionist", "filter-fan", "beginner-course", "advanced-course"]),
         );
         expect(unlocked).not.toContain("pro-course");
         expect(unlockedSqlAchievements(stars(before.slice(0, 20)))).not.toContain("halfway");
+    });
+
+    it("keeps a course finished before the second wave, going by when its levels were done", () => {
+        const older = course("beginner").filter(id => !SQL_SECOND_WAVE.levels.includes(id));
+        const times = (value: string) => Object.fromEntries(older.map(id => [id, Date.parse(value)]));
+        expect(unlockedSqlAchievements(stars(older), times("2027-01-03T23:59:59Z"))).toContain("beginner-course");
+        expect(unlockedSqlAchievements(stars(older), times("2027-01-04T00:00:00Z"))).not.toContain("beginner-course");
+        // Times unknown: nothing is taken away.
+        expect(unlockedSqlAchievements(stars(older))).toContain("beginner-course");
     });
 
     it("needs every level of a stage for the stage badges", () => {

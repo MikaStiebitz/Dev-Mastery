@@ -334,6 +334,33 @@ describe("the learner's system settings", () => {
     });
 });
 
+describe("animated", () => {
+    it("grades an animation that has already played, as it has in the preview by the time of a check", async () => {
+        const graded = await page.evaluate(async () => {
+            const frame = document.createElement("iframe");
+            frame.setAttribute("sandbox", "allow-same-origin");
+            document.body.append(frame);
+            await new Promise<void>(resolve => {
+                frame.addEventListener("load", () => resolve(), { once: true });
+                frame.srcdoc = `<style>@keyframes in{from{opacity:0}} .toast{animation:in 50ms}</style><div class="toast"></div>`;
+            });
+            await new Promise(resolve => setTimeout(resolve, 300));
+            const { runChecks } = (
+                window as unknown as {
+                    FrontendHarness: { runChecks: (el: HTMLIFrameElement, checks: unknown[]) => { ok: boolean }[] };
+                }
+            ).FrontendHarness;
+            const check = { kind: "animated", sel: ".toast", progress: 0, values: { opacity: "0" } };
+            const results = runChecks(frame, [check]);
+            const style = frame.contentDocument!.querySelector(".toast")!.getAttribute("style");
+            frame.remove();
+            return { ok: results[0]!.ok, style };
+        });
+        expect(graded.ok).toBe(true);
+        expect(graded.style ?? "").toBe("");
+    });
+});
+
 describe("exists, attr, text, class, overflow", () => {
     it("counts", async () => {
         expect(await passes("<li></li><li></li><li></li>", "", { kind: "exists", sel: "li", min: 3, max: 3 })).toBe(

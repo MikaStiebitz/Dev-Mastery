@@ -143,6 +143,7 @@ const levels = {
     "visual.card.stash-list": "Alles Beiseitegelegte auflisten",
     "visual.card.log": "Commit-Historie lesen",
     "visual.card.log-oneline": "Historie, eine Zeile pro Commit",
+    "visual.card.log-stat": "Historie mit den geänderten Dateien jedes Commits",
     "visual.card.log-author": "Commits einer bestimmten Person",
     "visual.card.log-grep": "Commits, deren Nachricht ein Wort enthält",
     "visual.card.log-pickaxe": "Commits, die einen Text hinzufügten oder entfernten",
@@ -1296,11 +1297,11 @@ Bring deinen Code in Form für das Team! 🚀`,
 
     "mastery.level3.name": "Die ultimative Git-Herausforderung",
     "mastery.level3.description":
-        "Kombiniere alles was du gelernt hast in einer komplexen, praxisnahen Herausforderung",
-    "mastery.level3.objective1": "Orchestriere ein komplexes Release mit mehreren Hotfixes",
-    "mastery.level3.objective2": "Meistere Notfall-Rollbacks und Wiederherstellung",
-    "mastery.level3.objective3": "Koordiniere dich mit mehreren Teams gleichzeitig",
-    "mastery.level3.objective4": "Zeige, dass du alle Techniken beherrschst",
+        "Liefere ein Notfall-Release aus: ein sauberer Branch, ein per Cherry-pick übernommener Fix und ein Tag",
+    "mastery.level3.objective1": "Starte einen Notfall-Branch beim letzten guten Commit",
+    "mastery.level3.objective2": "Übernimm per Cherry-pick nur den Checkout-Fix",
+    "mastery.level3.objective3": "Markiere das Release mit einem annotierten Tag",
+    "mastery.level3.objective4": "Pushe den Tag",
     "mastery.level3.hint1":
         '`git log --oneline` zeigt den letzten guten Commit, "Working Black Friday preparation (GOOD)", zwei unter HEAD',
     "mastery.level3.hint2": "Starte genau dort einen sauberen Branch: `git switch -c emergency-fix HEAD~2`",
@@ -1317,61 +1318,10 @@ Bring deinen Code in Form für das Team! 🚀`,
     "mastery.level3.requirement4.description": "Pushe den Tag des Notfall-Releases",
     "mastery.level3.requirement4.success": "🎉 GESCHAFFT! Du bist jetzt ein Git-Meister!",
     "mastery.level3.story.title": "Die ultimative Git-Challenge: Black-Friday-Krise",
-    "mastery.level3.story.narrative": `🚨 BLACK FRIDAY, 2:00 UHR - DER ULTIMATIVE TEST
-
-Du bist Senior DevOps Engineer bei MegaCorp, und am größten Einkaufstag des Jahres kommt alles zusammen.
-
-Die Lage:
-- Ein schlechtes Deployment hat die Produktion teilweise lahmgelegt
-- Drei Teams haben gleichzeitig Hotfixes gepusht
-- Das Bezahlsystem fällt immer wieder aus
-- Der Kundensupport ist überlastet
-- Die Geschäftsführung will stündlich Updates
-- Der Traffic liegt beim 50-Fachen des Normalen
-
-Deine CTO ruft ein Notfall-Meeting ein:
-
-"Genau dafür haben wir dich geholt. Wir brauchen jemanden, der unter extremem Druck mit komplexen Git-Operationen klarkommt."
-
-Die Herausforderung:
-1. **Notfall-Rollback**: Das problematische Deployment schnell zurücknehmen
-2. **Gezielte Wiederherstellung**: Nur die guten Änderungen per Cherry-pick übernehmen
-3. **Hotfix-Koordination**: Kritische Fixes mehrerer Teams zusammenführen
-4. **Release-Management**: Notfall-Patches erstellen und ausliefern
-5. **Kommunikation**: Entwicklung, QA und Betrieb abstimmen
-
-Dein Werkzeugkasten:
-- \`git rebase -i\`, um unordentliche Commits aufzuräumen
-- \`git cherry-pick <commit-hash>\`, um nur funktionierende Änderungen zu übernehmen (kopiert einzelne Commits von einem Branch auf einen anderen)
-- \`git merge\`, um die Arbeit mehrerer Teams zusammenzuführen
-- \`git bisect\`, um den fehlerhaften Commit zu finden (binäre Suche durch die Historie)
-- \`git reflog\`, um Fehler rückgängig zu machen
-- \`git tag\` und Branches für das Release-Management
-- \`git mv <alt> <neu>\`, um eine Datei umzubenennen und die Umbenennung in einem Schritt zu stagen
-
-**Was ist git cherry-pick?**
-Cherry-picking kopiert einzelne Commits von einem Branch auf einen anderen. Statt ganze Branches zu mergen, wählst du gezielt Commits aus. Perfekt für Hotfixes!
-
-Beispiel: \`git cherry-pick abc123\` wendet den Commit abc123 auf deinen aktuellen Branch an
-
-**Was ist git bisect?**
-Bisect findet per binärer Suche den Commit, der einen Fehler eingeführt hat. Git checkt Commits zum Testen aus, und du antwortest "good" oder "bad".
-
-Beispiel:
-\`git bisect start\`
-\`git bisect bad\` (der aktuelle Commit ist kaputt)
-\`git bisect good abc123\` (dieser alte Commit lief)
-
-**Was ist git mv?**
-\`git mv\` benennt eine Datei um und staged das in einem Schritt. Git erkennt Umbenennungen am Inhalt, die Historie bleibt also so oder so erhalten.
-
-Beispiel: \`git mv alter-name.js neuer-name.js\`
-
-Vom Black-Friday-Umsatz hängt viel ab, Millionen Kunden warten, und dein Team schaut auf dich.
-
-Bereit, deine Meisterschaft zu beweisen? Die Uhr tickt...`,
+    "mastery.level3.story.narrative":
+        '🚨 BLACK FRIDAY, 2:00 UHR\n\nDie letzten Änderungen haben den Shop von MegaCorp kaputt gemacht, und am größten Einkaufstag des Jahres schlägt der Checkout fehl.\n\nDeine CTO kommt in den Call: "Das debuggen wir nicht live. Liefere ein Notfall-Release aus: den letzten Stand, der funktioniert hat, plus den Fix vom Checkout-Team, und sonst nichts."\n\n**Der Plan:**\n1. Finde den letzten guten Commit in der Historie\n2. Starte genau dort einen neuen Branch\n3. Kopiere mit `git cherry-pick` nur den Fix aus `hotfix/checkout`\n4. Markiere das Release mit einem annotierten Tag und veröffentliche den Tag\n\nEin Cherry-pick wendet die Änderungen eines einzelnen Commits auf deinen aktuellen Branch an, ohne den Rest des anderen Branches zu mergen.\n\nEinmal durchatmen, dann los.',
     "mastery.level3.story.realWorldContext":
-        "Das ist ein realistisches Szenario das Lead Developers täglich erleben: Multiple Branches jonglieren, Konflikte lösen, Hotfixes koordinieren und Release-Management - alles während der Druck hoch ist. Die Fähigkeit mit komplexen Git-Situationen umzugehen unterscheidet Senior Developers von Juniors.",
+        "Echte Notfall-Releases bleiben mit Absicht klein: zurück zu einem Stand, der nachweislich funktioniert, nur den nötigen Fix dazu und ein Tag, damit alle genau wissen, was läuft.",
     "mastery.level3.story.taskIntroduction":
         "Zweige vom letzten guten Commit ab, hol den Checkout-Fix von hotfix/checkout per Cherry-pick, erstelle einen annotierten Tag und pushe ihn.",
 
@@ -1726,7 +1676,7 @@ Bereit, deine Meisterschaft zu beweisen? Die Uhr tickt...`,
     "intro.level5.requirement3.success": "Alles eingerichtet. Git weiß, wer du bist. Zeit für die ersten Commits!",
     "intro.level5.story.title": "Wer bist du? Git will es wissen",
     "intro.level5.story.narrative":
-        'Vor deinem ersten Commit schaut Alex noch einmal vorbei. "Eine Sache noch, die man leicht vergisst: Git weiß noch gar nicht, wer du bist."\n\n"Jeder Commit speichert einen Autor, also einen Namen und eine E-Mail. Mit `git log` siehst du meinen beim ersten Commit. Diese beiden Werte holt Git aus seiner Konfiguration, und auf einem frischen Rechner sind sie einfach nicht gesetzt. Echtes Git verweigert dann den Commit oder rät etwas Peinliches aus deinem Benutzernamen zusammen."\n\n"Also sagen wir es ihm einmal: `git config --global user.name` und `git config --global user.email`. `--global` heißt: für mich, auf diesem Rechner, in jedem Repository. Ohne `--global` gilt die Einstellung nur für das aktuelle Repository, praktisch, wenn du in einem Projekt eine andere E-Mail brauchst."',
+        'Vor deinem ersten Commit schaut Alex noch einmal vorbei. "Eine Sache noch, die man leicht vergisst: Git weiß noch gar nicht, wer du bist."\n\n"Jeder Commit speichert einen Autor, also einen Namen und eine E-Mail. Beim ersten Commit in diesem Projekt steht schon meiner; du siehst ihn, sobald wir zur Historie kommen. Diese beiden Werte holt Git aus seiner Konfiguration, und auf einem frischen Rechner sind sie einfach nicht gesetzt. Echtes Git verweigert dann den Commit oder rät etwas Peinliches aus deinem Benutzernamen zusammen."\n\n"Also sagen wir es ihm einmal: `git config --global user.name` und `git config --global user.email`. `--global` heißt: für mich, auf diesem Rechner, in jedem Repository. Ohne `--global` gilt die Einstellung nur für das aktuelle Repository, praktisch, wenn du in einem Projekt eine andere E-Mail brauchst."',
     "intro.level5.story.realWorldContext":
         "user.name und user.email zu setzen ist das Allererste, was Entwickler auf einem neuen Rechner tun. Die E-Mail ist wichtiger, als sie aussieht: GitHub und GitLab verknüpfen darüber deine Commits mit deinem Profil. Ein Tippfehler dort heißt, dass deine Commits scheinbar niemandem gehören.",
     "intro.level5.story.taskIntroduction":
@@ -1888,6 +1838,91 @@ Bereit, deine Meisterschaft zu beweisen? Die Uhr tickt...`,
         "Fast jeder erfahrene Entwickler hat eine Handvoll Aliase: `st`, `co` für checkout, `br` für branch, `lg` für ein hübsches Log, manchmal `undo` für `reset --soft HEAD~1`. Sie stehen in ~/.gitconfig, gelten also in jedem Repository, und viele pflegen die Datei in ihren Dotfiles.",
     "workflow.level5.story.taskIntroduction":
         "Lege die Aliase `st` und `lg` mit `git config --global alias.<name>` an und probier sie aus.",
+
+    // Files Level 6
+    "files.level6.name": "Die Historie lesen",
+    "files.level6.description": "Mit git log sehen, wer was wann geändert hat",
+    "files.level6.objective1": "Lies die ganze Historie mit git log",
+    "files.level6.objective2": "Hol dir die Kurzfassung mit git log --oneline",
+    "files.level6.objective3": "Sieh mit git log --stat, welche Dateien jeder Commit geändert hat",
+    "files.level6.hint1": "`git log` listet alle Commits auf, die neuesten zuerst: Hash, Autor, Datum und Nachricht",
+    "files.level6.hint2": "`git log --oneline` zeigt einen Commit pro Zeile: den kurzen Hash und die Nachricht",
+    "files.level6.hint3": "`git log --stat` zeigt zusätzlich die geänderten Dateien jedes Commits und wie viele Zeilen",
+    "files.level6.hint4":
+        "Der neueste Commit steht oben. Von unten nach oben gelesen ergibt sich die Geschichte in der richtigen Reihenfolge",
+    "files.level6.requirement1.description": "Zeig die Commit-Historie mit git log",
+    "files.level6.requirement1.success": "Da ist sie: jeder Commit mit Autor, Datum und Nachricht.",
+    "files.level6.requirement2.description": "Zeig einen Commit pro Zeile mit git log --oneline",
+    "files.level6.requirement2.success": "Viel übersichtlicher. Das wirst du täglich brauchen.",
+    "files.level6.requirement3.description": "Liste die geänderten Dateien jedes Commits mit git log --stat auf",
+    "files.level6.requirement3.success":
+        "Gefunden: Der Kaffeepreis wurde in src/products.js geändert, und das Log sagt, von wem.",
+    "files.level6.story.title": "Wer hat den Preis geändert?",
+    "files.level6.story.narrative":
+        '"Eine Kundin sagt, letzte Woche war der Kaffee billiger", sagt Alex und beugt sich über deinen Schreibtisch. "Bevor jemand rät, frag die Historie."\n\n"Jeder Commit bleibt erhalten, mit Autor, Datum und der Nachricht, die dazu geschrieben wurde. `git log` gibt sie aus, die neuesten zuerst. Die lange Zahl oben in jedem Eintrag ist der Hash des Commits, sein eindeutiger Name."\n\n"Das volle Log wird schnell lang. `git log --oneline` fasst jeden Commit in eine Zeile, und `git log --stat` listet außerdem die Dateien auf, die jeder Commit geändert hat. Die Historie zu lesen ändert nichts, sieh dich also ruhig um."',
+    "files.level6.story.realWorldContext":
+        "Entwickler lesen das Log, bevor sie mit der Arbeit anfangen, beim Review eines Branches und immer dann, wenn etwas kaputtgeht. Hier zahlen sich gute Commit-Nachrichten aus: Das Log ist nur so nützlich wie das, was hineingeschrieben wurde.",
+    "files.level6.story.taskIntroduction":
+        "Führe `git log`, dann `git log --oneline` und dann `git log --stat` aus, um herauszufinden, wer den Kaffeepreis erhöht hat.",
+
+    // Reset Level 6
+    "reset.level6.name": "Mit git restore aus der Staging Area nehmen",
+    "reset.level6.description": "Hol eine Datei mit Schlüssel aus deinem letzten Commit und verwirf ein Experiment",
+    "reset.level6.objective1": "Mach den letzten Commit rückgängig und behalte seine Änderungen in der Staging Area",
+    "reset.level6.objective2": "Nimm .env mit git restore --staged aus der Staging Area",
+    "reset.level6.objective3": "Committe erneut, ohne .env",
+    "reset.level6.objective4": "Verwirf das Experiment in src/config.js mit git restore",
+    "reset.level6.hint1":
+        "`git reset --soft HEAD~1` nimmt den Commit zurück. Alles, was darin war, liegt wieder in der Staging Area",
+    "reset.level6.hint2":
+        "`git restore --staged .env` nimmt eine Datei aus der Staging Area und lässt sie auf deiner Festplatte",
+    "reset.level6.hint3":
+        'Committe mit `git commit -m "Retry failed payments"`, ohne `-a`: Sonst käme das Experiment in src/config.js mit',
+    "reset.level6.hint4":
+        "`git restore src/config.js` ohne `--staged` überschreibt die Datei mit der committeten Version. Die Änderung ist endgültig weg",
+    "reset.level6.requirement1.description":
+        "Mach den letzten Commit rückgängig und behalte die Änderungen: git reset --soft HEAD~1",
+    "reset.level6.requirement1.success": "Der Commit ist weg, deine Arbeit liegt noch in der Staging Area.",
+    "reset.level6.requirement2.description": "Nimm .env mit git restore --staged aus der Staging Area",
+    "reset.level6.requirement2.success": "Raus aus der Staging Area, aber noch auf deiner Festplatte.",
+    "reset.level6.requirement3.description": "Committe den Zahlungs-Retry ohne .env",
+    "reset.level6.requirement3.success": "Ein sauberer Commit. Der Schlüssel verlässt deinen Rechner nie.",
+    "reset.level6.requirement4.description": "Verwirf die Änderung in src/config.js mit git restore",
+    "reset.level6.requirement4.success": "Weg. src/config.js entspricht wieder dem letzten Commit.",
+    "reset.level6.story.title": "Der Schlüssel, der mit reingerutscht ist",
+    "reset.level6.story.narrative":
+        '"Stopp, noch nicht pushen", sagt Sarah mit Blick auf deinen letzten Commit, "Retry failed payments". "Da ist `.env` drin. In der Datei steht unser Zahlungsschlüssel."\n\n"Du hast noch nicht gepusht, also hat ihn sonst niemand. Nimm zuerst den Commit mit `git reset --soft HEAD~1` zurück, wie schon einmal: Die Änderungen bleiben in der Staging Area. Dann nimmt `git restore --staged .env` genau diese eine Datei heraus. Sie bleibt auf deiner Festplatte, sie ist nur nicht Teil des nächsten Commits."\n\n"Und das `debug: true`, das du in `src/config.js` ausprobiert hast? `git restore` ohne `--staged` wirft eine Änderung weg und holt die committete Version zurück. Vorsicht damit: Was du so verwirfst, wurde nirgends gespeichert."',
+    "reset.level6.story.realWorldContext":
+        "`git restore --staged` nimmt aus der Staging Area, `git restore` verwirft. Ist ein Geheimnis erst gepusht, reicht es nicht, es aus einem Commit zu entfernen: Der Schlüssel muss ersetzt werden. Trag Dateien wie `.env` in `.gitignore` ein, damit das nicht wieder passiert.",
+    "reset.level6.story.taskIntroduction":
+        "Mach den letzten Commit mit `git reset --soft HEAD~1` rückgängig, nimm `.env` mit `git restore --staged .env` heraus, committe erneut und verwirf dann das Experiment mit `git restore src/config.js`.",
+
+    // Rebase Level 6
+    "rebase.level6.name": "Squash und Drop",
+    "rebase.level6.description": "Mach aus vier unordentlichen Commits mit einem interaktiven Rebase einen sauberen",
+    "rebase.level6.objective1": "Öffne die Todo-Liste mit git rebase -i main",
+    "rebase.level6.objective2":
+        "Führe die Reste per Squash in den ersten Commit zusammen und entferne den Debug-Commit",
+    "rebase.level6.hint1":
+        "`git rebase -i main` listet deine Commits auf, die ältesten zuerst. Ändere das Wort vor einer Zeile, speichere, und Git erledigt den Rest",
+    "rebase.level6.hint2":
+        "`squash` faltet einen Commit in den darüber und behält beide Nachrichten. `fixup` faltet ihn hinein und verwirft seine Nachricht",
+    "rebase.level6.hint3":
+        '`drop` entfernt einen Commit samt allem, was er geändert hat. Lass bei "Add signup form" `pick` stehen',
+    "rebase.level6.hint4":
+        'Nimm `fixup` für "wip" und "fix typo", `drop` für "Add debug logging". Solange ein Rebase läuft, bringt dich `git rebase --abort` zurück',
+    "rebase.level6.requirement1.description": "Starte einen interaktiven Rebase mit git rebase -i main",
+    "rebase.level6.requirement1.success": "Die Todo-Liste ist offen. Jede Zeile ist einer deiner Commits.",
+    "rebase.level6.requirement2.description":
+        'Speichere eine Liste, die nur den Commit "Add signup form" übrig lässt, ohne das Debug-Logging',
+    "rebase.level6.requirement2.success": "Ein sauberer Commit. Wer das Review macht, wird es dir danken.",
+    "rebase.level6.story.title": "Aufräumen vor dem Review",
+    "rebase.level6.story.narrative":
+        '"Dein Signup-Branch funktioniert", sagt Alex, "aber schau dir die Historie an: "wip", "fix typo" und ein Commit, der das Passwort der Nutzer in die Konsole schreibt. Das will niemand reviewen, und das Logging darf nicht auf `main` landen."\n\n"`git rebase -i main` zeigt deine Commits als Todo-Liste, der älteste steht oben. Du entscheidest, was mit jedem passiert: `pick` behält ihn, `squash` verschmilzt ihn mit dem darüber, `fixup` macht dasselbe, verwirft aber seine Nachricht, und `drop` löscht ihn."\n\n"Mach das nur mit Commits, die du noch nicht gepusht hast. Ein Rebase schreibt neue Commits, und wer die alten schon hat, steht dann daneben."',
+    "rebase.level6.story.realWorldContext":
+        "Viele Teams erwarten vor dem Review einen aufgeräumten Branch. Den bekommst du mit dem interaktiven Rebase: Die Historie erzählt, was sich geändert hat, nicht jeden Stolperer unterwegs. Ein bereits gepushtes Geheimnis muss trotzdem ersetzt werden, auch wenn du den Commit entfernst.",
+    "rebase.level6.story.taskIntroduction":
+        'Führe `git rebase -i main` aus. Lass beim ersten Commit `pick`, setze `fixup` bei "wip" und "fix typo" und `drop` beim Debug-Commit, dann speichere.',
 };
 
 export default levels;

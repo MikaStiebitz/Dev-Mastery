@@ -28,6 +28,7 @@ const ICONS: Record<string, LucideIcon> = {
     phosphor: Palette,
     dusk: Palette,
     copper: Palette,
+    graphite: Palette,
     zebra: Rows3,
     wide: Ruler,
     legend: Crown,
@@ -39,6 +40,7 @@ const SWATCHES: Record<ThemeId | "standard", readonly [string, string, string]> 
     phosphor: ["oklch(0.14 0.03 150)", "oklch(0.46 0.13 155)", "oklch(0.88 0.19 145)"],
     dusk: ["oklch(0.15 0.04 300)", "oklch(0.5 0.21 320)", "oklch(0.84 0.13 195)"],
     copper: ["oklch(0.16 0.025 50)", "oklch(0.5 0.12 45)", "oklch(0.86 0.13 85)"],
+    graphite: ["oklch(0.17 0.004 285)", "oklch(0.49 0.13 295)", "oklch(0.81 0.135 345)"],
     ...LIMITED_SWATCHES,
 };
 

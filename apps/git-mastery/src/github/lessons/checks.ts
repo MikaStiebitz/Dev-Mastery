@@ -1,3 +1,5 @@
+import { hasConflictMarkers } from "~/models/git/conflicts";
+
 /**
  * Reading what the player wrote. The course cannot run JavaScript, so these accept the ways a fix
  * is usually written, not one spelling of it.
@@ -27,6 +29,16 @@ export function countsQuantity(source: string): boolean {
         new RegExp(String.raw`\+=?\s*\(?\s*${product}|${product}\s*\)?\s*\+`).test(code) ||
         (/\.map\(/.test(code) && /\.reduce\(/.test(code))
     );
+}
+
+/** A resolved `shipping.js` with the new limit of one side and the new price of the other. */
+export function keepsBothChanges(source: string): boolean {
+    const code = withoutComments(source);
+    const value = (name: string) => {
+        const found = [...code.matchAll(new RegExp(String.raw`\b${name}\s*=\s*([\d.]+)`, "g"))];
+        return found.length === 1 ? Number(found[0]![1]) : NaN;
+    };
+    return !hasConflictMarkers(source) && value("FREE_SHIPPING_FROM") === 30 && value("SHIPPING_COST") === 5.9;
 }
 
 /** Sums, products and brackets, with names looked up in `scope`. NaN for anything else. */

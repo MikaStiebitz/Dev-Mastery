@@ -1,13 +1,4 @@
-import {
-    formatIp,
-    maskToPrefix,
-    networkOf,
-    parseIp,
-    parseMask,
-    prefixToMask,
-    broadcastOf,
-    type Ip,
-} from "./ip";
+import { formatIp, maskToPrefix, networkOf, parseIp, parseMask, prefixToMask, broadcastOf, type Ip } from "./ip";
 import {
     canonicalInterface,
     defaultInterface,
@@ -53,6 +44,12 @@ import {
     runningConfig,
     sortInterfaces,
 } from "./show";
+import { registerServices } from "./cli-services";
+import { switchportShape } from "./etherchannel";
+import { holderKey } from "./fhrp";
+import { normalize6, show6 } from "./ipv6";
+import { roundTrip6 } from "./ipv6net";
+import { ntpSource } from "./services";
 import { analyze, commit, roundTrip, sshReady, type RoundTrip } from "./sim";
 import { hostCommand, hostPrompt, newHostState, type HostState } from "./host";
 
@@ -75,7 +72,14 @@ export type Mode =
     | "vlan"
     | "dhcp"
     | "std-nacl"
-    | "ext-nacl";
+    | "ext-nacl"
+    | "radius"
+    | "tacacs"
+    | "cmap"
+    | "pmap"
+    | "pmap-c"
+    | "zone"
+    | "zpair";
 
 type Pending =
     | { kind: "enable"; tries: number }
@@ -92,6 +96,10 @@ export interface Session {
     vlans: number[];
     pool?: string;
     acl?: string;
+    /** The AAA server, class map, policy map or zone pair being configured. */
+    server?: string;
+    map?: string;
+    policyClass?: string;
     pending?: Pending;
     /** On a PC: the router session opened with ssh/telnet, if any. */
     remote?: Session;
@@ -127,6 +135,13 @@ const MODE_SUFFIX: Record<Mode, string> = {
     dhcp: "(dhcp-config)#",
     "std-nacl": "(config-std-nacl)#",
     "ext-nacl": "(config-ext-nacl)#",
+    radius: "(config-radius-server)#",
+    tacacs: "(config-server-tacacs)#",
+    cmap: "(config-cmap)#",
+    pmap: "(config-pmap)#",
+    "pmap-c": "(config-pmap-c)#",
+    zone: "(config-sec-zone)#",
+    zpair: "(config-sec-zone-pair)#",
 };
 
 export function promptOf(network: Network, session: Session): string {
@@ -134,7 +149,8 @@ export function promptOf(network: Network, session: Session): string {
     const login = hostPrompt(session);
     if (login !== null) return login;
     const pending = session.pending;
-    if (pending?.kind === "enable" || pending?.kind === "console" || pending?.kind === "remote-password") return "Password: ";
+    if (pending?.kind === "enable" || pending?.kind === "console" || pending?.kind === "remote-password")
+        return "Password: ";
     if (pending?.kind === "remote-user") return "Username: ";
     if (pending?.kind === "return") return "";
     if (isHostKind(network.spec(session.device).kind)) return "C:\\>";
@@ -162,7 +178,7 @@ interface Param {
 
 type Values = Record<string, string | number>;
 
-interface Ctx {
+export interface Ctx {
     net: Network;
     s: Session;
     id: string;
@@ -201,7 +217,10 @@ interface TNode {
 const ROUTING: readonly DeviceKind[] = ["router", "l3switch"];
 const SWITCHES: readonly DeviceKind[] = ["switch", "l3switch"];
 const IFACE_MODES: readonly Mode[] = ["if", "if-range", "subif"];
-const CONFIG_MODES: readonly Mode[] = ["config", "if", "if-range", "subif", "line", "router", "vlan", "dhcp", "std-nacl", "ext-nacl"];
+const CONFIG_MODES: readonly Mode[] = [
+    ...(["config", "if", "if-range", "subif", "line", "router", "vlan", "dhcp", "std-nacl", "ext-nacl"] as const),
+    ...(["radius", "tacacs", "cmap", "pmap", "pmap-c", "zone", "zpair"] as const),
+];
 const EXEC: readonly Mode[] = ["user", "priv"];
 
 function parsePattern(pattern: string): (string | Param)[] {
@@ -250,7 +269,12 @@ type MatchResult =
     | { kind: "ambiguous" }
     | { kind: "incomplete" };
 
-function paramConsume(param: Param, tokens: Token[], index: number, line: string): { value: string | number; used: number } | null {
+function paramConsume(
+    param: Param,
+    tokens: Token[],
+    index: number,
+    line: string,
+): { value: string | number; used: number } | null {
     const token = tokens[index];
     if (!token) return null;
     const text = token.text;
@@ -280,7 +304,7 @@ function paramConsume(param: Param, tokens: Token[], index: number, line: string
             const one = canonicalInterface(text);
             if (one) return { value: one, used: 1 };
             const next = tokens[index + 1];
-            if (next && /^[a-z]+$/i.test(text)) {
+            if (next && /^[a-z]+(-[a-z]*)?$/i.test(text)) {
                 const two = canonicalInterface(`${text}${next.text}`);
                 if (two) return { value: two, used: 2 };
             }
@@ -323,7 +347,9 @@ function match(root: TNode, tokens: Token[], line: string): MatchResult {
         }
         if (keywords.length > 1) {
             // A parameter may still take it (a word param next to keywords): keywords win only when unique.
-            const param = node.children.find(child => child.param && child.param.type !== "word" && child.param.type !== "rest");
+            const param = node.children.find(
+                child => child.param && child.param.type !== "word" && child.param.type !== "rest",
+            );
             if (!param || !paramConsume(param.param!, tokens, index, line)) return { kind: "ambiguous" };
         }
         let moved = false;
@@ -382,11 +408,20 @@ def(["priv"], "configure terminal", c => {
     c.s.mode = "config";
 });
 def(["priv"], "configure", c => {
-    c.out.push("Configuring from terminal, memory, or network [terminal]? ", "Enter configuration commands, one per line.  End with CNTL/Z.");
+    c.out.push(
+        "Configuring from terminal, memory, or network [terminal]? ",
+        "Enter configuration commands, one per line.  End with CNTL/Z.",
+    );
     c.s.mode = "config";
 });
-def(EXEC, "ping <word:target>", c => ping(c, String(c.v.target)));
-def(EXEC, "traceroute <word:target>", c => traceroute(c, String(c.v.target)));
+def(EXEC, "ping <word:target>", c =>
+    String(c.v.target).includes(":") ? ping6(c, String(c.v.target)) : ping(c, String(c.v.target)),
+);
+def(EXEC, "ping ipv6 <word:target>", c => ping6(c, String(c.v.target)));
+def(EXEC, "traceroute <word:target>", c =>
+    String(c.v.target).includes(":") ? traceroute6(c, String(c.v.target)) : traceroute(c, String(c.v.target)),
+);
+def(EXEC, "traceroute ipv6 <word:target>", c => traceroute6(c, String(c.v.target)));
 def(["priv"], "copy running-config startup-config", c => save(c));
 def(["priv"], "write memory", c => save(c));
 def(["priv"], "write", c => save(c));
@@ -397,16 +432,27 @@ def(["priv"], "copy startup-config running-config", c => {
         return;
     }
     c.net.devices.set(c.id, structuredClone(saved));
-    c.out.push(`Destination filename [running-config]? `, `${Object.keys(saved.interfaces).length * 40} bytes copied in 0.416 secs`);
+    c.out.push(
+        `Destination filename [running-config]? `,
+        `${Object.keys(saved.interfaces).length * 40} bytes copied in 0.416 secs`,
+    );
     touch(c);
 });
 def(["priv"], "erase startup-config", c => {
     c.net.startup.set(c.id, null);
-    c.out.push("Erasing the nvram filesystem will remove all configuration files! Continue? [confirm]", "[OK]", "Erase of nvram: complete");
+    c.out.push(
+        "Erasing the nvram filesystem will remove all configuration files! Continue? [confirm]",
+        "[OK]",
+        "Erase of nvram: complete",
+    );
 });
 def(["priv"], "write erase", c => {
     c.net.startup.set(c.id, null);
-    c.out.push("Erasing the nvram filesystem will remove all configuration files! Continue? [confirm]", "[OK]", "Erase of nvram: complete");
+    c.out.push(
+        "Erasing the nvram filesystem will remove all configuration files! Continue? [confirm]",
+        "[OK]",
+        "Erase of nvram: complete",
+    );
 });
 def(["priv"], "reload", c => {
     const saved = c.net.startup.get(c.id);
@@ -420,7 +466,14 @@ def(["priv"], "reload", c => {
     c.net.arp.get(c.id)?.clear();
     c.net.translations.delete(c.id);
     touch(c);
-    if (!saved) c.out.push("         --- System Configuration Dialog ---", "", "% Please answer 'yes' or 'no'.", "Would you like to enter the initial configuration dialog? [yes/no]: no", "");
+    if (!saved)
+        c.out.push(
+            "         --- System Configuration Dialog ---",
+            "",
+            "% Please answer 'yes' or 'no'.",
+            "Would you like to enter the initial configuration dialog? [yes/no]: no",
+            "",
+        );
     c.out.push("Press RETURN to get started!");
     c.s.mode = "user";
 });
@@ -466,7 +519,9 @@ show(
     "startup-config",
     c => {
         const saved = c.net.startup.get(c.id);
-        return saved ? ["Using 1024 out of 262136 bytes", ...runningConfig(c.net, c.id, saved).slice(3)] : ["startup-config is not present"];
+        return saved
+            ? ["Using 1024 out of 262136 bytes", ...runningConfig(c.net, c.id, saved).slice(3)]
+            : ["startup-config is not present"];
     },
     undefined,
     true,
@@ -523,7 +578,8 @@ show(
 );
 show("ip ssh", c => showIpSsh(c.net, c.id));
 show("history", c => (c.net.history.get(c.id) ?? []).slice(-10).map(line => `  ${line}`));
-show("clock", () => ["*10:42:17.123 UTC Thu Dec 10 2026"]);
+// The star marks a clock nobody has set from a time server.
+show("clock", c => [`${ntpSource(c.net, c.id) ? "" : "*"}10:42:17.123 UTC Thu Dec 10 2026`]);
 
 /* Leaving modes */
 
@@ -533,6 +589,7 @@ def(CONFIG_MODES, "end", c => {
 });
 def(CONFIG_MODES, "exit", c => {
     if (c.s.mode === "config") c.s.mode = "priv";
+    else if (c.s.mode === "pmap-c") c.s.mode = "pmap";
     else c.s.mode = "config";
     c.s.ifaces = [];
 });
@@ -566,7 +623,10 @@ def(["config"], "enable secret <rest:pw>", c => {
 def(["config"], "enable password <rest:pw>", c => {
     const pw = String(c.v.pw).replace(/^0\s+/, "");
     if (c.cfg.enableSecret && c.cfg.enableSecret === pw)
-        c.out.push("The enable password you have chosen is the same as your enable secret.", "This is not recommended.  Re-enter the enable password.");
+        c.out.push(
+            "The enable password you have chosen is the same as your enable secret.",
+            "This is not recommended.  Re-enter the enable password.",
+        );
     c.cfg.enablePassword = pw;
     touch(c);
 });
@@ -591,7 +651,10 @@ def(["config"], "banner motd <rest:text>", c => {
     const delimiter = raw[0]!;
     const end = raw.indexOf(delimiter, 1);
     if (raw.length < 2 || end < 0) {
-        c.out.push(`Enter TEXT message.  End with the character '${delimiter}'.`, "% Banner text must end with the delimiter on the same line in this simulator.");
+        c.out.push(
+            `Enter TEXT message.  End with the character '${delimiter}'.`,
+            "% Banner text must end with the delimiter on the same line in this simulator.",
+        );
         return;
     }
     c.cfg.banner = raw.slice(1, end);
@@ -647,7 +710,9 @@ def(["config"], "crypto key generate rsa", c => {
     generateKeys(c, 1024);
 });
 def(["config"], "crypto key generate rsa modulus <num:bits:360-4096>", c => generateKeys(c, Number(c.v.bits)));
-def(["config"], "crypto key generate rsa general-keys modulus <num:bits:360-4096>", c => generateKeys(c, Number(c.v.bits)));
+def(["config"], "crypto key generate rsa general-keys modulus <num:bits:360-4096>", c =>
+    generateKeys(c, Number(c.v.bits)),
+);
 def(["config"], "crypto key zeroize rsa", c => {
     c.cfg.rsaBits = 0;
     touch(c);
@@ -724,7 +789,8 @@ def(
             c.out.push("% Invalid VLAN id(s).");
             return;
         }
-        for (const vlan of list) if (!c.cfg.vlans[vlan]) c.cfg.vlans[vlan] = { name: `VLAN${String(vlan).padStart(4, "0")}` };
+        for (const vlan of list)
+            if (!c.cfg.vlans[vlan]) c.cfg.vlans[vlan] = { name: `VLAN${String(vlan).padStart(4, "0")}` };
         c.s.mode = "vlan";
         c.s.vlans = list;
         touch(c);
@@ -801,7 +867,9 @@ def(
     ["config"],
     "no ip route <ip:net> <mask:mask>",
     c => {
-        c.cfg.staticRoutes = c.cfg.staticRoutes.filter(r => !(r.network === Number(c.v.net) && r.mask === Number(c.v.mask)));
+        c.cfg.staticRoutes = c.cfg.staticRoutes.filter(
+            r => !(r.network === Number(c.v.net) && r.mask === Number(c.v.mask)),
+        );
         touch(c);
     },
     ROUTING,
@@ -816,7 +884,15 @@ def(
             c.out.push(`% This simulator runs one OSPF process; process ${c.cfg.ospf.pid} already exists.`);
             return;
         }
-        c.cfg.ospf ??= { pid, networks: [], passive: [], passiveDefault: false, activeExceptions: [], defaultOriginate: false, referenceBandwidth: 100 };
+        c.cfg.ospf ??= {
+            pid,
+            networks: [],
+            passive: [],
+            passiveDefault: false,
+            activeExceptions: [],
+            defaultOriginate: false,
+            referenceBandwidth: 100,
+        };
         c.s.mode = "router";
         touch(c);
     },
@@ -834,7 +910,8 @@ def(
 def(["router"], "network <ip:ip> <wild:wild> area <num:area:0-4294967295>", c => {
     let wildcard = Number(c.v.wild);
     // IOS 15 accepts a subnet mask here and turns it into the wildcard.
-    if (wildcard !== 0 && wildcard !== 0xffffffff && (wildcard >>> 31) === 1 && maskToPrefix(wildcard) !== null) wildcard = ~wildcard >>> 0;
+    if (wildcard !== 0 && wildcard !== 0xffffffff && wildcard >>> 31 === 1 && maskToPrefix(wildcard) !== null)
+        wildcard = ~wildcard >>> 0;
     const address = (Number(c.v.ip) & ~wildcard) >>> 0;
     const ospf = c.cfg.ospf!;
     if (!ospf.networks.some(n => n.address === address && n.wildcard === wildcard))
@@ -843,13 +920,15 @@ def(["router"], "network <ip:ip> <wild:wild> area <num:area:0-4294967295>", c =>
 });
 def(["router"], "no network <ip:ip> <wild:wild> area <num:area:0-4294967295>", c => {
     const ospf = c.cfg.ospf!;
-    ospf.networks = ospf.networks.filter(n => !(n.address === (Number(c.v.ip) & ~Number(c.v.wild)) >>> 0 && n.wildcard === Number(c.v.wild)));
+    ospf.networks = ospf.networks.filter(
+        n => !(n.address === (Number(c.v.ip) & ~Number(c.v.wild)) >>> 0 && n.wildcard === Number(c.v.wild)),
+    );
     touch(c);
 });
 def(["router"], "router-id <ip:rid>", c => {
     // A real router only needs the reset once it has neighbours; here the new ID applies at once.
     if ((analyze(c.net).neighbors.get(c.id) ?? []).length > 0)
-        c.out.push("% OSPF: Reload or use \"clear ip ospf process\" command, for this to take effect");
+        c.out.push('% OSPF: Reload or use "clear ip ospf process" command, for this to take effect');
     c.cfg.ospf!.routerId = Number(c.v.rid);
     touch(c);
 });
@@ -896,7 +975,10 @@ def(["router"], "no auto-cost reference-bandwidth", c => {
 });
 def(["router"], "auto-cost reference-bandwidth <num:bw:1-4294967>", c => {
     c.cfg.ospf!.referenceBandwidth = Number(c.v.bw);
-    c.out.push("% OSPF: Reference bandwidth is changed.", "        Please ensure reference bandwidth is consistent across all routers.");
+    c.out.push(
+        "% OSPF: Reference bandwidth is changed.",
+        "        Please ensure reference bandwidth is consistent across all routers.",
+    );
     touch(c);
 });
 
@@ -967,7 +1049,17 @@ for (const action of ["permit", "deny"] as const) {
         const text = `${action} ${c.v.entry}`;
         const parsed = parseAclEntry(text, acl.type);
         if (typeof parsed === "string") return aclError(c, text, parsed);
-        const shape = (e: AclEntry) => JSON.stringify([e.action, e.protocol, e.source, e.sourcePort, e.destination, e.destinationPort, e.established, e.icmp]);
+        const shape = (e: AclEntry) =>
+            JSON.stringify([
+                e.action,
+                e.protocol,
+                e.source,
+                e.sourcePort,
+                e.destination,
+                e.destinationPort,
+                e.established,
+                e.icmp,
+            ]);
         acl.entries = acl.entries.filter(e => shape(e) !== shape(parsed));
         touch(c);
     });
@@ -999,7 +1091,9 @@ def(
     ["config"],
     "no ip nat inside source static <ip:local> <ip:global>",
     c => {
-        c.cfg.nat.statics = c.cfg.nat.statics.filter(e => !(e.local === Number(c.v.local) && e.global === Number(c.v.global)));
+        c.cfg.nat.statics = c.cfg.nat.statics.filter(
+            e => !(e.local === Number(c.v.local) && e.global === Number(c.v.global)),
+        );
         touch(c);
     },
     ["router"],
@@ -1010,10 +1104,30 @@ const natRule = (c: Ctx, rule: { interface?: string; pool?: string; overload: bo
     c.cfg.nat.dynamic.push({ acl, ...rule });
     touch(c);
 };
-def(["config"], "ip nat inside source list <word:acl> interface <iface:if> overload", c => natRule(c, { interface: String(c.v.if), overload: true }), ["router"]);
-def(["config"], "ip nat inside source list <word:acl> interface <iface:if>", c => natRule(c, { interface: String(c.v.if), overload: true }), ["router"]);
-def(["config"], "ip nat inside source list <word:acl> pool <word:pool> overload", c => natRule(c, { pool: String(c.v.pool), overload: true }), ["router"]);
-def(["config"], "ip nat inside source list <word:acl> pool <word:pool>", c => natRule(c, { pool: String(c.v.pool), overload: false }), ["router"]);
+def(
+    ["config"],
+    "ip nat inside source list <word:acl> interface <iface:if> overload",
+    c => natRule(c, { interface: String(c.v.if), overload: true }),
+    ["router"],
+);
+def(
+    ["config"],
+    "ip nat inside source list <word:acl> interface <iface:if>",
+    c => natRule(c, { interface: String(c.v.if), overload: true }),
+    ["router"],
+);
+def(
+    ["config"],
+    "ip nat inside source list <word:acl> pool <word:pool> overload",
+    c => natRule(c, { pool: String(c.v.pool), overload: true }),
+    ["router"],
+);
+def(
+    ["config"],
+    "ip nat inside source list <word:acl> pool <word:pool>",
+    c => natRule(c, { pool: String(c.v.pool), overload: false }),
+    ["router"],
+);
 def(
     ["config"],
     "no ip nat inside source list <word:acl> <rest:rest>",
@@ -1040,7 +1154,12 @@ def(
     c => {
         const name = String(c.v.name);
         c.cfg.nat.pools = c.cfg.nat.pools.filter(p => p.name !== name);
-        c.cfg.nat.pools.push({ name, start: Number(c.v.start), end: Number(c.v.end), mask: prefixToMask(Number(c.v.len)) });
+        c.cfg.nat.pools.push({
+            name,
+            start: Number(c.v.start),
+            end: Number(c.v.end),
+            mask: prefixToMask(Number(c.v.len)),
+        });
         touch(c);
     },
     ["router"],
@@ -1064,7 +1183,9 @@ def(["config"], "no ip dhcp excluded-address <ip:low>", c => {
     touch(c);
 });
 def(["config"], "no ip dhcp excluded-address <ip:low> <ip:high>", c => {
-    c.cfg.dhcpExcluded = c.cfg.dhcpExcluded.filter(([low, high]) => !(low === Number(c.v.low) && high === Number(c.v.high)));
+    c.cfg.dhcpExcluded = c.cfg.dhcpExcluded.filter(
+        ([low, high]) => !(low === Number(c.v.low) && high === Number(c.v.high)),
+    );
     touch(c);
 });
 def(["config"], "ip dhcp pool <word:name>", c => {
@@ -1207,8 +1328,10 @@ def(["config"], "no lldp run", () => {});
 
 /* Interface configuration (applies to every interface of a range) */
 
-function eachIface(c: Ctx, apply: (iface: InterfaceConfig) => string | void) {
-    for (const name of c.s.ifaces) {
+/** Settings typed on a port channel also go to its member ports. */
+function eachIface(c: Ctx, apply: (iface: InterfaceConfig) => string | void, own = false) {
+    const names = own ? c.s.ifaces : withMembers(c);
+    for (const name of names) {
         const iface = c.cfg.interfaces[name];
         if (!iface) continue;
         const message = apply(iface);
@@ -1220,8 +1343,19 @@ function eachIface(c: Ctx, apply: (iface: InterfaceConfig) => string | void) {
     touch(c);
 }
 
-def(IFACE_MODES, "description <rest:text>", c => eachIface(c, i => void (i.description = String(c.v.text))));
-def(IFACE_MODES, "no description", c => eachIface(c, i => void (i.description = undefined)));
+function withMembers(c: Ctx): string[] {
+    const names = [...c.s.ifaces];
+    for (const name of c.s.ifaces) {
+        const group = name.match(/^Port-channel(\d+)$/)?.[1];
+        if (!group) continue;
+        for (const iface of Object.values(c.cfg.interfaces))
+            if (iface.channel?.group === Number(group) && !names.includes(iface.name)) names.push(iface.name);
+    }
+    return names;
+}
+
+def(IFACE_MODES, "description <rest:text>", c => eachIface(c, i => void (i.description = String(c.v.text)), true));
+def(IFACE_MODES, "no description", c => eachIface(c, i => void (i.description = undefined), true));
 def(IFACE_MODES, "shutdown", c => eachIface(c, i => void (i.shutdown = true)));
 def(IFACE_MODES, "no shutdown", c => eachIface(c, i => void (i.shutdown = false)));
 def(IFACE_MODES, "ip address <ip:ip> <mask:mask>", c => setAddress(c));
@@ -1250,8 +1384,15 @@ def(
 );
 def(["if", "if-range"], "no switchport mode", c => l2(c, i => void (i.mode = "dynamic-auto")), SWITCHES);
 def(["if", "if-range"], "switchport mode dynamic auto", c => l2(c, i => void (i.mode = "dynamic-auto")), SWITCHES);
-def(["if", "if-range"], "switchport mode dynamic desirable", c => l2(c, i => void (i.mode = "dynamic-desirable")), SWITCHES);
-def(["if", "if-range"], "switchport trunk encapsulation dot1q", c => l2(c, i => void (i.trunkEncapsulation = true)), ["l3switch"]);
+def(
+    ["if", "if-range"],
+    "switchport mode dynamic desirable",
+    c => l2(c, i => void (i.mode = "dynamic-desirable")),
+    SWITCHES,
+);
+def(["if", "if-range"], "switchport trunk encapsulation dot1q", c => l2(c, i => void (i.trunkEncapsulation = true)), [
+    "l3switch",
+]);
 def(["if", "if-range"], "switchport nonegotiate", c => l2(c, i => void (i.nonegotiate = true)), SWITCHES);
 def(["if", "if-range"], "no switchport nonegotiate", c => l2(c, i => void (i.nonegotiate = false)), SWITCHES);
 def(
@@ -1268,7 +1409,12 @@ def(
     SWITCHES,
 );
 def(["if", "if-range"], "no switchport access vlan", c => l2(c, i => void (i.accessVlan = 1)), SWITCHES);
-def(["if", "if-range"], "switchport trunk native vlan <num:vlan:1-4094>", c => l2(c, i => void (i.nativeVlan = Number(c.v.vlan))), SWITCHES);
+def(
+    ["if", "if-range"],
+    "switchport trunk native vlan <num:vlan:1-4094>",
+    c => l2(c, i => void (i.nativeVlan = Number(c.v.vlan))),
+    SWITCHES,
+);
 def(["if", "if-range"], "no switchport trunk native vlan", c => l2(c, i => void (i.nativeVlan = 1)), SWITCHES);
 def(
     ["if", "if-range"],
@@ -1304,6 +1450,8 @@ def(
     c =>
         eachIface(c, iface => {
             if (iface.name.startsWith("Vlan")) return "% Invalid input.";
+            if (iface.channel || iface.name.startsWith("Port-channel"))
+                return "% Layer-3 port channels are not part of this simulator.";
             iface.switchport = false;
             iface.shutdown = false;
         }),
@@ -1321,16 +1469,42 @@ def(
 );
 const security = (c: Ctx, apply: (iface: InterfaceConfig) => string | void) =>
     l2(c, iface => {
-        if (iface.mode !== "access" && iface.mode !== "trunk") return `Command rejected: ${iface.name} is a dynamic port.`;
+        if (iface.mode !== "access" && iface.mode !== "trunk")
+            return `Command rejected: ${iface.name} is a dynamic port.`;
         return apply(iface);
     });
-def(["if", "if-range"], "switchport port-security", c => security(c, i => void (i.portSecurity.enabled = true)), SWITCHES);
-def(["if", "if-range"], "no switchport port-security", c => l2(c, i => void (i.portSecurity.enabled = false)), SWITCHES);
-def(["if", "if-range"], "switchport port-security maximum <num:max:1-132>", c => security(c, i => void (i.portSecurity.maximum = Number(c.v.max))), SWITCHES);
+def(
+    ["if", "if-range"],
+    "switchport port-security",
+    c => security(c, i => void (i.portSecurity.enabled = true)),
+    SWITCHES,
+);
+def(
+    ["if", "if-range"],
+    "no switchport port-security",
+    c => l2(c, i => void (i.portSecurity.enabled = false)),
+    SWITCHES,
+);
+def(
+    ["if", "if-range"],
+    "switchport port-security maximum <num:max:1-132>",
+    c => security(c, i => void (i.portSecurity.maximum = Number(c.v.max))),
+    SWITCHES,
+);
 for (const violation of ["shutdown", "restrict", "protect"] as const) {
-    def(["if", "if-range"], `switchport port-security violation ${violation}`, c => security(c, i => void (i.portSecurity.violation = violation)), SWITCHES);
+    def(
+        ["if", "if-range"],
+        `switchport port-security violation ${violation}`,
+        c => security(c, i => void (i.portSecurity.violation = violation)),
+        SWITCHES,
+    );
 }
-def(["if", "if-range"], "switchport port-security mac-address sticky", c => security(c, i => void (i.portSecurity.sticky = true)), SWITCHES);
+def(
+    ["if", "if-range"],
+    "switchport port-security mac-address sticky",
+    c => security(c, i => void (i.portSecurity.sticky = true)),
+    SWITCHES,
+);
 def(
     ["if", "if-range"],
     "no switchport port-security maximum",
@@ -1375,24 +1549,38 @@ def(
     },
     SWITCHES,
 );
-def(["if", "if-range"], "spanning-tree portfast", c => {
-    l2(c, i => void (i.portfast = true));
-    c.out.push(
-        "%Warning: portfast should only be enabled on ports connected to a single",
-        " host. Connecting hubs, concentrators, switches, bridges, etc... to this",
-        " interface  when portfast is enabled, can cause temporary bridging loops.",
-        " Use with CAUTION",
-    );
-}, SWITCHES);
+def(
+    ["if", "if-range"],
+    "spanning-tree portfast",
+    c => {
+        l2(c, i => void (i.portfast = true));
+        c.out.push(
+            "%Warning: portfast should only be enabled on ports connected to a single",
+            " host. Connecting hubs, concentrators, switches, bridges, etc... to this",
+            " interface  when portfast is enabled, can cause temporary bridging loops.",
+            " Use with CAUTION",
+        );
+    },
+    SWITCHES,
+);
 def(["if", "if-range"], "no spanning-tree portfast", c => l2(c, i => void (i.portfast = false)), SWITCHES);
 def(["if", "if-range"], "spanning-tree bpduguard enable", c => l2(c, i => void (i.bpduguard = true)), SWITCHES);
 def(["if", "if-range"], "spanning-tree bpduguard disable", c => l2(c, i => void (i.bpduguard = false)), SWITCHES);
 def(["if", "if-range"], "no spanning-tree bpduguard", c => l2(c, i => void (i.bpduguard = false)), SWITCHES);
-def(["if", "if-range"], "spanning-tree cost <num:cost:1-200000000>", c => l2(c, i => void (i.stpCost = Number(c.v.cost))), SWITCHES);
+def(
+    ["if", "if-range"],
+    "spanning-tree cost <num:cost:1-200000000>",
+    c => l2(c, i => void (i.stpCost = Number(c.v.cost))),
+    SWITCHES,
+);
 def(["if", "if-range"], "no spanning-tree cost", c => l2(c, i => void (i.stpCost = undefined)), SWITCHES);
 
-def(["subif"], "encapsulation dot1Q <num:vlan:1-4094>", c => eachIface(c, i => void (i.dot1q = { vlan: Number(c.v.vlan), native: false })));
-def(["subif"], "encapsulation dot1Q <num:vlan:1-4094> native", c => eachIface(c, i => void (i.dot1q = { vlan: Number(c.v.vlan), native: true })));
+def(["subif"], "encapsulation dot1Q <num:vlan:1-4094>", c =>
+    eachIface(c, i => void (i.dot1q = { vlan: Number(c.v.vlan), native: false })),
+);
+def(["subif"], "encapsulation dot1Q <num:vlan:1-4094> native", c =>
+    eachIface(c, i => void (i.dot1q = { vlan: Number(c.v.vlan), native: true })),
+);
 def(["subif"], "no encapsulation dot1Q", c => eachIface(c, i => void (i.dot1q = undefined)));
 def(["subif"], "no encapsulation dot1Q <num:vlan:1-4094>", c => eachIface(c, i => void (i.dot1q = undefined)));
 
@@ -1401,9 +1589,24 @@ for (const side of ["inside", "outside"] as const) {
     def(IFACE_MODES, `no ip nat ${side}`, c => eachIface(c, i => void (i.nat = undefined)), ["router"]);
 }
 for (const direction of ["in", "out"] as const) {
-    def(IFACE_MODES, `ip access-group <word:acl> ${direction}`, c => eachIface(c, i => void (i.accessGroup[direction] = String(c.v.acl))), ROUTING);
-    def(IFACE_MODES, `no ip access-group <word:acl> ${direction}`, c => eachIface(c, i => void (i.accessGroup[direction] = undefined)), ROUTING);
-    def(IFACE_MODES, `no ip access-group ${direction}`, c => eachIface(c, i => void (i.accessGroup[direction] = undefined)), ROUTING);
+    def(
+        IFACE_MODES,
+        `ip access-group <word:acl> ${direction}`,
+        c => eachIface(c, i => void (i.accessGroup[direction] = String(c.v.acl))),
+        ROUTING,
+    );
+    def(
+        IFACE_MODES,
+        `no ip access-group <word:acl> ${direction}`,
+        c => eachIface(c, i => void (i.accessGroup[direction] = undefined)),
+        ROUTING,
+    );
+    def(
+        IFACE_MODES,
+        `no ip access-group ${direction}`,
+        c => eachIface(c, i => void (i.accessGroup[direction] = undefined)),
+        ROUTING,
+    );
 }
 def(
     IFACE_MODES,
@@ -1428,10 +1631,23 @@ def(
     ROUTING,
 );
 def(IFACE_MODES, "no ip ospf cost", c => eachIface(c, i => void (i.ospfCost = undefined)), ROUTING);
-def(IFACE_MODES, "ip ospf <num:pid:1-65535> area <num:area:0-4294967295>", c => {
-    eachIface(c, i => void (i.ospfArea = { pid: Number(c.v.pid), area: Number(c.v.area) }));
-    c.cfg.ospf ??= { pid: Number(c.v.pid), networks: [], passive: [], passiveDefault: false, activeExceptions: [], defaultOriginate: false, referenceBandwidth: 100 };
-}, ROUTING);
+def(
+    IFACE_MODES,
+    "ip ospf <num:pid:1-65535> area <num:area:0-4294967295>",
+    c => {
+        eachIface(c, i => void (i.ospfArea = { pid: Number(c.v.pid), area: Number(c.v.area) }));
+        c.cfg.ospf ??= {
+            pid: Number(c.v.pid),
+            networks: [],
+            passive: [],
+            passiveDefault: false,
+            activeExceptions: [],
+            defaultOriginate: false,
+            referenceBandwidth: 100,
+        };
+    },
+    ROUTING,
+);
 
 def(
     IFACE_MODES,
@@ -1493,6 +1709,32 @@ def(["line"], "exec-timeout <num:min:0-35791> <num:sec:0-2147483>", () => {});
 def(["line"], "exec-timeout <num:min:0-35791>", () => {});
 def(["line"], "logging synchronous", () => {});
 
+registerServices({
+    def,
+    show,
+    eachIface,
+    invalid,
+    parseVlanList,
+    defaultInterface,
+    copySwitchport,
+    IFACE_MODES,
+    ROUTING,
+    SWITCHES,
+});
+
+export interface CliApi {
+    def: typeof def;
+    show: typeof show;
+    eachIface: typeof eachIface;
+    invalid: typeof invalid;
+    parseVlanList: typeof parseVlanList;
+    defaultInterface: typeof defaultInterface;
+    copySwitchport: typeof copySwitchport;
+    IFACE_MODES: readonly Mode[];
+    ROUTING: readonly DeviceKind[];
+    SWITCHES: readonly DeviceKind[];
+}
+
 /* ── Handlers ─────────────────────────────────────────────────────────────────────────────── */
 
 function freshConfig(network: Network, id: string): DeviceConfig {
@@ -1524,6 +1766,12 @@ function enterInterface(c: Ctx, name: string) {
         if (isSubinterface(name)) {
             if (!cfg.interfaces[parent] || kind !== "router") return invalid(c, c.at.if);
             cfg.interfaces[name] = { ...defaultInterface(name, kind), shutdown: false };
+        } else if (name.startsWith("Tunnel") && kind === "router") {
+            cfg.interfaces[name] = { ...defaultInterface(name, kind), shutdown: false };
+        } else if (name.startsWith("Port-channel") && isSwitchKind(kind)) {
+            const group = Number(name.slice("Port-channel".length));
+            if (!(group >= 1 && group <= 48)) return invalid(c, c.at.if);
+            cfg.interfaces[name] = defaultInterface(name, kind);
         } else if (name.startsWith("Loopback")) {
             cfg.interfaces[name] = defaultInterface(name, kind);
             c.out.push(
@@ -1699,7 +1947,10 @@ const PORTS: Record<string, number> = {
 
 /** Parses "permit tcp 10.0.0.0 0.0.0.255 host 1.1.1.1 eq www". Returns an IOS-style error on failure. */
 export function parseAclEntry(text: string, type: "standard" | "extended"): AclEntry | string {
-    const words = text.trim().split(/\s+/).map(w => w.toLowerCase());
+    const words = text
+        .trim()
+        .split(/\s+/)
+        .map(w => w.toLowerCase());
     let i = 0;
     aclErrorWord = 0;
     /** Fails at word `n` (by default the word the parser stands on). */
@@ -1787,7 +2038,8 @@ export function parseAclEntry(text: string, type: "standard" | "extended"): AclE
         i += 1;
     }
     let icmp: AclEntry["icmp"];
-    if (protocol === "icmp" && (words[i] === "echo" || words[i] === "echo-reply")) icmp = words[i++] as AclEntry["icmp"];
+    if (protocol === "icmp" && (words[i] === "echo" || words[i] === "echo-reply"))
+        icmp = words[i++] as AclEntry["icmp"];
     if (words[i] === "log") i += 1;
     if (i < words.length) return fail();
     return {
@@ -1864,10 +2116,17 @@ function ping(c: Ctx, target: string) {
     const dst = resolveTarget(c, target);
     if (dst === null) {
         if (c.cfg.noDomainLookup) c.out.push(`% Unrecognized host or address, or protocol not running.`);
-        else c.out.push(`Translating "${target}"...domain server (255.255.255.255)`, "% Unrecognized host or address, or protocol not running.");
+        else
+            c.out.push(
+                `Translating "${target}"...domain server (255.255.255.255)`,
+                "% Unrecognized host or address, or protocol not running.",
+            );
         return;
     }
-    c.out.push("Type escape sequence to abort.", `Sending 5, 100-byte ICMP Echos to ${formatIp(dst)}, timeout is 2 seconds:`);
+    c.out.push(
+        "Type escape sequence to abort.",
+        `Sending 5, 100-byte ICMP Echos to ${formatIp(dst)}, timeout is 2 seconds:`,
+    );
     const trip = roundTrip(c.net, c.id, dst, "icmp", undefined, { dry: false });
     const needsArp = trip.there.learned.some(entry => entry.device === c.id && !c.net.arp.get(c.id)?.has(entry.ip));
     commit(c.net, trip);
@@ -1881,7 +2140,9 @@ function ping(c: Ctx, target: string) {
     else marks = ".....";
     c.out.push(marks);
     const rate = Math.round((received / 5) * 100);
-    c.out.push(`Success rate is ${rate} percent (${received}/5)${received ? ", round-trip min/avg/max = 1/1/2 ms" : ""}`);
+    c.out.push(
+        `Success rate is ${rate} percent (${received}/5)${received ? ", round-trip min/avg/max = 1/1/2 ms" : ""}`,
+    );
 }
 
 function traceroute(c: Ctx, target: string) {
@@ -1902,6 +2163,34 @@ function traceroute(c: Ctx, target: string) {
     }
 }
 
+function ping6(c: Ctx, target: string) {
+    const dst = normalize6(target);
+    if (dst === null) return void c.out.push("% Unrecognized host or address, or protocol not running.");
+    const trip = roundTrip6(c.net, c.id, dst);
+    c.out.push(
+        "Type escape sequence to abort.",
+        `Sending 5, 100-byte ICMP Echos to ${show6(dst)}, timeout is 2 seconds:`,
+    );
+    c.out.push(trip.ok ? "!!!!!" : ".....");
+    c.out.push(
+        trip.ok
+            ? "Success rate is 100 percent (5/5), round-trip min/avg/max = 1/1/2 ms"
+            : "Success rate is 0 percent (0/5)",
+    );
+}
+
+function traceroute6(c: Ctx, target: string) {
+    const dst = normalize6(target);
+    if (dst === null) return void c.out.push("% Unrecognized host or address, or protocol not running.");
+    c.out.push("Type escape sequence to abort.", `Tracing the route to ${show6(dst)}`);
+    const trip = roundTrip6(c.net, c.id, dst);
+    const hops = trip.there.hops.slice(1);
+    hops.forEach((hop, index) => {
+        c.out.push(hop.ip ? `  ${index + 1} ${show6(hop.ip)} 0 msec 0 msec 1 msec` : `  ${index + 1}  *  *  *`);
+    });
+    if (!trip.ok) c.out.push(`  ${hops.length + 1}  *  *  *`);
+}
+
 /** One line of a trace: a station that answers, silence (no `ip`), or a router that reports "unreachable". */
 export interface TraceHop {
     n: number;
@@ -1916,7 +2205,8 @@ export function traceHops(trip: RoundTrip): TraceHop[] {
     // The way there works but the answer gets lost: no device the reply passed before it died can reach the sender.
     // An answer that arrives from another address (NAT) counts for nothing, but the routers in between did answer.
     const silent = new Set<string>();
-    if (there.ok && !trip.ok) for (const hop of trip.back?.ok ? trip.back.hops.slice(0, 1) : (trip.back?.hops ?? [])) silent.add(hop.device);
+    if (there.ok && !trip.ok)
+        for (const hop of trip.back?.ok ? trip.back.hops.slice(0, 1) : (trip.back?.hops ?? [])) silent.add(hop.device);
     const hops: TraceHop[] = [];
     stations.forEach((station, index) => {
         const n = index + 1;
@@ -1963,7 +2253,14 @@ function statusSnapshot(network: Network, device: string): Map<string, string> {
         const { status, protocol } = interfaceStatus(network, analysis, device, name);
         map.set(name, `${status}|${protocol}`);
     }
-    for (const neighbor of analysis.neighbors.get(device) ?? []) map.set(`ospf|${neighbor.iface}|${neighbor.routerId}`, "FULL");
+    for (const neighbor of analysis.neighbors.get(device) ?? [])
+        map.set(`ospf|${neighbor.iface}|${neighbor.routerId}`, "FULL");
+    for (const gateway of analysis.gateways) {
+        const member = gateway.members.find(item => item.device === device);
+        if (member) map.set(`fhrp|${gateway.protocol}|${member.iface}|${gateway.group}`, member.state);
+    }
+    for (const [key, tunnel] of analysis.tunnels)
+        if (key.startsWith(`${device}|`)) map.set(`tunnel|${key}`, String(tunnel.recursive));
     return map;
 }
 
@@ -1972,7 +2269,7 @@ function statusMessages(network: Network, device: string, before: Map<string, st
     const lines: string[] = [];
     const analysis = analyze(network);
     for (const [name, value] of after) {
-        if (name.startsWith("ospf|")) continue;
+        if (name.includes("|")) continue;
         const old = before.get(name);
         if (old === undefined || old === value) continue;
         const [status, protocol] = value.split("|") as [string, string];
@@ -1984,18 +2281,40 @@ function statusMessages(network: Network, device: string, before: Map<string, st
                     : `%LINK-3-UPDOWN: Interface ${name}, changed state to ${status}`,
             );
         if (protocol.startsWith("up") !== oldProtocol.startsWith("up"))
-            lines.push(`%LINEPROTO-5-UPDOWN: Line protocol on Interface ${name}, changed state to ${protocol.startsWith("up") ? "up" : "down"}`);
+            lines.push(
+                `%LINEPROTO-5-UPDOWN: Line protocol on Interface ${name}, changed state to ${protocol.startsWith("up") ? "up" : "down"}`,
+            );
+    }
+    for (const [k, state] of after) {
+        const old = before.get(k);
+        if (old === state) continue;
+        const [what, protocol, iface, group] = k.split("|");
+        if (what === "tunnel" && state === "true")
+            lines.push(`%TUN-5-RECURDOWN: ${iface} temporarily disabled due to recursive routing`);
+        if (what !== "fhrp") continue;
+        // A group that was just configured starts from Init.
+        const from = old ?? "Init";
+        if (from === state) continue;
+        lines.push(
+            protocol === "standby"
+                ? `%HSRP-5-STATECHANGE: ${iface} Grp ${group} state ${from} -> ${state}`
+                : `%VRRP-6-STATECHANGE: ${iface} Grp ${group} state ${from} -> ${state}`,
+        );
     }
     const pid = network.config(device).ospf?.pid ?? 1;
     for (const neighbor of analysis.neighbors.get(device) ?? []) {
         const k = `ospf|${neighbor.iface}|${neighbor.routerId}`;
         if (!before.has(k))
-            lines.push(`%OSPF-5-ADJCHG: Process ${pid}, Nbr ${formatIp(neighbor.routerId)} on ${neighbor.iface} from LOADING to FULL, Loading Done`);
+            lines.push(
+                `%OSPF-5-ADJCHG: Process ${pid}, Nbr ${formatIp(neighbor.routerId)} on ${neighbor.iface} from LOADING to FULL, Loading Done`,
+            );
     }
     for (const k of before.keys()) {
         if (!k.startsWith("ospf|") || after.has(k)) continue;
         const [, iface, rid] = k.split("|");
-        lines.push(`%OSPF-5-ADJCHG: Process ${pid}, Nbr ${formatIp(Number(rid))} on ${iface} from FULL to DOWN, Neighbor Down: Interface down or detached`);
+        lines.push(
+            `%OSPF-5-ADJCHG: Process ${pid}, Nbr ${formatIp(Number(rid))} on ${iface} from FULL to DOWN, Neighbor Down: Interface down or detached`,
+        );
     }
     return lines;
 }
@@ -2017,6 +2336,49 @@ function learnSticky(network: Network) {
             }
         }
     }
+}
+
+/** Whoever won a gateway election keeps the address until a preempting router takes it over. */
+function recordGateways(network: Network) {
+    for (const gateway of analyze(network).gateways) {
+        const leader = gateway.members[0];
+        if (leader && (leader.state === "Active" || leader.state === "Master"))
+            network.gatewayHolders.set(holderKey(gateway), leader.device);
+    }
+}
+
+/** A port channel mirrors the layer-2 settings its members agree on. */
+function syncChannels(network: Network) {
+    for (const [id, config] of network.devices) {
+        if (!isSwitchKind(network.spec(id).kind)) continue;
+        for (const logical of Object.values(config.interfaces)) {
+            const group = logical.name.match(/^Port-channel(\d+)$/)?.[1];
+            if (!group) continue;
+            const members = Object.values(config.interfaces).filter(i => i.channel?.group === Number(group));
+            const first = members[0];
+            if (!first || members.some(member => switchportShape(member) !== switchportShape(first))) continue;
+            if (switchportShape(first) === switchportShape(logical)) continue;
+            copySwitchport(first, logical);
+            network.touch();
+        }
+    }
+}
+
+function copySwitchport(from: InterfaceConfig, to: InterfaceConfig) {
+    to.switchport = from.switchport;
+    to.mode = from.mode;
+    to.accessVlan = from.accessVlan;
+    to.nativeVlan = from.nativeVlan;
+    to.allowed = from.allowed ? [...from.allowed] : null;
+    to.nonegotiate = from.nonegotiate;
+    to.trunkEncapsulation = from.trunkEncapsulation;
+}
+
+/** What follows from a change by itself: learned addresses, port channel settings, elected gateways. */
+export function settle(network: Network) {
+    learnSticky(network);
+    syncChannels(network);
+    recordGateways(network);
 }
 
 function applyPipe(lines: string[], pipe: string): string[] | string {
@@ -2057,7 +2419,7 @@ export function execute(network: Network, session: Session, input: string, colum
     if (pending) return answerPending(network, session, input);
 
     const trimmed = input.trim();
-    if (trimmed === "" ) return [];
+    if (trimmed === "") return [];
     if (trimmed.startsWith("!")) return [];
     network.record(id, trimmed);
 
@@ -2089,7 +2451,11 @@ export function execute(network: Network, session: Session, input: string, colum
     const out: string[] = [];
     if (result.kind === "invalid") {
         if (EXEC.includes(session.mode) && result.at === 0) {
-            if (config.noDomainLookup) return ["Translating \"" + tokens[0]!.text + "\"", "% Unknown command or computer name, or unable to find computer address"];
+            if (config.noDomainLookup)
+                return [
+                    'Translating "' + tokens[0]!.text + '"',
+                    "% Unknown command or computer name, or unable to find computer address",
+                ];
             return [
                 `Translating "${tokens[0]!.text}"...domain server (255.255.255.255)`,
                 "% Unknown command or computer name, or unable to find computer address",
@@ -2115,7 +2481,7 @@ export function execute(network: Network, session: Session, input: string, colum
     };
     network.done(id, result.words.join(" "));
     result.def.run(ctx);
-    learnSticky(network);
+    settle(network);
     let lines = out;
     if (pipe !== null) {
         const filtered = applyPipe(out, pipe);
@@ -2157,7 +2523,9 @@ function answerPending(network: Network, session: Session, input: string): strin
     }
     if (pending.kind === "console") {
         const ok =
-            config.console.login === "local" ? config.users.some(u => u.secret === input) : input === config.console.password;
+            config.console.login === "local"
+                ? config.users.some(u => u.secret === input)
+                : input === config.console.password;
         if (ok) {
             session.pending = undefined;
             session.mode = "user";
@@ -2300,7 +2668,15 @@ export function configure(network: Network, device: string, commands: readonly s
     const errors: string[] = [];
     for (const command of commands) {
         const lines = execute(network, session, command);
-        const bad = lines.find(line => line.startsWith("%") && !/^%(LINK|LINEPROTO|OSPF|SSH)-/.test(line) && !line.startsWith("% Access VLAN does not exist") && !line.startsWith("% OSPF: Re"));
+        const bad = lines.find(
+            line =>
+                line.startsWith("%") &&
+                !/^%(LINK|LINEPROTO|OSPF|SSH|HSRP|VRRP|TUN)-/.test(line) &&
+                !line.startsWith("% Access VLAN does not exist") &&
+                !line.startsWith("% OSPF: Re") &&
+                !line.startsWith("% The key modulus") &&
+                !line.startsWith("% Generating"),
+        );
         if (bad) errors.push(`${device}: "${command}" → ${bad}`);
     }
     return errors;

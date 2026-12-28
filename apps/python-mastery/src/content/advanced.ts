@@ -304,35 +304,6 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
         },
     },
     {
-        id: "raise-custom-errors",
-        title: { en: "Raising and custom exceptions", de: "Fehler auslösen und eigene Exceptions" },
-        lesson: {
-            en: "Use `raise` to signal that something is wrong. To create your own error type, write a class based on `Exception`; `pass` as its body is enough (classes get their own levels later).\n\n```python\nclass TooYoungError(Exception):\n    pass\n\ndef check_age(age):\n    if age < 18:\n        raise TooYoungError(f\"{age} is too young\")\n    return age\n\ntry:\n    check_age(12)\nexcept TooYoungError as error:\n    print(\"Refused:\", error)    # Refused: 12 is too young\n```\n\nThe text you give the error becomes `str(error)`. Use a built-in error when one fits (`ValueError` for a bad value, `TypeError` for a wrong type) and your own class for problems specific to your program, so callers can catch exactly that case. A `raise` ends the function right away, like `return`.",
-            de: "Mit `raise` meldest du, dass etwas nicht stimmt. Einen eigenen Fehlertyp erstellst du als Klasse auf Basis von `Exception`; `pass` als Rumpf genügt (Klassen bekommen später eigene Level).\n\n```python\nclass TooYoungError(Exception):\n    pass\n\ndef check_age(age):\n    if age < 18:\n        raise TooYoungError(f\"{age} is too young\")\n    return age\n\ntry:\n    check_age(12)\nexcept TooYoungError as error:\n    print(\"Refused:\", error)    # Refused: 12 is too young\n```\n\nDer Text, den du dem Fehler mitgibst, wird zu `str(error)`. Nimm einen eingebauten Fehler, wenn einer passt (`ValueError` für einen falschen Wert, `TypeError` für einen falschen Typ), und eine eigene Klasse für Probleme deines Programms, damit Aufrufer genau diesen Fall abfangen können. Ein `raise` beendet die Funktion sofort, wie `return`.",
-        },
-        task: {
-            en: "Define `class InsufficientFunds(Exception)` and a function `withdraw(balance, amount)` that returns `balance - amount`. If `amount` is not positive, raise `ValueError(\"amount must be positive\")`. If `amount` is larger than `balance`, raise `InsufficientFunds(\"not enough money\")`.",
-            de: "Definiere `class InsufficientFunds(Exception)` und eine Funktion `withdraw(balance, amount)`, die `balance - amount` zurückgibt. Ist `amount` nicht positiv, löse `ValueError(\"amount must be positive\")` aus. Ist `amount` größer als `balance`, löse `InsufficientFunds(\"not enough money\")` aus.",
-        },
-        starter: m`# ${L("`class InsufficientFunds` and `withdraw(balance, amount)`", "`class InsufficientFunds` und `withdraw(balance, amount)`")}\nclass InsufficientFunds(Exception):\n    pass\n\ndef withdraw(balance, amount):\n    pass\n`,
-        solution: "class InsufficientFunds(Exception):\n    pass\n\ndef withdraw(balance, amount):\n    if amount <= 0:\n        raise ValueError(\"amount must be positive\")\n    if amount > balance:\n        raise InsufficientFunds(\"not enough money\")\n    return balance - amount\n",
-        tests: [
-            { call: "attempt(withdraw, 100, 30)", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))" },
-            { call: "attempt(withdraw, 10, 50)", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))" },
-            { call: "attempt(withdraw, 10, 0)", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))", hidden: true },
-            { call: "attempt(withdraw, 10, -5)", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))", hidden: true },
-            { call: "attempt(withdraw, 50, 50)", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))", hidden: true },
-            { call: "issubclass(InsufficientFunds, Exception)", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))", hidden: true },
-        ],
-        rules: [
-            { pattern: "class\\s+InsufficientFunds\\s*\\(\\s*Exception\\s*\\)", message: { en: "Define `class InsufficientFunds(Exception)`.", de: "Definiere `class InsufficientFunds(Exception)`." } },
-        ],
-        hint: {
-            en: "Check the two bad cases first with `if`, each with its own `raise`, then return the difference.",
-            de: "Prüfe zuerst die beiden Fehlerfälle mit `if`, jeweils mit eigenem `raise`, und gib dann die Differenz zurück.",
-        },
-    },
-    {
         id: "read-text-files",
         title: { en: "Reading text files", de: "Textdateien lesen" },
         lesson: {
@@ -570,6 +541,35 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
         hint: {
             en: "For `from_text`, fold the parts: `total = total * 60 + int(part)` for each part, then `return cls(total)`. `divmod` helps in `__str__`.",
             de: "Für `from_text` faltest du die Teile: `total = total * 60 + int(part)` für jeden Teil, dann `return cls(total)`. In `__str__` hilft `divmod`.",
+        },
+    },
+    {
+        id: "raise-custom-errors",
+        title: { en: "Raising and custom exceptions", de: "Fehler auslösen und eigene Exceptions" },
+        lesson: {
+            en: "Use `raise` to signal that something is wrong. To create your own error type, write a class that inherits from `Exception`. It gets everything it needs from there, so `pass` as its body is enough.\n\n```python\nclass TooYoungError(Exception):\n    pass\n\ndef check_age(age):\n    if age < 18:\n        raise TooYoungError(f\"{age} is too young\")\n    return age\n\ntry:\n    check_age(12)\nexcept TooYoungError as error:\n    print(\"Refused:\", error)    # Refused: 12 is too young\n```\n\nThe text you give the error becomes `str(error)`. Use a built-in error when one fits (`ValueError` for a bad value, `TypeError` for a wrong type) and your own class for problems specific to your program, so callers can catch exactly that case. A `raise` ends the function right away, like `return`.",
+            de: "Mit `raise` meldest du, dass etwas nicht stimmt. Einen eigenen Fehlertyp erstellst du als Klasse, die von `Exception` erbt. Sie bekommt von dort alles Nötige, deshalb genügt `pass` als Rumpf.\n\n```python\nclass TooYoungError(Exception):\n    pass\n\ndef check_age(age):\n    if age < 18:\n        raise TooYoungError(f\"{age} is too young\")\n    return age\n\ntry:\n    check_age(12)\nexcept TooYoungError as error:\n    print(\"Refused:\", error)    # Refused: 12 is too young\n```\n\nDer Text, den du dem Fehler mitgibst, wird zu `str(error)`. Nimm einen eingebauten Fehler, wenn einer passt (`ValueError` für einen falschen Wert, `TypeError` für einen falschen Typ), und eine eigene Klasse für Probleme deines Programms, damit Aufrufer genau diesen Fall abfangen können. Ein `raise` beendet die Funktion sofort, wie `return`.",
+        },
+        task: {
+            en: "Define `class InsufficientFunds(Exception)` and a function `withdraw(balance, amount)` that returns `balance - amount`. If `amount` is not positive, raise `ValueError(\"amount must be positive\")`. If `amount` is larger than `balance`, raise `InsufficientFunds(\"not enough money\")`.",
+            de: "Definiere `class InsufficientFunds(Exception)` und eine Funktion `withdraw(balance, amount)`, die `balance - amount` zurückgibt. Ist `amount` nicht positiv, löse `ValueError(\"amount must be positive\")` aus. Ist `amount` größer als `balance`, löse `InsufficientFunds(\"not enough money\")` aus.",
+        },
+        starter: m`# ${L("`class InsufficientFunds` and `withdraw(balance, amount)`", "`class InsufficientFunds` und `withdraw(balance, amount)`")}\nclass InsufficientFunds(Exception):\n    pass\n\ndef withdraw(balance, amount):\n    pass\n`,
+        solution: "class InsufficientFunds(Exception):\n    pass\n\ndef withdraw(balance, amount):\n    if amount <= 0:\n        raise ValueError(\"amount must be positive\")\n    if amount > balance:\n        raise InsufficientFunds(\"not enough money\")\n    return balance - amount\n",
+        tests: [
+            { call: "attempt(withdraw, 100, 30)", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))" },
+            { call: "attempt(withdraw, 10, 50)", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))" },
+            { call: "attempt(withdraw, 10, 0)", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))", hidden: true },
+            { call: "attempt(withdraw, 10, -5)", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))", hidden: true },
+            { call: "attempt(withdraw, 50, 50)", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))", hidden: true },
+            { call: "issubclass(InsufficientFunds, Exception)", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))", hidden: true },
+        ],
+        rules: [
+            { pattern: "class\\s+InsufficientFunds\\s*\\(\\s*Exception\\s*\\)", message: { en: "Define `class InsufficientFunds(Exception)`.", de: "Definiere `class InsufficientFunds(Exception)`." } },
+        ],
+        hint: {
+            en: "Check the two bad cases first with `if`, each with its own `raise`, then return the difference.",
+            de: "Prüfe zuerst die beiden Fehlerfälle mit `if`, jeweils mit eigenem `raise`, und gib dann die Differenz zurück.",
         },
     },
     {

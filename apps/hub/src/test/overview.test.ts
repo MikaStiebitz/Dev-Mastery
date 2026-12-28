@@ -117,7 +117,7 @@ describe("exams and certificates", () => {
         expect(sql.certificatesTotal).toBe(3);
 
         const frontend = buildOverview({ device: {}, now: NOW }).apps.find(app => app.id === "frontend")!;
-        expect(frontend.certificatesTotal).toBe(4);
+        expect(frontend.certificatesTotal).toBe(5);
         expect(frontend.courses.find(course => course.id === "battles")!.exam).toBeNull();
         expect(frontend.tiers.find(t => t.tier === "advanced")!.certificatesTotal).toBe(2);
     });

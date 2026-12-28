@@ -227,13 +227,92 @@ const github: Record<string, string> = {
     "gh.release.hint2": "این کل workflow است.",
     "gh.release.hint3": "اول workflow را push کن: tag باید آن را داشته باشد.",
     "gh.release.hint4": "بعد tag بساز و push کن.",
-    "gh.release.done": "v1.0.0 را با یک `git push` منتشر کردی. این آخرین درس دوره بود.",
+    "gh.release.done": "v1.0.0 را با یک `git push` منتشر کردی.",
     "gh.release.fail.by-hand": "release را دستی منتشر کردی. هدف این است که workflow این کار را بکند.",
     "gh.ui.part.start": "برای شروع",
     "gh.ui.wantsToMergeYou": "تو می‌خواهی {head} را در {base} ادغام کنی",
     "gh.ui.approvedYou": "تو این تغییرات را تأیید کردی",
     "gh.ui.requestedChangesYou": "تو درخواست تغییر دادی",
     "gh.ui.commentedYou": "تو نظر دادی",
+    "gh.ui.yourFork": "fork تو",
+    "gh.ui.assets": "فایل‌ها",
+    "gh.merge-conflict.title": "یک تداخل ادغام را حل کن",
+    "gh.merge-conflict.story":
+        "‏pull request شماره #1 تو حد ارسال رایگان را به ۳۰ کاهش می‌دهد. پیش از آنکه ادغام شود، Tom هزینه ارسال را در خط درست کنار خط تو تغییر داد و آن تغییر وارد `main` شد. حالا GitHub می‌گوید شاخه تو تداخل دارد.",
+    "gh.merge-conflict.learn":
+        "GitHub نمی‌تواند بین دو ویرایش در یک جا انتخاب کند، پس خودت این کار را روی شاخه‌ات انجام می‌دهی: اول `git fetch` و بعد `git merge origin/main`. ‏Git هر دو نسخه را بین `<<<<<<<` و `>>>>>>>` در فایل می‌نویسد. فایل را آن‌قدر ویرایش کن تا همان‌طور که باید شود و خطوط نشانه را پاک کن، سپس `git add`، `git commit` و `git push`. تا وقتی یک pull request تداخل دارد، workflowهای آن اجرا نمی‌شوند. بعد از آن `gh pr checks` بررسی‌ها را نشان می‌دهد و `gh pr merge` ادغام می‌کند.",
+    "gh.merge-conflict.goal.resolve": "‏`main` را در شاخه‌ات ادغام کن و حد ۳۰ خودت و هزینه 5.9 ‏Tom را نگه دار",
+    "gh.merge-conflict.goal.checks": "آن را push کن و بررسی‌ها را سبز کن",
+    "gh.merge-conflict.goal.merge": "‏pull request را ادغام کن",
+    "gh.merge-conflict.hint1": "تازه‌ترین `main` را به شاخه‌ات بیاور.",
+    "gh.merge-conflict.hint2": "محتوای `src/shipping.js` باید این باشد: هر دو تغییر و بدون هیچ خط نشانه.",
+    "gh.merge-conflict.hint3": "به Git بگو فایل حل شده، ادغام را تمام کن و push کن.",
+    "gh.merge-conflict.hint4": "بررسی‌ها دوباره اجرا شدند. ادغام کن.",
+    "gh.merge-conflict.done": "هر دو تغییر در `main` هستند. تداخل شکست نیست: Git از تو می‌پرسد کدام خط‌ها درست‌اند.",
+    "gh.merge-conflict.fail.direct-push": "به‌جای ادغام pull request مستقیم به `main` push کردی.",
+    "gh.merge-conflict.fail.lost-change":
+        "یکی از دو تغییر در `main` از دست رفته است. حد باید ۳۰ و هزینه باید 5.9 باشد.",
+    "gh.fork.title": "از روی fork مشارکت کن",
+    "gh.fork.story":
+        "این بار عضو تیم نیستی. فروشگاه Lumo عمومی است و در `src/greeting.js` یک غلط تایپی پیدا کرده‌ای: `Welcom`. می‌توانی مخزن را بخوانی، اما نمی‌توانی به آن push کنی.",
+    "gh.fork.learn":
+        "‏fork نسخه خود تو از یک مخزن روی GitHub است. `gh repo fork --remote` آن را می‌سازد، آن را `origin` تو می‌کند و نام مخزن اصلی را به `upstream` تغییر می‌دهد. یک شاخه را به fork خودت push کن، بعد `gh pr create` از آنجا یک pull request به مخزن اصلی باز می‌کند و نگه‌دارنده پروژه تصمیم می‌گیرد. ‏workflowهای pull requestی که از fork می‌آید هیچ secretی دریافت نمی‌کنند. بعد از ادغام، fork تو عقب می‌ماند: `gh repo sync you/shop` شاخه `main` آن را به‌روز می‌کند.",
+    "gh.fork.goal.fork": "مخزن را fork کن",
+    "gh.fork.goal.open": "از fork خودت یک pull request باز کن که غلط تایپی را درست کند",
+    "gh.fork.goal.sync": "پس از ادغام، `main` ‏fork خودت را به‌روز کن",
+    "gh.fork.hint1": "نسخه خودت را بساز و clone خودت را به آن وصل کن.",
+    "gh.fork.hint2": "غلط را روی یک شاخه درست کن و آن را به fork خودت push کن.",
+    "gh.fork.hint3": "‏pull request را باز کن. `gh` آن را به مخزن اصلی می‌فرستد.",
+    "gh.fork.hint4": "‏Lena آن را ادغام کرد. fork تو هنوز از این خبر ندارد.",
+    "gh.fork.done": "‏fork، شاخه، pull request، همگام‌سازی: مشارکت در پروژه‌های متن‌باز همین‌طور است.",
+    "gh.fork.msg.merged": "خوب دیدی، ممنون! ادغام شد.",
+    "gh.fork.msg.notYet": "ممنون! اما هنوز `Welcome` نوشته نشده. می‌توانی `src/greeting.js` را بررسی کنی؟",
+    "gh.cache.title": "وابستگی‌ها را cache کن",
+    "gh.cache.story":
+        "هر اجرا همه ۲۱۴ بسته را دوباره دانلود می‌کند. دانلود را نگه دار تا اجرای بعدی از آن استفاده کند.",
+    "gh.cache.learn":
+        "هر job روی یک ماشین خالی شروع می‌شود. cache فایل‌ها را زیر یک کلید بین اجراها نگه می‌دارد. `actions/setup-node` این کار را برای npm با `cache: npm` انجام می‌دهد: پوشه دانلود npm را ذخیره می‌کند، نه `node_modules` را که `npm ci` در هر صورت پاکش می‌کند. کلید شامل hash فایل `package-lock.json` است، پس وابستگی تازه یعنی cache تازه. اجرای اول چیزی پیدا نمی‌کند و اگر job موفق شود یک cache ذخیره می‌کند و اجرای بعدی آن را بازیابی می‌کند. `gh run rerun` با شناسه‌ای از `gh run list` دوباره اجرا می‌کند، و `gh run view` با همان شناسه و `--log` نشان می‌دهد چه شد.",
+    "gh.cache.goal.cache": "برای npm یک cache اضافه کن و روی `main` یک اجرای سبز بگیر",
+    "gh.cache.goal.hit": "دوباره اجرایش کن تا آن اجرا cache را بازیابی کند",
+    "gh.cache.goal.log": "‏cache بازیابی‌شده را با `gh run view` و `--log` در لاگ پیدا کن",
+    "gh.cache.hint1": "‏`actions/setup-node` می‌تواند cache کردن را انجام دهد. یک خط به آن اضافه کن.",
+    "gh.cache.hint2": "‏push کن. این اجرا cacheی پیدا نمی‌کند و در پایان یکی ذخیره می‌کند.",
+    "gh.cache.hint3": "همان commit را دوباره اجرا کن. شناسه را از فهرست بردار.",
+    "gh.cache.hint4": "لاگ آن اجرا را بخوان.",
+    "gh.cache.done": "اجرای دوم بسته‌ها را از cache گرفت. در یک پروژه واقعی این در هر اجرا زمان صرفه‌جویی می‌کند.",
+    "gh.manual-run.title": "دستی استقرار بده",
+    "gh.manual-run.story":
+        "هر pushی نباید منتشر شود. می‌خواهی هر وقت خودت گفتی استقرار بدهی و مقصد را انتخاب کنی: `staging` برای نگاه اول، `production` برای مشتریان. فروشگاه با `npm run build` ساخته و با `./scripts/deploy.sh staging` یا `./scripts/deploy.sh production` مستقر می‌شود.",
+    "gh.manual-run.learn":
+        "‏`on: workflow_dispatch` اجازه می‌دهد خودت یک workflow را شروع کنی، با `gh workflow run` یا دکمه‌ای روی GitHub. ‏`inputs` آن هنگام شروع پر می‌شوند و stepها آن‌ها را با `${{ inputs.environment }}` می‌خوانند. به‌جای چسباندنشان داخل فرمان، آن‌ها را از راه `env` بده. فایل باید پیش از اجرا روی شاخه پیش‌فرض باشد. برای شروع: `gh workflow run deploy.yml -f environment=staging`.",
+    "gh.manual-run.goal.file":
+        "یک workflow روی `main` بگذار که دستی شروعش می‌کنی، با ورودی `environment`، و با push استقرار نمی‌دهد",
+    "gh.manual-run.goal.staging": "آن را برای `staging` شروع کن و استقرار بده",
+    "gh.manual-run.goal.production": "آن را برای `production` هم شروع کن",
+    "gh.manual-run.hint1": "برای استقرار یک فایل تازه بساز.",
+    "gh.manual-run.hint2": "این کل workflow است.",
+    "gh.manual-run.hint3": "باید روی `main` باشد تا GitHub بتواند اجرایش کند.",
+    "gh.manual-run.hint4": "آن را برای staging شروع کن و اجرا را ببین.",
+    "gh.manual-run.hint5": "‏staging خوب است. حالا production.",
+    "gh.manual-run.done": "یک workflow، دو مقصد، و هیچ چیز بدون درخواست کسی منتشر نمی‌شود.",
+    "gh.manual-run.fail.wrong-target":
+        "این اجرا جایی غیر از آنچه ورودی می‌گفت استقرار داد. اسکریپت باید مقدار `inputs.environment` را بگیرد.",
+    "gh.release-files.title": "به release فایل پیوست کن",
+    "gh.release-files.story":
+        "‏workflow انتشار کار می‌کند، اما مشتریان می‌خواهند فروشگاهِ ساخته‌شده را دانلود کنند. نسخه 1.1 باید فایل‌های `dist/` را همراه داشته باشد.",
+    "gh.release-files.learn":
+        'یک release می‌تواند فایل‌هایی به نام asset داشته باشد. اول آن‌ها را در همان job بساز، بعد بگذار `softprops/action-gh-release` آن release را ایجاد کند و هرچه با `files` جور است بارگذاری کند. `generate_release_notes: true` توضیحات را می‌نویسد. این action به `contents: write` نیاز دارد و خودش از `github.token` استفاده می‌کند. ساخت GitHub نیست: برای actionهای دیگران، ثابت کردن روی SHA کامل یک commit امن‌تر از `@v3` است. بدون action همان `gh release create "$GITHUB_REF_NAME" dist/* --generate-notes` است. با `git tag v1.1.0` برچسب بزن و tag را push کن.',
+    "gh.release-files.goal.workflow":
+        "کاری کن workflow انتشار فروشگاه را بسازد و فایل‌های `dist/` را همراه توضیحاتِ ساخته‌شده پیوست کند",
+    "gh.release-files.goal.tag": "tag ‏`v1.1.0` را بساز و push کن",
+    "gh.release-files.goal.release": "بگذار workflow آن release را با هر دو فایل منتشر کند",
+    "gh.release-files.hint1": "‏workflow نسخه 1.0 از قبل آنجاست.",
+    "gh.release-files.hint2": "اول بساز، بعد فایل‌ها را به action بده.",
+    "gh.release-files.hint3": "تغییر را پیش از tag بفرست: tag باید آن را در خود داشته باشد.",
+    "gh.release-files.hint4": "برچسب بزن، push کن و release را ببین. اگر tagی زود فرستاده شد، از `v1.1.1` استفاده کن.",
+    "gh.release-files.done": "مشتریان می‌توانند v1.1.0 را مستقیم از صفحه release دانلود کنند. این آخرین درس دوره بود.",
+    "gh.release-files.fail.by-hand":
+        "‏release را دستی منتشر کردی. هدف این است که workflow فایل‌ها را بسازد و پیوست کند.",
 };
 
 export default github;

@@ -9,11 +9,14 @@ import { Session, type RunResult } from "~/shell/session";
 import type { SessionSpec } from "~/shell/shell";
 import { normalizePath } from "~/shell/vfs";
 
-export function specOf(level: Pick<Level, "fs" | "cwd" | "procs">, files?: HomeFs): SessionSpec {
-    return { files: homeFs(files ?? level.fs), cwd: level.cwd ?? "/home/user", procs: level.procs };
+/** What a session is built from. */
+type World = Pick<Level, "fs" | "cwd" | "procs" | "groups">;
+
+export function specOf(level: World, files?: HomeFs): SessionSpec {
+    return { files: homeFs(files ?? level.fs), cwd: level.cwd ?? "/home/user", procs: level.procs, groups: level.groups };
 }
 
-export function newSession(level: Pick<Level, "fs" | "cwd" | "procs">, files?: HomeFs): Session {
+export function newSession(level: World, files?: HomeFs): Session {
     return new Session(specOf(level, files));
 }
 
@@ -115,7 +118,7 @@ function runCase(level: Level, goal: Extract<Goal, { kind: "script" }>, session:
     }
     if (goal.executable && (mode & 0o100) === 0) return { detail: "mode" };
     const files = { ...homeFs(level.fs), ...homeFs(testCase.files), [path]: { content: source, mode } };
-    const fresh = new Session({ files, cwd: level.cwd ?? "/home/user", procs: level.procs });
+    const fresh = new Session({ files, cwd: level.cwd ?? "/home/user", procs: level.procs, groups: level.groups });
     const name = path.startsWith("/home/user/") ? `./${path.slice("/home/user/".length)}` : path;
     const args = (testCase.args ?? []).map(arg => `'${arg.replace(/'/g, "'\\''")}'`).join(" ");
     const call = `${goal.executable ? name : `bash ${name}`} ${args}`.trim();

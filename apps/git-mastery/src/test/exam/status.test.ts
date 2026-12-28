@@ -1,17 +1,21 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAvailableStagesForDifficulty } from "~/config/difficulties";
 import { CERTIFICATE_ISSUED_STORAGE_KEY, getCertificates } from "~/lib/certificate";
 import { getStageLevelIds } from "~/lib/courseProgress";
 import {
+    FINISHED_BEFORE_2027_STORAGE_KEY,
     KEPT_CERTIFICATES_STORAGE_KEY,
     LEGACY_CERTIFICATES_STORAGE_KEY,
     LEVELS_ADDED_2026_12_03,
+    LEVELS_ADDED_2027_01_04,
     PRE_EXAM_CERTIFICATES_STORAGE_KEY,
+    finishedBeforeNewLevels,
     finishedLegacyCourse,
     getCertificateExamStatus,
     getCourseExamState,
     getGrandfatheredCourses,
     getKeptCertificates,
+    isCourseFinished,
 } from "~/lib/exam/status";
 import { ProgressManager, mergeExamRecords } from "~/models/ProgressManager";
 import type { DifficultyLevel, ExamRecord } from "~/types";
@@ -131,15 +135,22 @@ describe("certificate status from progress", () => {
     });
 });
 
-/** Every level a course had before 2026-12-03: what a player who finished it back then has. */
-function legacyLevelsOf(course: DifficultyLevel): Record<string, number[]> {
+/** Every level of a course that none of the given waves added. */
+function levelsWithout(
+    course: DifficultyLevel,
+    ...waves: Readonly<Record<string, readonly number[]>>[]
+): Record<string, number[]> {
     return Object.fromEntries(
         getAvailableStagesForDifficulty(course).map(stage => [
             stage,
-            getStageLevelIds(stage).filter(id => !(LEVELS_ADDED_2026_12_03[stage] ?? []).includes(id)),
+            getStageLevelIds(stage).filter(id => !waves.some(wave => (wave[stage] ?? []).includes(id))),
         ]),
     );
 }
+
+/** Every level a course had before 2026-12-03: what a player who finished it back then has. */
+const legacyLevelsOf = (course: DifficultyLevel) =>
+    levelsWithout(course, LEVELS_ADDED_2026_12_03, LEVELS_ADDED_2027_01_04);
 
 /** A ProgressManager whose save already holds these cleared levels. */
 function managerWith(completedLevels: Record<string, number[]>): ProgressManager {
@@ -231,6 +242,88 @@ describe("certificates are kept (discussion #151)", () => {
         grown[lastStage] = grown[lastStage]!.slice(0, -1);
         const cert = getCertificates(grown, getCertificateExamStatus(pm)).find(c => c.difficultyId === "beginner")!;
         expect(cert).toMatchObject({ earned: true, levelsComplete: false, exam: { solved: 4, total: 4 } });
+    });
+});
+
+describe("courses finished before the levels of 2027-01-04", () => {
+    const BEFORE = new Date("2026-12-28T12:00:00.000Z");
+    const AFTER = new Date("2027-01-10T12:00:00.000Z");
+    const beforeNewLevels = (course: DifficultyLevel) => levelsWithout(course, LEVELS_ADDED_2027_01_04);
+
+    beforeEach(() => {
+        localStorage.clear();
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(BEFORE);
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    const passedExam = (pm: ProgressManager, course: DifficultyLevel) =>
+        pm.recordExamResult({
+            course,
+            solved: 4,
+            total: 4,
+            passed: true,
+            durationMs: 300_000,
+            finishedAt: Date.now(),
+            taskIds: ["a", "b", "c", "d"],
+        });
+
+    it("names levels the game has, one in each course", () => {
+        for (const [stage, levels] of Object.entries(LEVELS_ADDED_2027_01_04)) {
+            for (const level of levels) expect(getStageLevelIds(stage)).toContain(level);
+        }
+        for (const course of ["beginner", "advanced", "pro"] as const) {
+            const older = beforeNewLevels(course);
+            expect(Object.values(older).flat()).toHaveLength(Object.values(allLevelsOf(course)).flat().length - 1);
+            expect(finishedBeforeNewLevels(course, older)).toBe(true);
+            expect(finishedBeforeNewLevels(course, legacyLevelsOf(course))).toBe(false);
+        }
+    });
+
+    it("keeps the exam open, and the course finished after the day has passed", () => {
+        const older = beforeNewLevels("advanced");
+        expect(getCourseExamState("advanced", older, null, false)).toBe("ready");
+
+        vi.setSystemTime(AFTER);
+        expect(isCourseFinished("advanced", older)).toBe(true);
+        expect(getCourseExamState("advanced", older, null, false)).toBe("ready");
+
+        const pm = managerWith(older);
+        passedExam(pm, "advanced");
+        const cert = getCertificates(older, getCertificateExamStatus(pm)).find(c => c.difficultyId === "advanced")!;
+        expect(cert).toMatchObject({ earned: true, levelsComplete: false, examPending: false });
+        expect(cert.levelsCertified).toBe(cert.levelsDone);
+    });
+
+    it("shows the certificate as one exam away", () => {
+        localStorage.setItem(LEGACY_CERTIFICATES_STORAGE_KEY, "[]");
+        const pm = managerWith(beforeNewLevels("pro"));
+        const cert = getCertificates(pm.getProgress().completedLevels, getCertificateExamStatus(pm)).find(
+            c => c.difficultyId === "pro",
+        )!;
+        expect(cert).toMatchObject({ earned: false, examPending: true });
+    });
+
+    it("adds a course finished between the release and the day", () => {
+        expect(isCourseFinished("beginner", { Intro: [1] })).toBe(false);
+        expect(isCourseFinished("beginner", beforeNewLevels("beginner"))).toBe(true);
+        expect(JSON.parse(localStorage.getItem(FINISHED_BEFORE_2027_STORAGE_KEY)!)).toEqual(["beginner"]);
+    });
+
+    it("does not count the older levels alone for someone who gets there later", () => {
+        // Some progress before the day, no course finished: the list is frozen as it is.
+        expect(isCourseFinished("beginner", { Intro: [1, 2] })).toBe(false);
+        vi.setSystemTime(AFTER);
+        expect(isCourseFinished("beginner", beforeNewLevels("beginner"))).toBe(false);
+        expect(getCourseExamState("beginner", beforeNewLevels("beginner"), null, false)).toBe("locked");
+        expect(isCourseFinished("beginner", allLevelsOf("beginner"))).toBe(true);
+    });
+
+    it("needs the progress to still show the finished course", () => {
+        expect(isCourseFinished("pro", beforeNewLevels("pro"))).toBe(true);
+        expect(isCourseFinished("pro", {})).toBe(false);
     });
 });
 

@@ -13,7 +13,7 @@ import { didCommandFail } from "~/models/commandOutcome";
  * A step is a command, `[path, content]` for an edit in the editor, and `{hash:Message}` inside a
  * command stands for the id of the commit whose message starts with "Message".
  */
-type Step = string | [path: string, content: string];
+type Step = string | [path: string, content: string | Record<string, string>];
 
 function play(level: string, steps: Step[]): boolean {
     vi.spyOn(console, "log").mockImplementation(() => {});
@@ -30,7 +30,17 @@ function play(level: string, steps: Step[]): boolean {
 
     for (const step of steps) {
         if (Array.isArray(step)) {
-            fileSystem.writeFile(step[0], step[1]);
+            const [path, content] = step;
+            if (typeof content === "string") {
+                fileSystem.writeFile(path, content);
+            } else {
+                // Rewrite the action in front of each commit whose subject is named.
+                let text = fileSystem.getFileContents(path)!;
+                for (const [subject, action] of Object.entries(content)) {
+                    text = text.replace(new RegExp(`^\\w+( \\w+ ${subject})$`, "m"), `${action}$1`);
+                }
+                fileSystem.writeFile(path, text);
+            }
         } else {
             const command = step.replace(/\{hash:([^}]+)\}/g, (_, message: string) => {
                 const found = Object.entries(git.getCommits()).find(([, c]) => c.message.startsWith(message));
@@ -47,13 +57,85 @@ function play(level: string, steps: Step[]): boolean {
     return current.requirements.every(r => !r.id || current.completedRequirements!.includes(r.id));
 }
 
+const TODO = "/.git/rebase-merge/git-rebase-todo";
+
+/** An edit of the interactive rebase todo list: the action for the line of each commit named. */
+function todo(actions: Record<string, string>): Step {
+    return [TODO, actions];
+}
+
 const CLONE = "git clone https://github.com/example/repo.git";
 const LOGIN: [string, string] = ["/src/auth/login.js", "// merged\nfunction validateLogin() {\n  return true;\n}"];
 const LOGIN_HALF: [string, string] = ["/src/auth/login.js", "// half\n=======\n>>>>>>> origin/main"];
 const API: [string, string] = ["/src/api.js", "// merged"];
 const API_HALF: [string, string] = ["/src/api.js", "a\n=======\nb\n>>>>>>> feature/rate-limit"];
 
+const COMMIT = "git commit -m 'Retry failed payments'";
+const TIDY = todo({ wip: "fixup", "Add debug logging": "drop", "fix typo": "fixup" });
+
 const solved: [string, string, Step[]][] = [
+    ["files/6", "read the history three ways", ["git log", "git log --oneline", "git log --stat"]],
+    [
+        "reset/6",
+        "the steps the level asks for",
+        ["git reset --soft HEAD~1", "git restore --staged .env", COMMIT, "git restore src/config.js"],
+    ],
+    [
+        "reset/6",
+        "the older spellings",
+        ["git reset HEAD^ --soft", "git reset HEAD .env", COMMIT, "git checkout -- src/config.js"],
+    ],
+    ["reset/6", "rm --cached to unstage", ["git reset --soft HEAD~1", "git rm --cached .env", COMMIT, "git restore ."]],
+    [
+        "reset/6",
+        "a mixed reset, which leaves nothing to unstage",
+        ["git reset HEAD~1", "git add src/checkout.js src/retry.js", COMMIT, "git restore src/config.js"],
+    ],
+    [
+        "reset/6",
+        "the experiment thrown away first, then again at the end",
+        [
+            "git restore src/config.js",
+            "git reset --soft HEAD~1",
+            "git restore -S .env",
+            COMMIT,
+            "git restore src/config.js",
+        ],
+    ],
+    [
+        "reset/6",
+        "a second try after the key file went back in",
+        [
+            "git reset --soft HEAD~1",
+            COMMIT,
+            "git reset --soft HEAD~1",
+            "git restore --staged .env",
+            COMMIT,
+            "git restore src/config.js",
+        ],
+    ],
+    ["rebase/6", "fixup and drop in one rebase", ["git rebase -i main", TIDY, "git rebase --continue"]],
+    [
+        "rebase/6",
+        "squash, keeping the messages",
+        [
+            "git rebase -i HEAD~4",
+            todo({ wip: "squash", "Add debug logging": "d", "fix typo": "s" }),
+            "git rebase --continue",
+        ],
+    ],
+    [
+        "rebase/6",
+        "drop first, fold in with a second rebase",
+        [
+            "git rebase -i main",
+            todo({ "Add debug logging": "drop" }),
+            "git rebase --continue",
+            "git rebase -i main",
+            todo({ wip: "fixup", "fix typo": "fixup" }),
+            "git rebase --continue",
+        ],
+    ],
     ["intro/3", "cd into the clone", [CLONE, "cd repo"]],
     ["intro/3", "cd with an absolute path", [CLONE, "cd /repo"]],
     ["files/3", "git rm temp.txt", ["git rm temp.txt"]],
@@ -83,6 +165,54 @@ const solved: [string, string, Step[]][] = [
 ];
 
 const notSolved: [string, string, Step[]][] = [
+    ["files/6", "only the plain log, twice", ["git log", "git log", "git log --stat"]],
+    [
+        "reset/6",
+        "a hard reset that loses the work",
+        ["git reset --hard HEAD~1", "git restore --staged .env", COMMIT, "git restore src/config.js"],
+    ],
+    ["reset/6", "the key file committed again", ["git reset --soft HEAD~1", COMMIT, "git restore src/config.js"]],
+    [
+        "reset/6",
+        "the key file deleted instead of unstaged",
+        ["git reset --soft HEAD~1", "git rm -f .env", COMMIT, "git restore src/config.js"],
+    ],
+    [
+        "reset/6",
+        "the experiment committed with -a",
+        ["git reset --soft HEAD~1", "git restore --staged .env", "git commit -a -m retry", "git restore src/config.js"],
+    ],
+    [
+        "reset/6",
+        "the experiment left in the file",
+        ["git reset --soft HEAD~1", "git restore --staged .env", COMMIT, "git restore --staged src/config.js"],
+    ],
+    ["rebase/6", "the todo list saved unchanged", ["git rebase -i main", "git rebase --continue"]],
+    [
+        "rebase/6",
+        "the debug commit folded in instead of dropped",
+        [
+            "git rebase -i main",
+            todo({ wip: "fixup", "Add debug logging": "fixup", "fix typo": "fixup" }),
+            "git rebase --continue",
+        ],
+    ],
+    [
+        "rebase/6",
+        "the typo fix dropped with the debug commit",
+        [
+            "git rebase -i main",
+            todo({ wip: "fixup", "Add debug logging": "drop", "fix typo": "drop" }),
+            "git rebase --continue",
+        ],
+    ],
+    [
+        "rebase/6",
+        "dropped but not squashed",
+        ["git rebase -i main", todo({ "Add debug logging": "drop" }), "git rebase --continue"],
+    ],
+    ["rebase/6", "the rebase given up", ["git rebase -i main", "git rebase --abort"]],
+    ["rebase/6", "the branch thrown away", ["git rebase -i main", "git rebase --abort", "git reset --hard main"]],
     ["intro/3", "cd somewhere else", [CLONE, "cd /"]],
     ["files/3", "removing another file", ["git rm README.md"]],
     ["files/4", "renaming to another name", ["git mv src/app-config.js x.js", "git commit -m rename"]],

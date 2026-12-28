@@ -289,7 +289,8 @@ function killBuiltin({ shell, args, io }: BuiltinCtx): number {
             status = 1;
             continue;
         }
-        if (proc.user !== "user" || proc.pid === 1001) {
+        const who = shell.vfs.identity.name;
+        if ((who !== "root" && proc.user !== who) || proc.pid === 1001) {
             io.err(`bash: kill: (${pid}) - Operation not permitted\n`);
             status = 1;
             continue;
@@ -741,14 +742,6 @@ export const BUILTINS: Record<string, Builtin> = {
     clear({ shell }) {
         shell.world.clearRequested = true;
         return 0;
-    },
-    sudo({ shell, io }) {
-        const note = L(
-            "not available in this practice shell. You are the normal user, which is what the lessons are about.",
-            "gibt es in dieser Übungs-Shell nicht. Du bist der normale Benutzer, und genau darum geht es in den Lektionen.",
-        );
-        io.err(`sudo: ${say(shell.world, note)}\n`);
-        return 1;
     },
     umask({ shell, args, io }) {
         const value = args.find(arg => !arg.startsWith("-"));

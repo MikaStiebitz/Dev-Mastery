@@ -105,6 +105,62 @@ describe("playing a level", () => {
     });
 });
 
+describe("the pager", () => {
+    const open = async () => {
+        for (const level of ALL_LEVELS.slice(
+            0,
+            ALL_LEVELS.findIndex(entry => entry.id === "less-pager"),
+        ))
+            progressStore.complete(level.id, 3);
+        await show(<LevelView levelId="less-pager" />);
+        typeLine("less server.log");
+        return screen.getByRole("document", { name: "server.log" });
+    };
+    const press = async (target: Element, key: string, code = "") => {
+        await act(async () => {
+            fireEvent.keyDown(target, { key, code });
+            await new Promise(resolve => requestAnimationFrame(resolve));
+        });
+    };
+
+    it("shows the file over the terminal until q, and the level goes on", async () => {
+        const text = await open();
+        expect(text).toHaveFocus();
+        expect(text).toHaveTextContent("CRASH worker stopped, code E417");
+        expect(screen.getByText(/^server\.log 1\/180/)).toBeInTheDocument();
+        await press(text, "q", "KeyQ");
+        expect(screen.queryByRole("document")).toBeNull();
+        expect(screen.getByRole("textbox")).toHaveFocus();
+        typeLine("echo E417 > code.txt");
+        expect(await screen.findByText("Level solved!")).toBeInTheDocument();
+    });
+
+    it("searches with / and marks the hits, and says when there is none", async () => {
+        const text = await open();
+        await press(text, "/", "Slash");
+        const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Search" });
+        expect(field).toHaveFocus();
+        fireEvent.change(field, { target: { value: "CRASH" } });
+        await press(field, "Enter");
+        expect([...document.querySelectorAll("mark")].map(mark => mark.textContent)).toEqual(["CRASH"]);
+        expect(text).toHaveFocus();
+        fireEvent.change(field, { target: { value: "nothing here" } });
+        fireEvent.click(screen.getByRole("button", { name: "Next match" }));
+        expect(screen.getByText("Pattern not found")).toBeInTheDocument();
+    });
+
+    it("closes by its button, for a phone without a q at hand, and works with another keyboard layout", async () => {
+        let text = await open();
+        fireEvent.click(screen.getByRole("button", { name: "Close (q)" }));
+        expect(screen.queryByRole("document")).toBeNull();
+        typeLine("man less");
+        text = screen.getByRole("document", { name: "Manual page less(1)" });
+        // The key left of W on a Persian layout.
+        await press(text, "ض", "KeyQ");
+        expect(screen.queryByRole("document")).toBeNull();
+    });
+});
+
 describe("other languages", () => {
     it("keeps the terminal left to right in Persian, and a right command still counts", async () => {
         localStorage.setItem("terminal-mastery-language", "fa");

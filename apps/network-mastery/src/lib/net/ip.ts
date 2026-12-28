@@ -114,7 +114,7 @@ export function subnetFacts(ip: Ip, prefix: number): SubnetFacts {
 /** Does an ACL-style address/wildcard pair match `ip`? (A wildcard bit of 1 means "ignore this bit".) */
 export function wildcardMatch(ip: Ip, address: Ip, wildcard: Ip): boolean {
     const care = ~wildcard >>> 0;
-    return ((ip & care) >>> 0) === ((address & care) >>> 0);
+    return (ip & care) >>> 0 === (address & care) >>> 0;
 }
 
 /** Private ranges from RFC 1918. */

@@ -111,6 +111,7 @@ export const de: Record<TranslationKey, string> = {
     "code.output": "Ausgabe",
     "code.playground": "Im Rust Playground öffnen",
     "code.compiler": "rustc sagt",
+    "code.cargo": "cargo sagt",
     "code.abridged": "gekürzt",
     "exam.index.title": "Abschlussprüfungen",
     "exam.index.intro":

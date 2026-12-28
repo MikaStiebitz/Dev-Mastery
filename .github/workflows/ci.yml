@@ -306,7 +306,9 @@ jobs:
             - run: npm run test:run
             - run: npm run build
 
-    # Rust Mastery: typecheck, the content checks (every task solvable, every message well formed) and the export.
+    # Rust Mastery: typecheck, the content checks (every task solvable, every message well formed), every program
+    # against a real rustc, and the export. The toolchain is pinned: compiler messages change between releases, and
+    # the lessons quote them. To move to a newer one, change RUSTUP_TOOLCHAIN and fix what the snippet check reports.
     rust-mastery:
         name: Rust Mastery
         needs: changes
@@ -315,6 +317,8 @@ jobs:
         defaults:
             run:
                 working-directory: apps/rust-mastery
+        env:
+            RUSTUP_TOOLCHAIN: "1.101.0"
         steps:
             - uses: actions/checkout@v4
             - uses: actions/setup-node@v4
@@ -325,6 +329,13 @@ jobs:
               working-directory: .
             - run: npm run typecheck
             - run: npm run test:run
+            # The snippet check skips itself without a rustc, so make sure there is one first.
+            - name: Install the pinned Rust toolchain
+              run: |
+                  rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+                  rustc --version
+            - name: Check every program against rustc
+              run: npm run verify:snippets
             - run: npm run build
 
     # Math Mastery: typecheck, the content checks (every generated task solvable and rendered, many seeds) and the export.

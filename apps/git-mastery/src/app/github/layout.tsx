@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
+import { LESSONS } from "~/github/lessons";
 import { getPageUrl } from "~/lib/site";
 
 const title = "GitHub and Actions Course - Git Mastery | Pull Requests, Reviews, CI/CD";
-const description =
-    "Learn pull requests, code review, branch protection and GitHub Actions on a simulated GitHub with a real terminal: 12 hands-on lessons, the first three free.";
+const description = `Learn pull requests, code review, merge conflicts, forks and GitHub Actions on a simulated GitHub with a real terminal: ${LESSONS.length} hands-on lessons, the first three free.`;
 
 export const metadata: Metadata = {
     title,

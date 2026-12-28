@@ -5,7 +5,8 @@
    A theme redefines the same colour roles as theme.css, nothing else, so layout and components are
    untouched. Contrast, ink/dim on night, void on the amber and mint roles, ink on the main blue:
      Phosphor  16.4 / 7.8 / 14.7 / 13.5 / 5.9     Dämmerung  16.7 / 7.5 / 12.7 / 13.7 / 6.2
-     Kupfer    16.3 / 7.7 / 12.6 / 12.6 / 5.8     (Tiefsee 16.6 / 7.6 / 10.6 / 13.6 / 5.8)
+     Kupfer    16.3 / 7.7 / 12.6 / 12.6 / 5.8     Graphit   16.1 / 7.6 / 9.9 / 13.2 / 6.1
+     (Tiefsee 16.6 / 7.6 / 10.6 / 13.6 / 5.8)
    Re-check them when a value changes.
    ═══════════════════════════════════════════════════════════════════════════ */
 
@@ -67,6 +68,26 @@ html[data-sql-theme="copper"] {
     --color-gm-ink: oklch(0.97 0.012 60);
     --color-gm-ink-soft: oklch(0.86 0.035 58);
     --color-gm-ink-dim: oklch(0.74 0.04 55);
+}
+
+/* Graphit: neutral pencil grey with a highlighter pink signature; the main colour is a quiet violet. */
+html[data-sql-theme="graphite"] {
+    --color-gm-void: oklch(0.17 0.004 285);
+    --color-gm-night: oklch(0.215 0.006 285);
+    --color-gm-deep: oklch(0.27 0.008 285);
+    --color-gm-line: oklch(0.4 0.014 285);
+    --color-gm-rule: oklch(0.3 0.01 285);
+    --color-gm-gutter: oklch(0.192 0.005 285);
+    --color-gm-grape: oklch(0.49 0.13 295);
+    --color-gm-grape-hi: oklch(0.72 0.11 295);
+    --color-gm-grape-edge: oklch(0.33 0.09 295);
+    --color-gm-cyan: oklch(0.81 0.135 345);
+    --color-gm-cyan-edge: oklch(0.59 0.14 345);
+    --color-gm-lime: oklch(0.86 0.13 165);
+    --color-gm-lime-edge: oklch(0.6 0.11 167);
+    --color-gm-ink: oklch(0.97 0.004 285);
+    --color-gm-ink-soft: oklch(0.86 0.008 285);
+    --color-gm-ink-dim: oklch(0.74 0.012 285);
 }
 
 /* Zebra: every second result row a little lighter, for long result sets. */

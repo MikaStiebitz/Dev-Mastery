@@ -15,6 +15,13 @@
  * Nothing carries over to the next run: the module is new, `builtins` is put back the way Pyodide
  * started (a program that overwrote `print` would otherwise silence every later run, the reference
  * solution's included) and so is the recursion limit.
+ *
+ * asyncio: Pyodide's own event loop hands its work to JavaScript and cannot block, so the normal
+ * `asyncio.run(main())` only works where the JavaScript engine can switch stacks (not in Node, not
+ * in every browser). Every run therefore gets CPython's own event loop with nothing but the waiting
+ * taken out: there is no operating system to wait for, so a sleep moves the loop's clock forward and
+ * goes on at once. Order, results and `loop.time()` are those of a real run, the same everywhere.
+ * Threads (`asyncio.to_thread`), processes and network connections do not exist here.
  */
 export const OUTPUT_LIMIT = 20_000;
 
@@ -22,10 +29,12 @@ export const OUTPUT_LIMIT = 20_000;
 export const TRACE_LIMIT = 8;
 
 export const PYTHON_HARNESS = String.raw`
+import asyncio as _asyncio
 import builtins as _b
 import io as _io
 import json as _json
 import sys as _sys
+import time as _time
 import traceback as _tb
 import types as _types
 
@@ -103,6 +112,73 @@ def _mastery_restore():
     names.update(_MASTERY_BUILTINS)
     _sys.setrecursionlimit(_MASTERY_RECURSION_LIMIT)
 
+class _MasterySelector:
+    """Stands where the loop waits for the operating system: here it only moves the clock."""
+
+    def __init__(self, loop):
+        self._loop = loop
+
+    def select(self, timeout=None):
+        if timeout is None:
+            # Nothing is ready and no timer is set: a real program would now wait for ever.
+            raise RuntimeError("deadlock: every task is waiting for something that will never happen")
+        if timeout > 0:
+            self._loop.advance(timeout)
+        return []
+
+    def close(self):
+        pass
+
+class _MasteryLoop(_asyncio.BaseEventLoop):
+    def __init__(self):
+        super().__init__()
+        self._now = 0.0
+        self._selector = _MasterySelector(self)
+
+    def time(self):
+        return self._now
+
+    def advance(self, seconds):
+        self._now += seconds
+
+    def _process_events(self, event_list):
+        pass
+
+    def _write_to_self(self):
+        pass
+
+class _MasteryLoopPolicy(_asyncio.DefaultEventLoopPolicy):
+    _loop_factory = _MasteryLoop
+
+# What Pyodide put in place of the standard functions; asyncio.runners.run is still CPython's own.
+_MASTERY_SLEEP = _time.sleep
+_MASTERY_ASYNCIO_RUN = _asyncio.runners.run
+
+def _mastery_sleep(seconds):
+    # time.sleep inside a coroutine blocks the whole loop: its clock moves and nothing else runs.
+    loop = _asyncio.events._get_running_loop()
+    if not isinstance(loop, _MasteryLoop):
+        return _MASTERY_SLEEP(seconds)
+    if seconds < 0:
+        raise ValueError("sleep length must be non-negative")
+    loop.advance(seconds)
+
+def _mastery_use_loop():
+    """A fresh event loop world for one run. Returns what to hand to _mastery_put_back."""
+    saved = (_asyncio.events._get_running_loop(), _asyncio.events._event_loop_policy, _asyncio.run, _time.sleep)
+    _asyncio.events._set_running_loop(None)
+    _asyncio.set_event_loop_policy(_MasteryLoopPolicy())
+    _asyncio.run = _MASTERY_ASYNCIO_RUN
+    _time.sleep = _mastery_sleep
+    return saved
+
+def _mastery_put_back(saved):
+    running, policy, run, sleep = saved
+    _asyncio.events._set_running_loop(running)
+    _asyncio.set_event_loop_policy(policy)
+    _asyncio.run = run
+    _time.sleep = sleep
+
 def _mastery_trace(frames):
     # The same line of the same function many times in a row is recursion: one entry with a count.
     trace = []
@@ -143,6 +219,7 @@ def _mastery_run(request_json):
     stdin = _io.StringIO("".join(line + "\n" for line in lines))
     saved = (_sys.stdin, _sys.stdout, _sys.stderr)
     saved_main = _sys.modules.get("__main__")
+    saved_loop = _mastery_use_loop()
     outcome = {"ok": True}
     # A real module registered as __main__, as when Python runs a file: pickle, dataclasses and
     # typing look a class up through sys.modules[cls.__module__].
@@ -160,7 +237,11 @@ def _mastery_run(request_json):
                 exec(compile(request["setup"], "<setup>", "exec"), namespace)
             # From here on the program is the learner's: input() is the transcript-aware one.
             _b.input = _mastery_input(capture)
-            exec(compile(request["code"], "<learner>", "exec"), namespace)
+            try:
+                exec(compile(request["code"], "<learner>", "exec"), namespace)
+            except SystemExit:
+                # unittest.main() and sys.exit() end the program; what it defined is still checked.
+                pass
             call = request.get("call")
             if call:
                 outcome["result"] = repr(eval(compile(call, "<call>", "eval"), namespace))
@@ -176,6 +257,7 @@ def _mastery_run(request_json):
             except BaseException:
                 outcome["error"] = {"type": type(error).__name__, "message": "", "line": None}
     finally:
+        _mastery_put_back(saved_loop)
         _sys.stdin, _sys.stdout, _sys.stderr = saved
         if saved_main is None:
             _sys.modules.pop("__main__", None)

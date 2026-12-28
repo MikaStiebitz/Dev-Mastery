@@ -1,5 +1,6 @@
 import {
     Activity,
+    Route,
     BookOpen,
     Calculator,
     CircleHelp,
@@ -33,7 +34,8 @@ export type KindKey =
     | "pid"
     | "filter"
     | "order"
-    | "match";
+    | "match"
+    | "astar";
 
 export function kindKey(level: LevelContent): KindKey {
     if (level.kind !== "exercise") return level.kind;
@@ -57,6 +59,7 @@ export const KIND_ICONS: Record<KindKey, LucideIcon> = {
     filter: Activity,
     order: ListOrdered,
     match: GitCompareArrows,
+    astar: Route,
 };
 
 
@@ -73,5 +76,5 @@ export function estimateMinutes(level: LevelContent): number {
     }
     if (level.kind === "quiz") return Math.max(2, Math.round(level.questions.length * 0.8));
     const kind = level.exercise.kind;
-    return kind === "pid" || kind === "diffdrive" || kind === "arm" ? 8 : kind === "numeric" ? 6 : 5;
+    return kind === "pid" || kind === "diffdrive" || kind === "arm" ? 8 : kind === "numeric" || kind === "astar" ? 6 : 5;
 }

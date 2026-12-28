@@ -5,6 +5,7 @@
  * `@mastery/app/AppIcon`); `@mastery/app/store` and `@mastery/app/updateCheck` carry React hooks.
  */
 export * from "./achievements";
+export * from "./addedLevels";
 export * from "./certificate";
 export * from "./cheatsheet";
 export * from "./defineApp";

@@ -4,9 +4,9 @@ import type { TranslationKey } from "./en";
 /** Deutsche UI-Texte. Level-Texte stehen bei den Leveln (src/content). */
 export const de: Record<TranslationKey, string> = {
     ...accountTranslations.de,
-    "meta.title": "Frontend Mastery - CSS und Tailwind durch Machen lernen",
+    "meta.title": "Frontend Mastery - HTML, CSS und Tailwind durch Machen lernen",
     "meta.description":
-        "Lerne CSS, Flexbox, Grid, Responsive Design, modernes CSS und Tailwind v4 im Browser: Live-Vorschau, Aufgaben, die gegen die gerenderte Seite geprüft werden, CSS-Battles, eine Komponenten-Galerie und eine Abschlussprüfung.",
+        "Lerne CSS, Flexbox, Grid, Responsive Design, modernes CSS, semantisches HTML, Barrierefreiheit und Tailwind v4 im Browser: Live-Vorschau, Aufgaben, die gegen die gerenderte Seite geprüft werden, CSS-Battles, eine Komponenten-Galerie und eine Abschlussprüfung.",
 
     "nav.main": "Hauptnavigation",
     "nav.courses": "Kurse",
@@ -41,10 +41,10 @@ export const de: Record<TranslationKey, string> = {
     "tier.advanced": "Fortgeschritten",
     "tier.pro": "Profi",
 
-    "home.eyebrow": "Interaktives CSS und Tailwind",
+    "home.eyebrow": "Interaktives HTML, CSS und Tailwind",
     "home.title": "Frontend Mastery",
     "home.lead":
-        "{count} Level und Battles. Schreib echtes CSS und Tailwind, sieh die Seite sich ändern und lass dich gegen das prüfen, was der Browser wirklich rendert.",
+        "{count} Level und Battles. Schreib echtes HTML, CSS und Tailwind, sieh die Seite sich ändern und lass dich gegen das prüfen, was der Browser wirklich rendert.",
     "home.start": "Los geht’s",
     "home.continue": "Weitermachen",
     "home.allDone": "Alles geschafft: zu deinen Trophäen",
@@ -261,7 +261,7 @@ export const de: Record<TranslationKey, string> = {
     "achievements.certificates": "Zertifikate",
     "achievements.noCertificates": "Schließe einen Kurs ab und bestehe seine Prüfung, um ein Zertifikat zu bekommen.",
 
-    "footer.tagline": "Lerne CSS und Tailwind, indem du es schreibst und die Seite reagieren siehst.",
+    "footer.tagline": "Lerne HTML, CSS und Tailwind, indem du es schreibst und die Seite reagieren siehst.",
     "footer.privacy":
         "Dein Code läuft in einer Sandbox auf dieser Seite. Der Fortschritt liegt auf deinem Gerät, solange du dich nicht anmeldest.",
     "footer.source": "Quellcode",

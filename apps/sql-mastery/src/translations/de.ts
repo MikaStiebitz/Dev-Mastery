@@ -160,6 +160,10 @@ export const de: Record<TranslationKey, string> = {
         "Das passt zu den Daten, die du siehst, aber nicht allgemein: Wir prüfen auch mit anderen Zeilen. Beschreib die Zeilen mit einer Bedingung, statt ids oder Namen herauszupicken.",
     "feedback.keywords":
         "Das Ergebnis stimmt, aber in diesem Level geht es um {keywords}. Benutz es in deiner Anweisung.",
+    "feedback.openTransaction":
+        "Deine Transaktion ist noch offen, also ist noch nichts gespeichert. Schließ sie mit COMMIT ab oder verwirf sie mit ROLLBACK.",
+    "feedback.notAtomic":
+        "Die Daten sehen richtig aus, aber die Änderungen wurden einzeln gespeichert. Setz zurück und mach alle in einer Transaktion: BEGIN, die Änderungen, COMMIT.",
     "feedback.dataChanged":
         "Du hast in diesem Level Daten geändert, deshalb weichen die Tabellen vom Original ab. Setz das Level zurück, um neu anzufangen.",
     "feedback.dataChangedState":

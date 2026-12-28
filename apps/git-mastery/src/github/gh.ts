@@ -1,6 +1,8 @@
 import { didCommandFail } from "~/models/commandOutcome";
-import { DEFAULT_BRANCH, ME, type GitHubPlatform, type MergeMethod } from "./platform";
+import { serverKey } from "~/models/GitRepository";
+import { DEFAULT_BRANCH, FORK_URL, ME, type GitHubPlatform, type MergeMethod } from "./platform";
 import type { PullRequest, Text, WorkflowRun } from "./types";
+import { matchesPattern } from "./workflow";
 
 /**
  * The GitHub CLI, the part the course uses, answering the way `gh` does in a script (no
@@ -35,12 +37,12 @@ const HELP = [
     "  auth:     status",
     "  issue:    list, view, create, close",
     "  pr:       create, list, view, diff, checks, checkout, review, merge",
-    "  repo:     view",
+    "  repo:     view, fork, sync",
     "",
     "GITHUB ACTIONS COMMANDS",
     "  run:      list, view, watch, rerun",
     "  secret:   list, set",
-    "  workflow: list",
+    "  workflow: list, run",
     "",
     "RELEASES",
     "  release:  list, view, create",
@@ -49,6 +51,8 @@ const HELP = [
 interface Args {
     words: string[];
     flags: Record<string, string>;
+    /** Every `-f`/`-F key=value`, which may be given more than once. */
+    fields: string[];
 }
 
 const VALUE_FLAGS: Record<string, string> = {
@@ -70,6 +74,13 @@ const VALUE_FLAGS: Record<string, string> = {
     "--reviewer": "reviewer",
     "--assignee": "assignee",
     "--label": "label",
+    "--repo": "repo",
+    "--ref": "ref",
+    "--event": "event",
+    "--remote-name": "remote-name",
+    "--source": "source",
+    "--raw-field": "field",
+    "--field": "field",
 };
 
 /** The short flags that mean something else for one command. */
@@ -78,7 +89,9 @@ const SHORT_FLAGS: Record<string, Record<string, string>> = {
     "pr merge": { "-r": "--rebase" },
     "pr list": { "-s": "--state" },
     "issue list": { "-s": "--state" },
-    "run list": { "-b": "--branch", "-w": "--workflow" },
+    "run list": { "-b": "--branch", "-w": "--workflow", "-e": "--event" },
+    "workflow run": { "-f": "--raw-field", "-F": "--field", "-r": "--ref" },
+    "repo sync": { "-b": "--branch", "-s": "--source" },
 };
 
 const SWITCHES: Record<string, string> = {
@@ -106,11 +119,15 @@ const SWITCHES: Record<string, string> = {
     "--exit-status": "exit-status",
     "--watch": "watch",
     "--failed": "failed",
+    "--remote": "remote",
+    "--clone": "clone",
+    "--force": "force",
 };
 
 function parse(args: string[], command: string): Args | { error: string } {
     const words: string[] = [];
     const flags: Record<string, string> = {};
+    const fields: string[] = [];
     for (let i = 0; i < args.length; i++) {
         const token = args[i]!;
         const [typed, inline] = token.startsWith("--") && token.includes("=") ? splitOnce(token, "=") : [token, null];
@@ -119,12 +136,13 @@ function parse(args: string[], command: string): Args | { error: string } {
         else if (VALUE_FLAGS[name]) {
             const value = inline ?? args[++i];
             if (value === undefined) return { error: `flag needs an argument: ${name}` };
-            flags[VALUE_FLAGS[name]] = value;
+            if (VALUE_FLAGS[name] === "field") fields.push(value);
+            else flags[VALUE_FLAGS[name]] = value;
         } else if (SWITCHES[name]) flags[SWITCHES[name]] = "true";
         else if (token.startsWith("-") && token.length > 1) return { error: `unknown flag: ${token}` };
         else words.push(token);
     }
-    return { words, flags };
+    return { words, flags, fields };
 }
 
 function splitOnce(token: string, separator: string): [string, string] {
@@ -135,12 +153,18 @@ function splitOnce(token: string, separator: string): [string, string] {
 const mark = (run: Pick<WorkflowRun, "conclusion">) => (run.conclusion === "success" ? "✓" : "X");
 const jobMark = (conclusion: string) => (conclusion === "success" ? "✓" : conclusion === "skipped" ? "-" : "X");
 const short = (sha: string) => sha.slice(0, 7);
+/** The head branch as GitHub names it: `you:fix` when it lives in a fork. */
+const headLabel = (pr: PullRequest) => (pr.headOwner ? `${pr.headOwner}:${pr.head}` : pr.head);
+const NOT_ALLOWED = "HTTP 403: Must have admin rights to Repository.";
 
 function findPull(ctx: GhContext, word: string | undefined): PullRequest | string {
     const { platform, branch } = ctx;
     if (word !== undefined) {
         const number = Number(word.replace(/^#/, "").replace(/^.*\/pull\//, ""));
-        const pr = Number.isInteger(number) ? platform.pull(number) : platform.openPullFor(word);
+        const [owner, name] = word.includes(":") ? splitOnce(word, ":") : [undefined, word];
+        const pr = Number.isInteger(number)
+            ? platform.pull(number)
+            : (platform.openPullFor(name, owner) ?? platform.openPullFor(name, ME));
         return pr ?? `GraphQL: Could not resolve to a PullRequest with the number of ${word}.`;
     }
     const own = [...platform.pulls].reverse().find(p => p.head === branch);
@@ -163,7 +187,7 @@ function checksSummary(ctx: GhContext, pr: PullRequest): string {
 function prView(ctx: GhContext, pr: PullRequest): string[] {
     const lines = [
         `${ctx.text(pr.title)} #${pr.number}`,
-        `${pr.state === "open" ? "Open" : pr.state === "merged" ? "Merged" : "Closed"} • ${pr.author} wants to merge ${ctx.platform.commitsOf(pr).length} commit(s) into ${pr.base} from ${pr.head}`,
+        `${pr.state === "open" ? "Open" : pr.state === "merged" ? "Merged" : "Closed"} • ${pr.author} wants to merge ${ctx.platform.commitsOf(pr).length} commit(s) into ${pr.base} from ${headLabel(pr)}`,
         `Reviews: ${reviewState(ctx, pr)} • Checks: ${checksSummary(ctx, pr)}`,
         "",
         ctx.text(pr.body) || "No description provided.",
@@ -198,47 +222,71 @@ function diffLines(before: string | undefined, after: string | undefined): strin
     ];
 }
 
+/**
+ * Where a head branch lives. `owner:branch` says it; otherwise the remote the branch tracks does,
+ * and failing that the repository that has it.
+ */
+function headOf({ platform }: GhContext, named: string): { head: string; headOwner?: string } {
+    const [owner, branch] = named.includes(":") ? splitOnce(named, ":") : [undefined, named];
+    if (owner !== undefined) return { head: branch, headOwner: owner === ME ? ME : undefined };
+    const upstream = platform.repo.getUpstream(named);
+    const tracked = upstream ? platform.repo.getRemotes()[upstream.remote] : undefined;
+    const forks = platform.forkBranches();
+    const original = platform.branches();
+    const local = platform.repo.getBranchTip(branch);
+    const fromFork =
+        branch in forks &&
+        (!(branch in original) ||
+            (tracked !== undefined && serverKey(tracked) === serverKey(FORK_URL)) ||
+            (forks[branch] === local && original[branch] !== local));
+    return { head: branch, headOwner: fromFork ? ME : undefined };
+}
+
 function pr(ctx: GhContext, sub: string | undefined, { words, flags }: Args): string[] {
     const { platform } = ctx;
     switch (sub) {
         case "create": {
-            const head = flags.head ?? ctx.branch;
+            const named = flags.head ?? ctx.branch;
             const base = flags.base ?? DEFAULT_BRANCH;
             const branches = platform.branches();
-            if (!head) return fail("could not determine the current branch");
-            if (head === base)
+            if (!named) return fail("could not determine the current branch");
+            const { head, headOwner } = headOf(ctx, named);
+            const from = headOwner ? platform.forkBranches() : branches;
+            const label = headOwner ? `${headOwner}:${head}` : head;
+            if (head === base && !headOwner)
                 return fail(`head branch "${head}" is the same as base branch "${base}", cannot create a pull request`);
-            if (!branches[head]) {
+            if (!from[head]) {
                 return fail("aborted: you must first push the current branch to a remote, or use the --head flag");
             }
             if (!branches[base]) return fail(`could not find the base branch "${base}"`);
-            const existing = platform.openPullFor(head);
+            const existing = platform.openPullFor(head, headOwner);
             if (existing) {
                 return fail(
-                    `a pull request for branch "${head}" into branch "${existing.base}" already exists:`,
+                    `a pull request for branch "${label}" into branch "${existing.base}" already exists:`,
                     `https://github.com/lumo/shop/pull/${existing.number}`,
                 );
             }
-            if (platform.repo.revList([branches[head]!], [branches[base]!]).length === 0) {
+            if (platform.repo.revList([from[head]!], [branches[base]!]).length === 0) {
                 return fail(
-                    `pull request create failed: GraphQL: No commits between ${base} and ${head} (createPullRequest)`,
+                    `pull request create failed: GraphQL: No commits between ${base} and ${label} (createPullRequest)`,
                 );
             }
             if (flags.title === undefined && !flags.fill) {
                 return fail("must provide `--title` and `--body` (or `--fill`) when not running interactively");
             }
-            const commit = platform.repo.getCommit(branches[head]!)!;
+            const commit = platform.repo.getCommit(from[head]!)!;
             const [subject = "", ...rest] = commit.message.split("\n");
             const opened = platform.openPull({
                 title: { raw: flags.title ?? subject },
                 body: { raw: flags.body ?? (flags.fill ? rest.join("\n").trim() : "") },
                 head,
+                headOwner,
                 base,
                 author: ME,
             });
             return [
                 "",
-                `Creating pull request for ${head} into ${base} in lumo/shop`,
+                `Creating pull request for ${label} into ${base} in lumo/shop`,
                 "",
                 `https://github.com/lumo/shop/pull/${opened.number}`,
             ];
@@ -251,7 +299,7 @@ function pr(ctx: GhContext, sub: string | undefined, { words, flags }: Args): st
                 `Showing ${shown.length} of ${shown.length} ${state} pull requests in lumo/shop`,
                 "",
                 "ID    TITLE  BRANCH  AUTHOR",
-                ...shown.map(p => `#${p.number}    ${ctx.text(p.title)}  ${p.head}  ${p.author}`),
+                ...shown.map(p => `#${p.number}    ${ctx.text(p.title)}  ${headLabel(p)}  ${p.author}`),
             ];
         }
         case "view": {
@@ -329,9 +377,20 @@ function pr(ctx: GhContext, sub: string | undefined, { words, flags }: Args): st
             }
             const blocker = platform.mergeBlocker(found);
             if (blocker === "closed") return [`! Pull request lumo/shop#${found.number} was already ${found.state}`];
+            if (platform.outsider) {
+                return fail(
+                    `GraphQL: ${ME} does not have the correct permissions to execute \`MergePullRequest\` (mergePullRequest)`,
+                );
+            }
+            if (blocker === "conflicts") {
+                return fail(
+                    `X Pull request lumo/shop#${found.number} is not mergeable: the merge commit cannot be cleanly created.`,
+                    "Run the following to resolve the merge conflicts locally:",
+                    `  gh pr checkout ${found.number} && git fetch origin ${found.base} && git merge origin/${found.base}`,
+                );
+            }
             if (blocker) {
                 const why = {
-                    conflicts: "the merge commit cannot be cleanly created",
                     checks: "a required status check has not passed",
                     review: "at least 1 approving review is required",
                 }[blocker];
@@ -343,7 +402,8 @@ function pr(ctx: GhContext, sub: string | undefined, { words, flags }: Args): st
             const method: MergeMethod = methods[0]!;
             const title = ctx.text(found.title);
             const deleteBranch = Boolean(flags["delete-branch"]);
-            platform.merge(found, method, deleteBranch, ME);
+            const refused = platform.merge(found, method, deleteBranch, ME);
+            if (refused) return fail(`GraphQL: ${refused} (mergePullRequest)`);
             const verb = { merge: "Merged", squash: "Squashed and merged", rebase: "Rebased and merged" }[method];
             return [
                 `✓ ${verb} pull request lumo/shop#${found.number} (${title})`,
@@ -434,6 +494,7 @@ function actionsRun(ctx: GhContext, sub: string | undefined, { words, flags }: A
         const runs = [...platform.runs]
             .reverse()
             .filter(r => !flags.branch || r.refName === flags.branch)
+            .filter(r => !flags.event || r.event === flags.event)
             .filter(r => !flags.workflow || r.name === flags.workflow || r.path.endsWith(`/${flags.workflow}`))
             .slice(0, Number(flags.limit) || 10);
         if (runs.length === 0) return ["no runs found"];
@@ -443,6 +504,7 @@ function actionsRun(ctx: GhContext, sub: string | undefined, { words, flags }: A
         ];
     }
     if (sub === "rerun") {
+        if (platform.outsider) return fail(NOT_ALLOWED);
         const found = findRun(ctx, words[0]);
         if (typeof found === "string") return fail(found);
         if (!platform.rerun(found)) return fail(`run ${found.id} cannot be rerun; its workflow file may be broken`);
@@ -458,6 +520,7 @@ function actionsRun(ctx: GhContext, sub: string | undefined, { words, flags }: A
 
 function secret(ctx: GhContext, sub: string | undefined, { words, flags }: Args): string[] {
     const { platform } = ctx;
+    if (platform.outsider) return fail(NOT_ALLOWED);
     if (sub === "set") {
         const name = words[0];
         if (!name) return fail("must pass name argument");
@@ -485,11 +548,21 @@ function release(ctx: GhContext, sub: string | undefined, { words, flags }: Args
     }
     if (sub === "view") {
         const found = words[0] ? platform.releases.find(r => r.tag === words[0]) : platform.releases[0];
-        return found ? [found.title, found.tag, "", ctx.text(found.notes)] : fail("release not found");
+        if (!found) return fail("release not found");
+        const assets = found.assets.map(name => `asset:  ${name}`);
+        return [found.title, found.tag, ...(assets.length > 0 ? ["", ...assets] : []), "", ctx.text(found.notes)];
     }
     if (sub === "create") {
-        const tag = words[0];
+        const [tag, ...patterns] = words;
         if (!tag) return fail("tag required when not running interactively");
+        if (platform.outsider) return fail(NOT_ALLOWED);
+        const local = Object.keys(platform.repo.readWorkingTree());
+        const assets: string[] = [];
+        for (const pattern of patterns) {
+            const found = local.filter(path => matchesPattern(pattern.replace(/^\.\//, "").replace(/#.*$/, ""), path));
+            if (found.length === 0) return fail(`no matches found for \`${pattern}\``);
+            assets.push(...found.map(path => path.split("/").at(-1)!));
+        }
         const failure = platform.createRelease({
             tag,
             title: flags.title ?? tag,
@@ -497,10 +570,113 @@ function release(ctx: GhContext, sub: string | undefined, { words, flags }: Args
                 ? { key: "gh.release.generated", vars: { tag } }
                 : { raw: flags.notes ?? "" },
             byWorkflow: false,
+            assets,
         });
         return failure ? fail(failure) : [`https://github.com/lumo/shop/releases/tag/${tag}`];
     }
     return fail("Usage: gh release <list|view|create>");
+}
+
+const isTeamRepo = (name: string) => /(^|github\.com[/:])lumo\/shop(\.git)?\/?$/i.test(name);
+
+/** `gh repo fork`: a copy under your name; `--remote` points the clone at it. */
+function repoFork(ctx: GhContext, { words, flags }: Args): string[] {
+    const { platform } = ctx;
+    if (words[0] !== undefined) {
+        if (!isTeamRepo(words[0])) return fail(`failed to fork: HTTP 404: Not Found (${words[0]})`);
+        if (flags.remote) return fail("the `--remote` flag is unsupported when a repository argument is provided");
+    }
+    const lines = [platform.fork() ? `✓ Created fork ${ME}/shop` : `! ${ME}/shop already exists`];
+    if (flags.clone) {
+        return [...lines, "! This terminal already holds a clone. Point it at your fork with `gh repo fork --remote`."];
+    }
+    if (!flags.remote) return lines;
+    const name = flags["remote-name"] ?? "origin";
+    const remotes = platform.repo.getRemotes();
+    const known = Object.keys(remotes).find(remote => serverKey(remotes[remote]!) === serverKey(FORK_URL));
+    if (known) return [...lines, `! Using existing remote ${known}`];
+    if (remotes[name]) {
+        // The usual case: `origin` is the original, which becomes `upstream`.
+        if (name !== "origin" || !platform.repo.renameRemote("origin", "upstream")) {
+            return fail(...lines, `a remote called "${name}" already exists`);
+        }
+        lines.push("✓ Renamed remote origin to upstream");
+    }
+    platform.repo.addRemote(name, FORK_URL);
+    return [...lines, `✓ Added remote ${name}`];
+}
+
+/** `gh repo sync`: bring the fork on GitHub, or the local clone, up to the original. */
+function repoSync(ctx: GhContext, { words, flags }: Args): string[] {
+    const { platform } = ctx;
+    const branch = flags.branch ?? DEFAULT_BRANCH;
+    const source = platform.branches()[branch];
+    if (!source) return fail(`could not find the branch "${branch}" in lumo/shop`);
+    const diverged =
+        "can't sync because there are diverging changes; use `--force` to overwrite the destination branch";
+    const target = words[0];
+    if (target !== undefined) {
+        if (isTeamRepo(target) || !platform.forked || !new RegExp(`^${ME}/shop$`, "i").test(target)) {
+            return fail(`can't determine source repository for ${target} because repository is not fork`);
+        }
+        const current = platform.forkBranches()[branch];
+        if (current && !platform.repo.isAncestor(current, source) && !flags.force) return fail(diverged);
+        platform.repo.setServerBranch(FORK_URL, branch, source);
+        return [`✓ Synced the "${ME}:${branch}" branch from "lumo:${branch}"`];
+    }
+    const remotes = platform.repo.getRemotes();
+    const remote = Object.keys(remotes).find(name => serverKey(remotes[name]!) === serverKey(platform.url));
+    if (!remote) return fail("can't find corresponding remote for lumo/shop");
+    ctx.git(`git fetch ${remote}`);
+    const local = platform.repo.getBranchTip(branch);
+    const behind = !local || platform.repo.isAncestor(local, source);
+    if (!behind && !flags.force) return fail(diverged);
+    if (ctx.branch !== branch) platform.repo.createBranch(branch, source, true);
+    else {
+        const output = ctx.git(behind ? `git merge --ff-only ${source}` : `git reset --hard ${source}`);
+        if (didCommandFail(output, "git merge")) return fail(...output);
+    }
+    return [`✓ Synced the "${branch}" branch from "lumo/shop" to local repository`];
+}
+
+/** `gh workflow run <file|name> [-f key=value]`: start a `workflow_dispatch` run. */
+function workflowRun(ctx: GhContext, { words, flags, fields }: Args): string[] {
+    const { platform } = ctx;
+    const [wanted] = words;
+    if (wanted === undefined) {
+        return fail(
+            fields.length > 0
+                ? "workflow argument required when passing -f or -F"
+                : "workflow ID, name, or filename required when not running interactively",
+        );
+    }
+    const values: Record<string, string> = {};
+    for (const field of fields) {
+        if (!field.includes("=")) return fail(`field "${field}" requires a value separated by an '=' sign`);
+        const [key, value] = splitOnce(field, "=");
+        values[key] = value;
+    }
+    // GitHub only knows the workflows that are on the default branch.
+    const found = platform
+        .workflowsAt(platform.branches()[DEFAULT_BRANCH])
+        .find(f => f.path === wanted || f.path.endsWith(`/${wanted}`) || f.workflow?.name === wanted);
+    if (!found) {
+        return fail(
+            /\.ya?ml$/.test(wanted)
+                ? `HTTP 404: workflow ${wanted} not found on the default branch`
+                : `could not find any workflows named ${wanted}`,
+        );
+    }
+    const ref = flags.ref ?? DEFAULT_BRANCH;
+    const run = platform.dispatch(found.path, ref, values);
+    if (typeof run === "string") return fail(`could not create workflow dispatch event: ${run}`);
+    const file = found.path.split("/").at(-1)!;
+    return [
+        `✓ Created workflow_dispatch event for ${file} at ${ref}`,
+        "",
+        `To see the created workflow run, try: gh run view ${run.id}`,
+        `To see runs for this workflow, try: gh run list --workflow=${file}`,
+    ];
 }
 
 /** Run `gh …`; `args` are the words after "gh", quotes already removed. */
@@ -513,11 +689,17 @@ export function runGh(ctx: GhContext, args: string[]): string[] {
     }
     const parsed = parse(rest, `${group} ${sub ?? ""}`);
     if ("error" in parsed) return fail(parsed.error);
+    if (parsed.flags.repo && !isTeamRepo(parsed.flags.repo)) {
+        return fail(`GraphQL: Could not resolve to a Repository with the name '${parsed.flags.repo}'.`);
+    }
     if (group === "pr") return pr(ctx, sub, parsed);
     if (group === "issue") return issue(ctx, sub, parsed);
     if (group === "run") return actionsRun(ctx, sub, parsed);
     if (group === "secret") return secret(ctx, sub, parsed);
     if (group === "release") return release(ctx, sub, parsed);
+    if (group === "repo" && sub === "fork") return repoFork(ctx, parsed);
+    if (group === "repo" && sub === "sync") return repoSync(ctx, parsed);
+    if (group === "workflow" && sub === "run") return workflowRun(ctx, parsed);
     if (group === "repo" && sub === "view") {
         return ["lumo/shop", "The Lumo online shop.", "", `Default branch: ${DEFAULT_BRANCH}`];
     }

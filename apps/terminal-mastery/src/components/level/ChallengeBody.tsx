@@ -12,7 +12,7 @@ import type { Level } from "~/content";
 import { check, countsAsMistake, newSession, noteFor, type Verdict } from "~/engine/grade";
 import type { RunResult } from "~/shell/session";
 
-const EMPTY_RESULT: RunResult = { line: "", chunks: [], stdout: "", stderr: "", status: 0, mistake: false, editor: null, clear: false };
+const EMPTY_RESULT: RunResult = { line: "", chunks: [], stdout: "", stderr: "", status: 0, mistake: false, editor: null, clear: false, pager: null };
 
 /** What a learner can look at as "a solution": the reference command lines, or the script text. */
 export function solutionText(level: Level): string {

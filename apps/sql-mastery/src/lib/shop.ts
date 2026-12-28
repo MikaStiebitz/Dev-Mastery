@@ -26,7 +26,7 @@ export const SHOP_KEY = "sql-mastery-shop";
 export const COINS_PER_LEVEL = 10;
 export const COINS_THREE_STAR_BONUS = 5;
 
-export type ThemeId = "phosphor" | "dusk" | "copper" | LimitedThemeId;
+export type ThemeId = "phosphor" | "dusk" | "copper" | "graphite" | LimitedThemeId;
 export type ShopItemId = ThemeId | "zebra" | "wide" | "legend";
 
 export interface ShopItem {
@@ -47,6 +47,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     { id: "wide", price: 60, kind: "extra", rarity: "common" },
     { id: "dusk", price: 75, kind: "theme", rarity: "rare" },
     { id: "copper", price: 100, kind: "theme", rarity: "epic" },
+    { id: "graphite", price: 200, kind: "theme", rarity: "epic" },
     { id: "legend", price: 950, kind: "badge", rarity: "legendary" },
 ];
 
@@ -59,6 +60,7 @@ export const THEME_IDS: readonly ThemeId[] = [
     "phosphor",
     "dusk",
     "copper",
+    "graphite",
     ...LIMITED_ITEMS.map(item => item.id as ThemeId),
 ];
 

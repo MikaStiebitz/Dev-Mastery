@@ -7,6 +7,7 @@ import {
     type Stars,
 } from "@mastery/account/levels";
 
+import { countedIds } from "./addedLevels";
 import type { CourseConfig, MasteryApp, ResolvedLevel, Tier } from "./defineApp";
 
 /**
@@ -158,8 +159,29 @@ export function withExamResult(progress: AppProgress, courseId: string, percent:
     return { ...progress, exams: { ...progress.exams, [courseId]: { percent: clamped, at: now.toISOString() } } };
 }
 
+/**
+ * The levels a finished course rests on, or null while it is not finished. Levels added after the
+ * learner had finished the course are left out (`addedLevels.ts`).
+ */
+export function countedLevels(
+    app: MasteryApp,
+    progress: AppProgress,
+    course: CourseConfig,
+): readonly ResolvedLevel[] | null {
+    const all = app.courseLevels(course);
+    const ids = countedIds(
+        all.map(entry => entry.level.id),
+        app.added,
+        id => {
+            const record = progress.levels[id];
+            return record ? Date.parse(record.at) : undefined;
+        },
+    );
+    return ids && all.filter(entry => ids.includes(entry.level.id));
+}
+
 export function isCourseComplete(app: MasteryApp, progress: AppProgress, course: CourseConfig): boolean {
-    return app.courseLevels(course).every(entry => progress.levels[entry.level.id]);
+    return countedLevels(app, progress, course) !== null;
 }
 
 /**

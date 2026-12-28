@@ -4,6 +4,381 @@ import type { CaseMap } from "../types";
 const py = String.raw;
 
 export const PRO_CASES: CaseMap = {
+    "bfs-shortest-path": [
+        {
+            name: "level by level with a parents dict",
+            code: py`from collections import deque
+
+def distances(graph, start):
+    queue = deque([(start, 0)])
+    seen = {}
+    while queue:
+        node, steps = queue.popleft()
+        if node in seen:
+            continue
+        seen[node] = steps
+        for nxt in graph.get(node, []):
+            queue.append((nxt, steps + 1))
+    return seen
+`,
+            pass: true,
+        },
+        {
+            name: "pop takes the newest first: depth-first",
+            code: py`from collections import deque
+
+def distances(graph, start):
+    result = {start: 0}
+    queue = deque([start])
+    while queue:
+        node = queue.pop()
+        for nxt in graph.get(node, []):
+            if nxt not in result:
+                result[nxt] = result[node] + 1
+                queue.append(nxt)
+    return result
+`,
+            pass: false,
+        },
+        {
+            name: "list.pop(0) instead of a deque",
+            code: py`def distances(graph, start):
+    result = {start: 0}
+    queue = [start]
+    while queue:
+        node = queue.pop(0)
+        for nxt in graph.get(node, []):
+            if nxt not in result:
+                result[nxt] = result[node] + 1
+                queue.append(nxt)
+    return result
+`,
+            pass: false,
+        },
+        {
+            name: "a later, longer way overwrites the distance",
+            code: py`from collections import deque
+
+def distances(graph, start):
+    result = {start: 0}
+    seen = set()
+    queue = deque([start])
+    while queue:
+        node = queue.popleft()
+        if node in seen:
+            continue
+        seen.add(node)
+        for nxt in graph.get(node, []):
+            result[nxt] = result[node] + 1
+            queue.append(nxt)
+    return result
+`,
+            pass: false,
+        },
+        {
+            name: "crashes on nodes that are not keys",
+            code: py`from collections import deque
+
+def distances(graph, start):
+    result = {start: 0}
+    queue = deque([start])
+    while queue:
+        node = queue.popleft()
+        for nxt in graph[node]:
+            if nxt not in result:
+                result[nxt] = result[node] + 1
+                queue.append(nxt)
+    return result
+`,
+            pass: false,
+        },
+    ],
+    "testing-asserts": [
+        {
+            name: "one test with every assert, ValueError via a flag",
+            code: py`def test_shipping():
+    for total in (0, 1, 49, 49.5, 49.99):
+        assert shipping_cost(total) == 5, total
+    assert shipping_cost(50) == 0
+    assert shipping_cost(1000) == 0
+    for bad in (-0.5, -200):
+        raised = False
+        try:
+            shipping_cost(bad)
+        except ValueError:
+            raised = True
+        assert raised
+`,
+            pass: true,
+        },
+        {
+            name: "guarded main calls the tests itself",
+            code: py`def test_limits():
+    assert shipping_cost(49.99) == 5
+    assert shipping_cost(50) == 0
+    assert shipping_cost(0) == 5
+
+def test_negative():
+    try:
+        shipping_cost(-5)
+        assert False, "no error"
+    except ValueError:
+        pass
+
+if __name__ == "__main__":
+    test_limits()
+    test_negative()
+`,
+            pass: true,
+        },
+        {
+            name: "never tries the limit",
+            code: py`def test_orders():
+    assert shipping_cost(0) == 5
+    assert shipping_cost(10) == 5
+    assert shipping_cost(80) == 0
+    try:
+        shipping_cost(-1)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError
+`,
+            pass: false,
+        },
+        {
+            name: "no test for negative totals",
+            code: py`def test_orders():
+    assert shipping_cost(0) == 5
+    assert shipping_cost(49.99) == 5
+    assert shipping_cost(50) == 0
+`,
+            pass: false,
+        },
+        {
+            name: "a try without else passes even when nothing is raised",
+            code: py`def test_orders():
+    assert shipping_cost(0) == 5
+    assert shipping_cost(49.99) == 5
+    assert shipping_cost(50) == 0
+
+def test_negative():
+    try:
+        shipping_cost(-1)
+    except ValueError:
+        pass
+`,
+            pass: false,
+        },
+        {
+            name: "a wrong expectation fails on the correct code",
+            code: py`def test_orders():
+    assert shipping_cost(0) == 0
+    assert shipping_cost(49.99) == 5
+    assert shipping_cost(50) == 0
+    try:
+        shipping_cost(-1)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError
+`,
+            pass: false,
+        },
+        {
+            name: "a test that always fails",
+            code: py`def test_nothing():
+    assert False
+`,
+            pass: false,
+        },
+        {
+            name: "functions without the test_ prefix",
+            code: py`def check():
+    assert shipping_cost(50) == 0
+`,
+            pass: false,
+        },
+    ],
+    "testing-unittest": [
+        {
+            name: "imports TestCase and calls unittest.main",
+            code: py`from unittest import TestCase, main
+
+class Tests(TestCase):
+    def test_empty(self):
+        self.assertEqual(Cart().count(), 0)
+
+    def test_sums(self):
+        cart = Cart()
+        cart.add("a", 4, 2)
+        self.assertEqual((cart.total(), cart.count()), (8, 2))
+
+    def test_errors(self):
+        for price, quantity in ((-1, 1), (1, 0)):
+            with self.assertRaises(ValueError):
+                Cart().add("a", price, quantity)
+
+if __name__ == "__main__":
+    main()
+`,
+            pass: true,
+        },
+        {
+            name: "never adds more than one piece",
+            code: py`import unittest
+
+class CartTest(unittest.TestCase):
+    def test_add(self):
+        cart = Cart()
+        cart.add("tea", 2)
+        self.assertEqual(cart.total(), 2)
+        self.assertEqual(cart.count(), 1)
+        with self.assertRaises(ValueError):
+            cart.add("tea", -1)
+        with self.assertRaises(ValueError):
+            cart.add("tea", 1, 0)
+`,
+            pass: false,
+        },
+        {
+            name: "does not test the errors",
+            code: py`import unittest
+
+class CartTest(unittest.TestCase):
+    def test_add(self):
+        cart = Cart()
+        cart.add("tea", 2, 3)
+        self.assertEqual(cart.total(), 6)
+        self.assertEqual(cart.count(), 3)
+`,
+            pass: false,
+        },
+        {
+            name: "expects the wrong total",
+            code: py`import unittest
+
+class CartTest(unittest.TestCase):
+    def test_add(self):
+        cart = Cart()
+        cart.add("tea", 2, 3)
+        self.assertEqual(cart.total(), 2)
+`,
+            pass: false,
+        },
+        {
+            name: "a class that is no TestCase",
+            code: py`class CartTest:
+    def test_add(self):
+        assert Cart().total() == 0
+`,
+            pass: false,
+        },
+    ],
+    "async-await-basics": [
+        {
+            name: "awaits inside a list comprehension",
+            code: py`import asyncio
+
+async def total_price(items):
+    return sum([await fetch_price(item) for item in items])
+`,
+            pass: true,
+        },
+        {
+            name: "gathers all prices at once",
+            code: py`import asyncio
+
+async def total_price(items):
+    return sum(await asyncio.gather(*(fetch_price(item) for item in items)))
+`,
+            pass: true,
+        },
+        {
+            name: "forgets await",
+            code: py`import asyncio
+
+async def total_price(items):
+    total = 0
+    for item in items:
+        total += fetch_price(item)
+    await asyncio.sleep(0)
+    return total
+`,
+            pass: false,
+        },
+        {
+            name: "a normal function that runs the loop itself",
+            code: py`import asyncio
+
+def total_price(items):
+    async def add():
+        return sum([await fetch_price(item) for item in items])
+    return asyncio.run(add())
+`,
+            pass: false,
+        },
+        {
+            name: "awaits only the first item",
+            code: py`async def total_price(items):
+    return await fetch_price(items[0]) if items else 0
+`,
+            pass: false,
+        },
+    ],
+    "async-gather": [
+        {
+            name: "TaskGroup",
+            code: py`import asyncio
+
+async def download_all(files):
+    async with asyncio.TaskGroup() as group:
+        tasks = [group.create_task(download(name, seconds)) for name, seconds in files]
+    return [task.result() for task in tasks]
+`,
+            pass: true,
+        },
+        {
+            name: "tasks first, then awaits them",
+            code: py`import asyncio
+
+async def download_all(files):
+    tasks = [asyncio.create_task(download(*file)) for file in files]
+    return [await task for task in tasks]
+`,
+            pass: true,
+        },
+        {
+            name: "one after the other",
+            code: py`async def download_all(files):
+    return [await download(name, seconds) for name, seconds in files]
+`,
+            pass: false,
+        },
+        {
+            name: "results in the order they finish",
+            code: py`import asyncio
+
+async def download_all(files):
+    jobs = [download(name, seconds) for name, seconds in files]
+    return [await job for job in asyncio.as_completed(jobs)]
+`,
+            pass: false,
+        },
+        {
+            name: "time.sleep in a loop of its own blocks everything",
+            code: py`import asyncio, time
+
+async def fake(name, seconds):
+    time.sleep(seconds)
+    return f"<{name}>"
+
+async def download_all(files):
+    return await asyncio.gather(*[fake(name, seconds) for name, seconds in files])
+`,
+            pass: false,
+        },
+    ],
     "closures-nonlocal": [
         {
             name: "mutable list instead of nonlocal",

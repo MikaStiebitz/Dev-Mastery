@@ -685,6 +685,105 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
         ],
     },
 
+    "decimal-addition": {
+        idea: L(
+            "A receipt lists $2.35$, $0.80$ and $12.00$ €, all neatly under each other, the points in one line. That is the whole trick. Adding decimals is the same column addition you know from whole numbers, as long as every digit stands in the column of its own place: euros under euros, cents under cents. Ten in one column make one in the column to its left, on both sides of the point alike.",
+            "Ein Kassenzettel listet $2.35$, $0.80$ und $12.00$ € sauber untereinander auf, die Kommas in einer Linie. Das ist der ganze Trick. Dezimalzahlen addieren ist dieselbe schriftliche Addition wie bei ganzen Zahlen, solange jede Ziffer in der Spalte ihrer Stelle steht: Euro unter Euro, Cent unter Cent. Zehn in einer Spalte ergeben eins in der Spalte links daneben, vor wie nach dem Komma.",
+        ),
+        examples: [
+            ex(
+                L("$12.6 + 3.75$", "$12.6 + 3.75$"),
+                L("Fill the empty place: $12.60 + 3.75$.", "Leere Stelle füllen: $12.60 + 3.75$."),
+                L("Hundredths: $0 + 5 = 5$.", "Hundertstel: $0 + 5 = 5$."),
+                L(
+                    "Tenths: $6 + 7 = 13$, write $3$ and carry $1$.",
+                    "Zehntel: $6 + 7 = 13$, $3$ hinschreiben und $1$ übertragen.",
+                ),
+                L("Ones and tens: $12 + 3 + 1 = 16$.", "Einer und Zehner: $12 + 3 + 1 = 16$."),
+                L("Result: $16.35$.", "Ergebnis: $16.35$."),
+            ),
+        ],
+        lab: {
+            view: [-0.5, 10.5, -1.5, 1.5],
+            axes: false,
+            grid: 0,
+            sliders: [
+                { name: "a", label: L("first number", "erste Zahl"), min: 0.1, max: 5, step: 0.1, value: 3.7 },
+                { name: "b", label: L("second number", "zweite Zahl"), min: 0.05, max: 5, step: 0.05, value: 0.85 },
+            ],
+            scene: v => {
+                const [a, b] = [v.a!, v.b!];
+                const sum = a + b;
+                return {
+                    items: [...numberLine(0, 10, 1), rect(0, 0.3, a, 0.6, "cyan"), rect(a, 0.3, sum, 0.6, "gold")],
+                    readouts: [
+                        { label: L("first number", "erste Zahl"), tex: a.toFixed(2), tone: "cyan" },
+                        { label: L("second number", "zweite Zahl"), tex: b.toFixed(2), tone: "gold" },
+                        { label: L("sum", "Summe"), tex: `${a.toFixed(2)} + ${b.toFixed(2)} = ${sum.toFixed(2)}` },
+                    ],
+                };
+            },
+            caption: L(
+                "The two bars are laid end to end; where the second one ends is the sum. The readouts write every number with two places, so the points line up.",
+                "Die beiden Balken liegen hintereinander; wo der zweite endet, liegt die Summe. Die Anzeigen schreiben jede Zahl mit zwei Stellen, so steht Komma unter Komma.",
+            ),
+        },
+        mistakes: [
+            L(
+                "Writing the numbers flush right, as with whole numbers: then tenths stand under hundredths. Line up the points.",
+                "Die Zahlen wie ganze Zahlen rechtsbündig schreiben: Dann stehen Zehntel unter Hundertsteln. Komma muss unter Komma.",
+            ),
+            L(
+                "Adding before and after the point separately: $2.7 + 1.5$ is not $3.12$. $12$ tenths are $1.2$, so the sum is $4.2$.",
+                "Vor und nach dem Komma getrennt addieren: $2.7 + 1.5$ ist nicht $3.12$. $12$ Zehntel sind $1.2$, die Summe ist also $4.2$.",
+            ),
+            L(
+                "Subtracting without filling up: in $4.5 - 1.25$ the $5$ hundredths are taken from a zero: $4.50 - 1.25 = 3.25$.",
+                "Abziehen ohne aufzufüllen: Bei $4.5 - 1.25$ werden die $5$ Hundertstel von einer Null abgezogen: $4.50 - 1.25 = 3.25$.",
+            ),
+        ],
+        checks: [
+            ask(
+                L("$0.6 + 0.47 = {?}$", "$0.6 + 0.47 = {?}$"),
+                yes("$1.07$", L("$0.60 + 0.47$: $107$ hundredths.", "$0.60 + 0.47$: $107$ Hundertstel.")),
+                no(
+                    "$0.53$",
+                    L(
+                        "That adds $6$ to the hundredths. $0.6$ is $60$ hundredths.",
+                        "Hier wurden $6$ Hundertstel addiert. $0.6$ sind $60$ Hundertstel.",
+                    ),
+                ),
+                no("$0.113$", L("The sum is larger than $1$.", "Die Summe ist größer als $1$.")),
+            ),
+            ask(
+                L("$7 - 0.25 = {?}$", "$7 - 0.25 = {?}$"),
+                yes("$6.75$", L("$7.00 - 0.25$.", "$7.00 - 0.25$.")),
+                no(
+                    "$7.25$",
+                    L(
+                        "The hundredths must be taken away, not written behind.",
+                        "Die Hundertstel müssen abgezogen, nicht angehängt werden.",
+                    ),
+                ),
+                no(
+                    "$4.5$",
+                    L(
+                        "That takes $25$ tenths, not $25$ hundredths.",
+                        "Hier wurden $25$ Zehntel statt $25$ Hundertstel abgezogen.",
+                    ),
+                ),
+            ),
+        ],
+        recap: [
+            L("Points under points; an empty place is a zero.", "Komma unter Komma; eine leere Stelle ist eine Null."),
+            L(
+                "Calculate from the right, carrying and borrowing as with whole numbers.",
+                "Von rechts rechnen, mit Übertrag und Entbündeln wie bei ganzen Zahlen.",
+            ),
+            L("The point of the result stands under the others.", "Das Komma im Ergebnis steht unter den anderen."),
+        ],
+    },
+
     percent: {
         idea: L(
             "“30 % off”, “battery at 80 %”, “19 % VAT”: percent is the everyday language for parts. It is nothing new, just fractions with the fixed denominator 100, so that different parts can be compared at a glance. The only real question in every percent problem is: **percent of what?** That “what” is the base, and it is always $100\\,\\%$.",

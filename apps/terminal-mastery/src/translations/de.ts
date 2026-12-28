@@ -101,6 +101,11 @@ export const de: Record<TranslationKey, string> = {
     "quiz.wrong": "Nicht ganz.",
 
     "terminal.label": "Terminal",
+    "pager.search": "Suchen",
+    "pager.next": "Nächster Treffer",
+    "pager.up": "Seite zurück",
+    "pager.down": "Seite weiter",
+    "pager.close": "Schließen (q)",
     "editor.title": "{file} bearbeiten",
     "editor.area": "Dateiinhalt",
     "editor.save": "Speichern",

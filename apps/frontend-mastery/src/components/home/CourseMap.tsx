@@ -24,7 +24,7 @@ const TIER_TONE = {
     pro: "border-gm-gold-edge text-gm-gold",
 } as const;
 
-/** The three courses with every level as a tile: its number, stars and whether it is open. */
+/** The courses with every level as a tile: its number, stars and whether it is open. */
 export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) => boolean }) {
     const { t, language, pick, num } = useI18n();
     const progress = useAppProgress(progressStore);

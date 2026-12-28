@@ -16,9 +16,32 @@ function play(session: LessonSession, step: SolutionStep): string[] {
 
 describe("GitHub and Actions course", () => {
     it("has three free lessons first, then the Pro ones", () => {
-        expect(LESSONS).toHaveLength(12);
-        expect(LESSONS.map(l => l.free)).toEqual([true, true, true, ...Array<boolean>(9).fill(false)]);
+        expect(LESSONS).toHaveLength(17);
+        expect(LESSONS.map(l => l.free)).toEqual([true, true, true, ...Array<boolean>(14).fill(false)]);
         expect(Object.keys(SOLUTIONS).sort()).toEqual(LESSONS.map(l => l.id).sort());
+    });
+
+    // Progress is stored by these ids: none may be renamed or dropped.
+    it("keeps every lesson id", () => {
+        expect(LESSONS.map(l => l.id)).toEqual([
+            "first-pull-request",
+            "review-feedback",
+            "first-workflow",
+            "issues",
+            "review-teammate",
+            "protected-main",
+            "merge-conflict",
+            "fork",
+            "red-build",
+            "triggers",
+            "matrix",
+            "jobs",
+            "cache",
+            "secrets",
+            "manual-run",
+            "release",
+            "release-files",
+        ]);
     });
 
     for (const lesson of LESSONS) {

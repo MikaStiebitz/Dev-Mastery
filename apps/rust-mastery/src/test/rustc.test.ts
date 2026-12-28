@@ -20,7 +20,8 @@ import { applyFix, fillBlanks } from "~/lib/check";
  *     npm run verify:snippets -w rust-mastery
  *
  * (with `rustc` on the PATH, or RUSTC=/path/to/rustc). Without a toolchain it is skipped, and the
- * regular tests do not run it: ~250 compiles take a minute. The curated compiler messages in the course are abridged by
+ * regular tests do not run it: ~230 compiles take a while. CI runs it with a pinned stable toolchain
+ * (`.github/workflows/ci.yml`). The curated compiler messages in the course are abridged by
  * hand, so the code and the headline (`error[E0382]: borrow of moved value: …`) are compared, not the rest.
  * It compiles with the edition the Playground links use.
  */

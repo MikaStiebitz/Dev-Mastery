@@ -39,7 +39,7 @@ const BEGINNER_EXAM: readonly Level[] = [
         fs: { "draft.txt": "text\n", "other.txt": "o\n" },
         goal: { kind: "state", check: s => !exists(s, "draft.txt") && text(s, "final.txt") === "text\n" && exists(s, "other.txt"), solution: ["mv draft.txt final.txt"] },
     }),
-    task("ex-b-count", ["Count lines", "Zeilen zählen"], ["Print only the number of lines of `diary.txt`.", "Gib nur die Anzahl der Zeilen von `diary.txt` aus."], {
+    task("ex-b-count", ["Count lines", "Zeilen zählen"], ["Print only the number of lines of `diary.txt`, using `wc`.", "Gib nur die Anzahl der Zeilen von `diary.txt` mit `wc` aus."], {
         fs: { "diary.txt": "mon\ntue\nwed\nthu\nfri\nsat\nsun\n" },
         goal: { kind: "output", solution: "wc -l < diary.txt", variants: [{ "diary.txt": "a\nb\n" }] },
         mustUse: ["wc"],
@@ -51,28 +51,28 @@ const BEGINNER_EXAM: readonly Level[] = [
 ];
 
 const ADVANCED_EXAM: readonly Level[] = [
-    task("ex-a-fails", ["Count failures", "Fehler zählen"], ["Print the number of lines in `build.log` that contain `fail`, in any letter case.", "Gib die Anzahl der Zeilen in `build.log` aus, die `fail` enthalten, in beliebiger Schreibweise."], {
+    task("ex-a-fails", ["Count failures", "Fehler zählen"], ["Using `grep`, print the number of lines in `build.log` that contain `fail`, in any letter case.", "Gib mit `grep` die Anzahl der Zeilen in `build.log` aus, die `fail` enthalten, in beliebiger Schreibweise."], {
         fs: { "build.log": "ok step 1\nFAILED step 2\nok step 3\nfail again\nretry\nFail!\n" },
         goal: { kind: "output", solution: "grep -ic fail build.log", variants: [{ "build.log": "all good\nnothing\n" }] },
         mustUse: ["grep"],
     }),
-    task("ex-a-top", ["Most common word", "Häufigstes Wort"], ["Print the most frequent line of `words.txt` together with its count.", "Gib die häufigste Zeile von `words.txt` samt Anzahl aus."], {
+    task("ex-a-top", ["Most common word", "Häufigstes Wort"], ["Print the most frequent line of `words.txt` together with its count. Count with `uniq`.", "Gib die häufigste Zeile von `words.txt` samt Anzahl aus. Zähle mit `uniq`."], {
         fs: { "words.txt": "tea\ncoffee\ntea\nmilk\ncoffee\ntea\n" },
         goal: { kind: "output", solution: "sort words.txt | uniq -c | sort -nr | head -n 1", variants: [{ "words.txt": "b\nb\na\nc\nc\nc\nc\n" }] },
         mustUse: ["uniq"],
     }),
-    task("ex-a-md", ["Markdown files", "Markdown-Dateien"], ["List all `.md` files below `docs`, with their paths.", "Liste alle `.md`-Dateien unterhalb von `docs` samt Pfad auf."], {
+    task("ex-a-md", ["Markdown files", "Markdown-Dateien"], ["Use `find` to list all `.md` files below `docs`, with their paths.", "Liste mit `find` alle `.md`-Dateien unterhalb von `docs` samt Pfad auf."], {
         fs: { "docs/a.md": "a", "docs/guide/b.md": "b", "docs/guide/c.txt": "c", "docs/img/d.png": "d", "other.md": "o" },
         goal: { kind: "output", solution: "find docs -name '*.md'",
             alternatives: ["find ./docs -name '*.md'", "find ~/docs -name '*.md'"], sortLines: true, variants: [{ "docs/z/y/x.md": "x", "docs/q.txt": "q" }] },
         mustUse: ["find"],
     }),
-    task("ex-a-awk", ["Total spending", "Gesamtausgaben"], ["Print the sum of the numbers in the second column of `expenses.txt`.", "Gib die Summe der Zahlen in der zweiten Spalte von `expenses.txt` aus."], {
+    task("ex-a-awk", ["Total spending", "Gesamtausgaben"], ["Print the sum of the numbers in the second column of `expenses.txt`, using `awk`.", "Gib mit `awk` die Summe der Zahlen in der zweiten Spalte von `expenses.txt` aus."], {
         fs: { "expenses.txt": "rent 700\nfood 220\ntrain 49\nbooks 31\n" },
         goal: { kind: "output", solution: "awk '{ s += $2 } END { print s }' expenses.txt", variants: [{ "expenses.txt": "a 1\nb 2\n" }] },
         mustUse: ["awk"],
     }),
-    task("ex-a-chmod", ["Set the rights", "Rechte setzen"], ["Make `run.sh` executable for its owner and `private.txt` readable and writable for the owner only.", "Mache `run.sh` für den Besitzer ausführbar und `private.txt` nur für den Besitzer les- und schreibbar."], {
+    task("ex-a-chmod", ["Set the rights", "Rechte setzen"], ["With `chmod`, make `run.sh` executable for its owner and `private.txt` readable and writable for the owner only.", "Mache mit `chmod` `run.sh` für den Besitzer ausführbar und `private.txt` nur für den Besitzer les- und schreibbar."], {
         fs: { "run.sh": { content: "echo hi\n", mode: 0o644 }, "private.txt": { content: "x\n", mode: 0o644 } },
         goal: {
             kind: "state",
@@ -81,7 +81,7 @@ const ADVANCED_EXAM: readonly Level[] = [
         },
         mustUse: ["chmod"],
     }),
-    task("ex-a-sed", ["Edit in place", "Direkt bearbeiten"], ["Replace every `foo` by `bar` inside `config.ini` itself (the file must change).", "Ersetze jedes `foo` durch `bar` in `config.ini` selbst (die Datei muss sich ändern)."], {
+    task("ex-a-sed", ["Edit in place", "Direkt bearbeiten"], ["Use `sed` to replace every `foo` by `bar` inside `config.ini` itself (the file must change).", "Ersetze mit `sed` jedes `foo` durch `bar` in `config.ini` selbst (die Datei muss sich ändern)."], {
         fs: { "config.ini": "name=foo\nmode=foo-foo\nport=80\n" },
         goal: { kind: "state", check: s => text(s, "config.ini") === "name=bar\nmode=bar-bar\nport=80\n", solution: ["sed -i 's/foo/bar/g' config.ini"] },
         mustUse: ["sed"],
@@ -105,7 +105,7 @@ const PRO_EXAM: readonly Level[] = [
             solution: ["kill 3101"],
         },
     }),
-    task("ex-p-pkill", ["Stop the crawlers", "Crawler stoppen"], ["End every `crawler` process with one command.", "Beende jeden `crawler`-Prozess mit einem Befehl."], {
+    task("ex-p-pkill", ["Stop the crawlers", "Crawler stoppen"], ["End every `crawler` process with one `pkill` command.", "Beende jeden `crawler`-Prozess mit einem einzigen `pkill`-Befehl."], {
         fs: {},
         procs: PROCS,
         goal: {

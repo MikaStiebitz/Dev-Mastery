@@ -580,6 +580,234 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
         ],
     },
 
+    "relative-positions": {
+        idea: L(
+            "Two roads on a map cross. In reality one may run over a bridge, and no car can turn from one into the other. In space there is room for things to miss each other without being parallel, and that is what makes it different from the plane. So before you calculate an intersection, you ask what kind of pair you have: the direction vectors answer half of the question, one common point the other half.",
+            "Zwei Straßen kreuzen sich auf der Karte. In Wirklichkeit führt vielleicht eine über eine Brücke, und kein Auto kann von der einen in die andere abbiegen. Im Raum ist Platz, sich zu verfehlen, ohne parallel zu sein, und genau das unterscheidet ihn von der Ebene. Bevor du also einen Schnittpunkt ausrechnest, fragst du, was für ein Paar du hast: Die Richtungsvektoren beantworten die eine Hälfte der Frage, ein gemeinsamer Punkt die andere.",
+        ),
+        lab: {
+            view: [-6, 6, -6, 6],
+            sliders: [
+                { name: "m", label: L("direction of $h$", "Richtung von $h$"), min: -3, max: 3, step: 0.5, value: 1 },
+                { name: "s", label: L("shift of $h$", "Verschiebung von $h$"), min: -4, max: 4, step: 1, value: 2 },
+                { name: "z", label: L("height of $h$", "Höhe von $h$"), min: -3, max: 3, step: 1, value: 2 },
+            ],
+            scene: v => {
+                const [m1, shift, z] = [v.m!, v.s!, v.z!];
+                const items: FigureItem[] = [fn("0", "cyan"), fn(`(${m1})*x + (${shift})`, "gold")];
+                if (m1 !== 0) items.push(dot([-shift / m1, 0], z === 0 ? "lime" : "coral"));
+                const note =
+                    m1 === 0
+                        ? shift === 0 && z === 0
+                            ? L(
+                                  "Same direction, common points: identical.",
+                                  "Gleiche Richtung, gemeinsame Punkte: identisch.",
+                              )
+                            : L(
+                                  "Same direction, no common point: parallel.",
+                                  "Gleiche Richtung, kein gemeinsamer Punkt: parallel.",
+                              )
+                        : z === 0
+                          ? L(
+                                "Both at height 0 and not parallel: they intersect.",
+                                "Beide auf Höhe 0 und nicht parallel: Sie schneiden sich.",
+                            )
+                          : L(
+                                "They cross only in the view from above; one passes over the other: skew.",
+                                "Sie kreuzen sich nur in der Ansicht von oben; die eine führt über die andere: windschief.",
+                            );
+                return {
+                    items,
+                    readouts: [
+                        {
+                            label: L("direction of $g$", "Richtung von $g$"),
+                            tex: "\\begin{pmatrix} 1 \\\\ 0 \\\\ 0 \\end{pmatrix}",
+                            tone: "cyan",
+                        },
+                        {
+                            label: L("direction of $h$", "Richtung von $h$"),
+                            tex: `\\begin{pmatrix} 1 \\\\ ${r(m1)} \\\\ 0 \\end{pmatrix}`,
+                            tone: "gold",
+                        },
+                        { label: L("height of $h$", "Höhe von $h$"), tex: `x_3 = ${r(z)}` },
+                    ],
+                    note,
+                };
+            },
+            caption: L(
+                "You look from above. $g$ lies on the ground along the first axis; $h$ runs level at the height you set. Find all four cases.",
+                "Du schaust von oben. $g$ liegt am Boden entlang der ersten Achse; $h$ verläuft waagrecht in der eingestellten Höhe. Finde alle vier Fälle.",
+            ),
+        },
+        mistakes: [
+            L(
+                "Calling lines parallel because they never meet. Skew lines never meet either: check the directions first.",
+                "Geraden parallel nennen, weil sie sich nie treffen. Windschiefe tun das auch nicht: Erst die Richtungen prüfen.",
+            ),
+            L(
+                "Using the same letter for both parameters. Each line needs its own: $s$ for one, $t$ for the other.",
+                "Für beide Parameter denselben Buchstaben nehmen. Jede Gerade braucht ihren eigenen: $s$ für die eine, $t$ für die andere.",
+            ),
+            L(
+                "Solving two equations and stopping. The third must hold too, or there is no intersection.",
+                "Zwei Gleichungen lösen und aufhören. Auch die dritte muss stimmen, sonst gibt es keinen Schnittpunkt.",
+            ),
+        ],
+        checks: [
+            ask(
+                L(
+                    "Directions $\\begin{pmatrix} 1 \\\\ 2 \\\\ 0 \\end{pmatrix}$ and $\\begin{pmatrix} 2 \\\\ 4 \\\\ 0 \\end{pmatrix}$. Which two cases are possible?",
+                    "Richtungen $\\begin{pmatrix} 1 \\\\ 2 \\\\ 0 \\end{pmatrix}$ und $\\begin{pmatrix} 2 \\\\ 4 \\\\ 0 \\end{pmatrix}$. Welche zwei Fälle sind möglich?",
+                ),
+                yes(
+                    L("identical or parallel", "identisch oder parallel"),
+                    L("The second is twice the first.", "Der zweite ist das Doppelte des ersten."),
+                ),
+                no(
+                    L("intersecting or skew", "schneidend oder windschief"),
+                    L(
+                        "For those the directions must not be multiples.",
+                        "Dafür dürfen die Richtungen keine Vielfachen sein.",
+                    ),
+                ),
+            ),
+            ask(
+                L(
+                    "$\\vec{n} \\cdot \\vec{u} = 0$ for a line and a plane. What can it mean?",
+                    "Für eine Gerade und eine Ebene ist $\\vec{n} \\cdot \\vec{u} = 0$. Was kann das bedeuten?",
+                ),
+                yes(
+                    L(
+                        "the line is parallel to the plane or lies in it",
+                        "die Gerade ist parallel zur Ebene oder liegt in ihr",
+                    ),
+                    L("One point decides between the two.", "Ein Punkt entscheidet zwischen beiden."),
+                ),
+                no(
+                    L("the line stands upright on the plane", "die Gerade steht senkrecht auf der Ebene"),
+                    L(
+                        "Then $\\vec{u}$ would be a multiple of $\\vec{n}$.",
+                        "Dann wäre $\\vec{u}$ ein Vielfaches von $\\vec{n}$.",
+                    ),
+                ),
+            ),
+        ],
+        recap: [
+            L(
+                "Lines: identical, parallel, intersecting or skew. Directions first, then a common point.",
+                "Geraden: identisch, parallel, schneidend oder windschief. Erst die Richtungen, dann ein gemeinsamer Punkt.",
+            ),
+            L(
+                "Line and plane: $\\vec{n} \\cdot \\vec{u} \\ne 0$ means one point.",
+                "Gerade und Ebene: $\\vec{n} \\cdot \\vec{u} \\ne 0$ bedeutet ein Schnittpunkt.",
+            ),
+            L(
+                "Planes: compare the normals; without a multiple they share a line.",
+                "Ebenen: Normalenvektoren vergleichen; ohne Vielfaches haben sie eine Gerade gemeinsam.",
+            ),
+        ],
+    },
+
+    "intersection-angles": {
+        idea: L(
+            "How steep is a ramp, a roof, a zip line? How sharply does one wall meet another? All of these are angles between lines and planes in space, and you never need a protractor: one dot product gives them. The only thing to watch is which vectors you put in. A line brings its direction, a plane brings its normal, and the normal is turned by a right angle against the plane itself.",
+            "Wie steil ist eine Rampe, ein Dach, eine Seilrutsche? Wie spitz trifft eine Wand auf die andere? All das sind Winkel zwischen Geraden und Ebenen im Raum, und du brauchst nie ein Geodreieck: Ein Skalarprodukt liefert sie. Achten musst du nur darauf, welche Vektoren du einsetzt. Eine Gerade bringt ihren Richtungsvektor mit, eine Ebene ihren Normalenvektor, und der ist gegen die Ebene selbst um einen rechten Winkel gedreht.",
+        ),
+        lab: {
+            view: [-8, 8, -8, 8],
+            points: [{ name: "B", at: [4, 3], snap: 1, tone: "cyan", label: "u" }],
+            scene: (_, p) => {
+                const [x, y] = p.B!;
+                const size = Math.hypot(x, y);
+                const plane = size === 0 ? 0 : (Math.asin(Math.abs(y) / size) * 180) / Math.PI;
+                return {
+                    items: [
+                        seg([-8, 0], [8, 0], "ink", false, "E"),
+                        arrow(O, [0, 5], "lime", "n"),
+                        arrow(O, [x, y], "cyan"),
+                    ],
+                    readouts: [
+                        {
+                            label: L("angle with the plane", "Winkel zur Ebene"),
+                            tex: size === 0 ? "-" : `\\varphi = ${r(plane, 1)}°`,
+                            tone: "cyan",
+                        },
+                        {
+                            label: L("angle with the normal", "Winkel zum Normalenvektor"),
+                            tex: size === 0 ? "-" : `90° - \\varphi = ${r(90 - plane, 1)}°`,
+                            tone: "lime",
+                        },
+                    ],
+                    note:
+                        size === 0
+                            ? L("A vector of length 0 has no direction.", "Ein Vektor der Länge 0 hat keine Richtung.")
+                            : y === 0
+                              ? L("The line runs along the plane: 0°.", "Die Gerade verläuft in der Ebene: 0°.")
+                              : x === 0
+                                ? L(
+                                      "The line stands upright on the plane: 90°.",
+                                      "Die Gerade steht senkrecht auf der Ebene: 90°.",
+                                  )
+                                : undefined,
+                };
+            },
+            caption: L(
+                "The plane seen from the side. Drag the tip of $u$: the two angles always add up to $90°$.",
+                "Die Ebene von der Seite gesehen. Zieh an der Spitze von $u$: Die beiden Winkel ergeben zusammen immer $90°$.",
+            ),
+        },
+        mistakes: [
+            L(
+                "Using the cosine for a line and a plane. That gives the angle with the normal, $90° - \\varphi$.",
+                "Bei Gerade und Ebene den Kosinus nehmen. Er liefert den Winkel zum Normalenvektor, $90° - \\varphi$.",
+            ),
+            L(
+                "Leaving out the bars: a negative dot product then gives an angle over $90°$, the other side of the same crossing.",
+                "Die Betragsstriche weglassen: Ein negatives Skalarprodukt ergibt dann einen Winkel über $90°$, den Nebenwinkel derselben Kreuzung.",
+            ),
+            L(
+                "Putting a point of the line or the number $d$ into the formula. Only directions and normals count.",
+                "Einen Punkt der Geraden oder die Zahl $d$ in die Formel setzen. Nur Richtungen und Normalenvektoren zählen.",
+            ),
+        ],
+        checks: [
+            ask(
+                L(
+                    "For a line and a plane, $\\frac{|\\vec{n} \\cdot \\vec{u}|}{|\\vec{n}| \\cdot |\\vec{u}|} = 0.5$. What is the angle between them?",
+                    "Für eine Gerade und eine Ebene ist $\\frac{|\\vec{n} \\cdot \\vec{u}|}{|\\vec{n}| \\cdot |\\vec{u}|} = 0.5$. Wie groß ist der Winkel zwischen ihnen?",
+                ),
+                yes("$30°$", L("$\\sin 30° = 0.5$.", "$\\sin 30° = 0.5$.")),
+                no(
+                    "$60°$",
+                    L(
+                        "$\\cos 60° = 0.5$ is the angle with the normal.",
+                        "$\\cos 60° = 0.5$ ist der Winkel zum Normalenvektor.",
+                    ),
+                ),
+                no("$45°$", L("$\\sin 45° \\approx 0.71$.", "$\\sin 45° \\approx 0.71$.")),
+            ),
+            ask(
+                L(
+                    "How large is the angle of two planes with orthogonal normals?",
+                    "Wie groß ist der Winkel zweier Ebenen mit orthogonalen Normalenvektoren?",
+                ),
+                yes("$90°$", L("The planes stand like floor and wall.", "Die Ebenen stehen wie Boden und Wand.")),
+                no("$0°$", L("That would be parallel normals.", "Das wären parallele Normalenvektoren.")),
+            ),
+        ],
+        recap: [
+            L(
+                "Lines: directions, cosine. Planes: normals, cosine.",
+                "Geraden: Richtungsvektoren, Kosinus. Ebenen: Normalenvektoren, Kosinus.",
+            ),
+            L("Line and plane: normal and direction, sine.", "Gerade und Ebene: Normalen- und Richtungsvektor, Sinus."),
+            L(
+                "Bars in the numerator: the angle lies from $0°$ to $90°$.",
+                "Betrag im Zähler: Der Winkel liegt zwischen $0°$ und $90°$.",
+            ),
+        ],
+    },
+
     matrices: {
         idea: L(
             "A shop sells 3 products in 2 branches: that is a table of numbers, a matrix. So far nothing exciting. It becomes powerful through multiplication, which looks odd at first: **row times column**. Take the quantities bought (a row) and the prices (a column), multiply pairwise and add up: the bill. Matrix multiplication does this for every row and every column at once. That is why the sizes must fit and why the order cannot simply be swapped.",

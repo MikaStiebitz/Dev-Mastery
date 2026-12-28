@@ -1,6 +1,7 @@
 import { canonicalInterface, type DeviceConfig } from "~/lib/net/model";
 import type { Network } from "~/lib/net/network";
 import { formatIp, parseCidr, parseIp, prefixToMask } from "~/lib/net/ip";
+import { settle } from "~/lib/net/cli";
 import { analyze, canConnect, canPing, sshReady } from "~/lib/net/sim";
 
 import type { Goal, Localized } from "./types";
@@ -177,4 +178,24 @@ export function ospfPassive(id: string, text: Localized, devices: readonly strin
             return ospf.passive.includes(full) || (ospf.passiveDefault && !ospf.activeExceptions.includes(full));
         }),
     );
+}
+
+/** A copy of the network with one interface shut down: "what happens when this link fails?" */
+export function without(network: Network, device: string, name: string): Network {
+    const copy = network.clone();
+    const port = copy.config(device).interfaces[iface(name)];
+    if (port) port.shutdown = true;
+    copy.touch();
+    settle(copy);
+    return copy;
+}
+
+/** The same copy with the interface switched on again afterwards: "and when it comes back?" */
+export function restored(network: Network, device: string, name: string): Network {
+    const copy = without(network, device, name);
+    const port = copy.config(device).interfaces[iface(name)];
+    if (port) port.shutdown = false;
+    copy.touch();
+    settle(copy);
+    return copy;
 }

@@ -119,7 +119,7 @@ function Pull({ session, pr }: { session: LessonSession; pr: PullRequest }) {
                 <p className="text-gm-ink-dim text-xs">
                     {tg(pr.author === ME ? "gh.ui.wantsToMergeYou" : "gh.ui.wantsToMerge", {
                         author: pr.author,
-                        head: pr.head,
+                        head: pr.headOwner ? `${pr.headOwner}:${pr.head}` : pr.head,
                         base: pr.base,
                     })}
                 </p>
@@ -271,6 +271,14 @@ export function RepoPanel({ session, initial }: { session: LessonSession; initia
             <p dir="ltr" className="text-gm-ink-dim [font-family:var(--font-code)] text-xs">
                 github.com/lumo/shop
             </p>
+            {github.forked && (
+                <p className="text-gm-ink-dim text-xs">
+                    {tg("gh.ui.yourFork")}:{" "}
+                    <span dir="ltr" className="[font-family:var(--font-code)]">
+                        github.com/{ME}/shop
+                    </span>
+                </p>
+            )}
             <div className="flex flex-wrap gap-1">
                 {SECTIONS.map(({ id, icon: Icon }) => (
                     <button
@@ -332,6 +340,16 @@ export function RepoPanel({ session, initial }: { session: LessonSession; initia
                                 <span className="gm-chip border-gm-lime-edge text-gm-lime">{release.tag}</span>
                             </h4>
                             <p className="text-gm-ink-soft text-sm">{text(release.notes)}</p>
+                            {release.assets.length > 0 && (
+                                <div className="text-gm-ink-dim text-xs">
+                                    <p>{tg("gh.ui.assets")}</p>
+                                    <ul dir="ltr" className="[font-family:var(--font-code)]">
+                                        {release.assets.map(name => (
+                                            <li key={name}>{name}</li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
                         </article>
                     ))
                 ))}

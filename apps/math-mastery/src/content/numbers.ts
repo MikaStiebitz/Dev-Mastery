@@ -316,6 +316,130 @@ export const NUMBERS: readonly Level[] = [
         ],
     },
     {
+        id: "powers-squares",
+        title: L("Powers and square numbers", "Potenzen und Quadratzahlen"),
+        summary: L(
+            "Repeated multiplication, square numbers, square roots and powers of ten.",
+            "Wiederholtes Malnehmen, Quadratzahlen, Quadratwurzeln und Zehnerpotenzen.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "A **power** is short for repeated multiplication: $2^5 = 2 \\cdot 2 \\cdot 2 \\cdot 2 \\cdot 2 = 32$. The base $2$ is multiplied, the exponent $5$ says how often.",
+                    "Eine **Potenz** ist eine Abkürzung für wiederholtes Malnehmen: $2^5 = 2 \\cdot 2 \\cdot 2 \\cdot 2 \\cdot 2 = 32$. Die Basis $2$ wird multipliziert, der Exponent $5$ sagt, wie oft.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "**Square numbers** $1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144$ are worth knowing by heart. The **square root** goes back: $\\sqrt{49} = 7$, because $7^2 = 49$.",
+                    "**Quadratzahlen** $1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144$ solltest du auswendig kennen. Die **Quadratwurzel** geht zurück: $\\sqrt{49} = 7$, denn $7^2 = 49$.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "In $4.2$ the point separates the ones from the tenths: $4$ ones and $2$ tenths (more in the course on fractions). Multiplying by $10$ moves the point one place to the right, $4.2 \\cdot 10 = 42$, and each further $10$ one place more.",
+                    "In $4.2$ trennt das Komma die Einer von den Zehnteln: $4$ Einer und $2$ Zehntel (mehr im Bruchrechnen-Kurs). Mal $10$ verschiebt das Komma um eine Stelle nach rechts, $4.2 \\cdot 10 = 42$, und jede weitere $10$ um noch eine.",
+                ),
+            },
+            {
+                type: "math",
+                tex: ["10^3 = 1\\,000, \\quad 10^6 = 1\\,000\\,000", "4.2 \\cdot 10^5 = 420\\,000"],
+                caption: L(
+                    "Powers of ten write big numbers compactly.",
+                    "Zehnerpotenzen schreiben große Zahlen kompakt.",
+                ),
+            },
+            {
+                type: "note",
+                tone: "warn",
+                text: L(
+                    "$2^5$ is not $2 \\cdot 5$! The exponent counts factors, it is not a factor itself.",
+                    "$2^5$ ist nicht $2 \\cdot 5$! Der Exponent zählt die Faktoren, er ist selbst keiner.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("power", rng => {
+                const base = rng.int(2, 6);
+                const exponent = rng.int(2, base <= 3 ? 6 : 4);
+                const value = base ** exponent;
+                return {
+                    kind: "number",
+                    prompt: L(m`Calculate $${base}^{${exponent}}$.`, m`Berechne $${base}^{${exponent}}$.`),
+                    fields: [{ answer: value, form: "integer" }],
+                    explain: L(
+                        m`$${Array(exponent).fill(base).join(" \\cdot ")} = ${value}$`,
+                        m`$${Array(exponent).fill(base).join(" \\cdot ")} = ${value}$`,
+                    ),
+                };
+            }),
+            gen("root", rng => {
+                const r = rng.int(4, 15);
+                return {
+                    kind: "number",
+                    prompt: L(m`What is $\\sqrt{${r * r}}$?`, m`Was ist $\\sqrt{${r * r}}$?`),
+                    fields: [{ answer: r, form: "integer" }],
+                    explain: L(
+                        m`$${r}^2 = ${r * r}$, so $\\sqrt{${r * r}} = ${r}$.`,
+                        m`$${r}^2 = ${r * r}$, also $\\sqrt{${r * r}} = ${r}$.`,
+                    ),
+                };
+            }),
+            gen("ten-power", rng => {
+                const mantissa = rng.int(11, 99) / 10;
+                const exponent = rng.int(3, 6);
+                const value = Math.round(mantissa * 10 ** exponent);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`Write $${num(mantissa)} \\cdot 10^{${exponent}}$ as an ordinary number.`,
+                        m`Schreibe $${num(mantissa)} \\cdot 10^{${exponent}}$ als gewöhnliche Zahl.`,
+                    ),
+                    fields: [{ answer: value, form: "integer" }],
+                    hint: L(
+                        "Multiplying by 10 moves the decimal point one place to the right.",
+                        "Mal 10 verschiebt das Komma um eine Stelle nach rechts.",
+                    ),
+                    explain: L(
+                        m`Move the decimal point ${exponent} places right: $${grouped(value)}$.`,
+                        m`Komma um ${exponent} Stellen nach rechts: $${grouped(value)}$.`,
+                    ),
+                };
+            }),
+            gen("compare", rng => {
+                const pairs: [number, number][] = [
+                    [2, 5],
+                    [3, 4],
+                    [2, 6],
+                    [3, 5],
+                    [2, 7],
+                ];
+                const [a, b] = rng.pick(pairs);
+                const left = a ** b;
+                const right = b ** a;
+                const bigger = left > right ? `$${a}^{${b}}$` : `$${b}^{${a}}$`;
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        m`Which is larger: $${a}^{${b}}$ or $${b}^{${a}}$?`,
+                        m`Was ist größer: $${a}^{${b}}$ oder $${b}^{${a}}$?`,
+                    ),
+                    options: rng.shuffle([
+                        { label: `$${a}^{${b}}$`, ...(left > right ? { correct: true as const } : {}) },
+                        { label: `$${b}^{${a}}$`, ...(right > left ? { correct: true as const } : {}) },
+                    ]),
+                    explain: L(
+                        m`$${a}^{${b}} = ${left}$ and $${b}^{${a}} = ${right}$, so ${bigger} is larger.`,
+                        m`$${a}^{${b}} = ${left}$ und $${b}^{${a}} = ${right}$, also ist ${bigger} größer.`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
         id: "divisibility",
         title: L("Divisibility rules", "Teilbarkeitsregeln"),
         summary: L(
@@ -848,6 +972,13 @@ export const NUMBERS: readonly Level[] = [
                     "Ein Produkt mit einer **geraden** Anzahl Minuszeichen ist positiv, mit einer **ungeraden** negativ.",
                 ),
             },
+            {
+                type: "text",
+                text: L(
+                    "Squaring a negative number: $(-3)^2 = (-3) \\cdot (-3) = 9$. Without the brackets only the $3$ is squared and the minus stays in front: $-3^2 = -9$. The power binds tighter than the minus sign.",
+                    "Eine negative Zahl quadrieren: $(-3)^2 = (-3) \\cdot (-3) = 9$. Ohne Klammer wird nur die $3$ quadriert, und das Minus bleibt davor: $-3^2 = -9$. Die Potenz bindet stärker als das Minus.",
+                ),
+            },
         ],
         tasks: [
             gen("multiply", rng => {
@@ -929,123 +1060,6 @@ export const NUMBERS: readonly Level[] = [
                     explain: L(
                         m`$${a} \\cdot (-${b}) = ${-a * b}$, then $${-a * b} + ${paren(c)} = ${result}$.`,
                         m`$${a} \\cdot (-${b}) = ${-a * b}$, dann $${-a * b} + ${paren(c)} = ${result}$.`,
-                    ),
-                };
-            }),
-        ],
-    },
-    {
-        id: "powers-squares",
-        title: L("Powers and square numbers", "Potenzen und Quadratzahlen"),
-        summary: L(
-            "Repeated multiplication, square numbers, square roots and powers of ten.",
-            "Wiederholtes Malnehmen, Quadratzahlen, Quadratwurzeln und Zehnerpotenzen.",
-        ),
-        lesson: [
-            {
-                type: "text",
-                text: L(
-                    "A **power** is short for repeated multiplication: $2^5 = 2 \\cdot 2 \\cdot 2 \\cdot 2 \\cdot 2 = 32$. The base $2$ is multiplied, the exponent $5$ says how often.",
-                    "Eine **Potenz** ist eine Abkürzung für wiederholtes Malnehmen: $2^5 = 2 \\cdot 2 \\cdot 2 \\cdot 2 \\cdot 2 = 32$. Die Basis $2$ wird multipliziert, der Exponent $5$ sagt, wie oft.",
-                ),
-            },
-            {
-                type: "text",
-                text: L(
-                    "**Square numbers** $1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144$ are worth knowing by heart. The **square root** goes back: $\\sqrt{49} = 7$, because $7^2 = 49$.",
-                    "**Quadratzahlen** $1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144$ solltest du auswendig kennen. Die **Quadratwurzel** geht zurück: $\\sqrt{49} = 7$, denn $7^2 = 49$.",
-                ),
-            },
-            {
-                type: "math",
-                tex: ["10^3 = 1\\,000, \\quad 10^6 = 1\\,000\\,000", "4.2 \\cdot 10^5 = 420\\,000"],
-                caption: L(
-                    "Powers of ten write big numbers compactly.",
-                    "Zehnerpotenzen schreiben große Zahlen kompakt.",
-                ),
-            },
-            {
-                type: "note",
-                tone: "warn",
-                text: L(
-                    "$2^5$ is not $2 \\cdot 5$! And $(-3)^2 = 9$, but $-3^2 = -9$: the power binds tighter than the minus sign.",
-                    "$2^5$ ist nicht $2 \\cdot 5$! Und $(-3)^2 = 9$, aber $-3^2 = -9$: Die Potenz bindet stärker als das Minus.",
-                ),
-            },
-        ],
-        tasks: [
-            gen("power", rng => {
-                const base = rng.int(2, 6);
-                const exponent = rng.int(2, base <= 3 ? 6 : 4);
-                const value = base ** exponent;
-                return {
-                    kind: "number",
-                    prompt: L(m`Calculate $${base}^{${exponent}}$.`, m`Berechne $${base}^{${exponent}}$.`),
-                    fields: [{ answer: value, form: "integer" }],
-                    explain: L(
-                        m`$${Array(exponent).fill(base).join(" \\cdot ")} = ${value}$`,
-                        m`$${Array(exponent).fill(base).join(" \\cdot ")} = ${value}$`,
-                    ),
-                };
-            }),
-            gen("root", rng => {
-                const r = rng.int(4, 15);
-                return {
-                    kind: "number",
-                    prompt: L(m`What is $\\sqrt{${r * r}}$?`, m`Was ist $\\sqrt{${r * r}}$?`),
-                    fields: [{ answer: r, form: "integer" }],
-                    explain: L(
-                        m`$${r}^2 = ${r * r}$, so $\\sqrt{${r * r}} = ${r}$.`,
-                        m`$${r}^2 = ${r * r}$, also $\\sqrt{${r * r}} = ${r}$.`,
-                    ),
-                };
-            }),
-            gen("ten-power", rng => {
-                const mantissa = rng.int(11, 99) / 10;
-                const exponent = rng.int(3, 6);
-                const value = Math.round(mantissa * 10 ** exponent);
-                return {
-                    kind: "number",
-                    prompt: L(
-                        m`Write $${num(mantissa)} \\cdot 10^{${exponent}}$ as an ordinary number.`,
-                        m`Schreibe $${num(mantissa)} \\cdot 10^{${exponent}}$ als gewöhnliche Zahl.`,
-                    ),
-                    fields: [{ answer: value, form: "integer" }],
-                    hint: L(
-                        "Multiplying by 10 moves the decimal point one place to the right.",
-                        "Mal 10 verschiebt das Komma um eine Stelle nach rechts.",
-                    ),
-                    explain: L(
-                        m`Move the decimal point ${exponent} places right: $${grouped(value)}$.`,
-                        m`Komma um ${exponent} Stellen nach rechts: $${grouped(value)}$.`,
-                    ),
-                };
-            }),
-            gen("compare", rng => {
-                const pairs: [number, number][] = [
-                    [2, 5],
-                    [3, 4],
-                    [2, 6],
-                    [3, 5],
-                    [2, 7],
-                ];
-                const [a, b] = rng.pick(pairs);
-                const left = a ** b;
-                const right = b ** a;
-                const bigger = left > right ? `$${a}^{${b}}$` : `$${b}^{${a}}$`;
-                return {
-                    kind: "choice",
-                    prompt: L(
-                        m`Which is larger: $${a}^{${b}}$ or $${b}^{${a}}$?`,
-                        m`Was ist größer: $${a}^{${b}}$ oder $${b}^{${a}}$?`,
-                    ),
-                    options: rng.shuffle([
-                        { label: `$${a}^{${b}}$`, ...(left > right ? { correct: true as const } : {}) },
-                        { label: `$${b}^{${a}}$`, ...(right > left ? { correct: true as const } : {}) },
-                    ]),
-                    explain: L(
-                        m`$${a}^{${b}} = ${left}$ and $${b}^{${a}} = ${right}$, so ${bigger} is larger.`,
-                        m`$${a}^{${b}} = ${left}$ und $${b}^{${a}} = ${right}$, also ist ${bigger} größer.`,
                     ),
                 };
             }),

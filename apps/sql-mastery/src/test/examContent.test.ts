@@ -240,11 +240,25 @@ HAVING SUM(i.quantity * i.unit_price) > (SELECT AVG(t) FROM (SELECT SUM(i2.quant
     "exam-p-archive-pending": {
         pass: [
             [
+                "BEGIN;",
                 "INSERT INTO archived_orders (id, customer_id, ordered_at, status) SELECT id, customer_id, ordered_at, status FROM orders WHERE status = 'pending' AND ordered_at < '2026-02-26';",
                 "DELETE FROM orders WHERE id IN (SELECT id FROM archived_orders);",
+                "COMMIT;",
+            ],
+            [
+                "SAVEPOINT backlog; INSERT INTO archived_orders SELECT * FROM orders WHERE status = 'pending' AND ordered_at < '2026-02-26'; DELETE FROM orders WHERE id IN (SELECT id FROM archived_orders); RELEASE backlog;",
             ],
         ],
         fail: [
+            // The right rows, moved in two separate steps: not "together or not at all".
+            [
+                "INSERT INTO archived_orders SELECT * FROM orders WHERE status = 'pending' AND ordered_at < '2026-02-26';",
+                "DELETE FROM orders WHERE id IN (SELECT id FROM archived_orders);",
+            ],
+            // Right inside a transaction that is never committed.
+            [
+                "BEGIN; INSERT INTO archived_orders SELECT * FROM orders WHERE status = 'pending' AND ordered_at < '2026-02-26'; DELETE FROM orders WHERE id IN (SELECT id FROM archived_orders);",
+            ],
             [
                 "INSERT INTO archived_orders SELECT * FROM orders WHERE status = 'pending' AND ordered_at < '2026-02-26';",
             ],
@@ -393,6 +407,14 @@ describe.each(EXAMS.flatMap(exam => exam.pool.map(task => task.id)))("exam task 
             const result = await grade(id, history);
             expect(result.passed, history.join(" ")).toBe(false);
         }
+    });
+
+    it("says why changes that look right do not count", async () => {
+        const { solution } = findExamTask(id)!.task.task;
+        if (!findExamTask(id)!.task.task.atomic) return;
+        const apart = solution.replace(/\b(BEGIN|COMMIT);/g, "");
+        expect(examVerdict(await grade(id, [apart]))).toBe("notAtomic");
+        expect(examVerdict(await grade(id, [solution.replace(/COMMIT;/, "")]))).toBe("open");
     });
 
     it("catches answers that only fit the visible data", async () => {

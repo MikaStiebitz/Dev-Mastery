@@ -445,10 +445,114 @@ const resetLevel5 = createLevel({
     }),
 });
 
+// Level 6: git restore — take a file back out of a commit, and throw away an edit you do not want
+const CHECKOUT_RETRY =
+    'const retry = require("./retry");\n\nfunction checkout(cart) {\n  return retry(() => pay(cart), 3);\n}\n\nmodule.exports = { checkout };';
+const RETRY_JS =
+    "module.exports = function retry(action, attempts) {\n  return action().catch(error => {\n    if (attempts <= 1) throw error;\n    return retry(action, attempts - 1);\n  });\n};";
+const SHOP_CONFIG = 'module.exports = {\n  currency: "EUR",\n  debug: false,\n};';
+const SHOP_CONFIG_DEBUG = 'module.exports = {\n  currency: "EUR",\n  debug: true, // just trying something\n};';
+
+const resetLevel6 = createLevel({
+    id: 6,
+    name: "reset.level6.name",
+    description: "reset.level6.description",
+    objectives: [
+        "reset.level6.objective1",
+        "reset.level6.objective2",
+        "reset.level6.objective3",
+        "reset.level6.objective4",
+    ],
+    hints: ["reset.level6.hint1", "reset.level6.hint2", "reset.level6.hint3", "reset.level6.hint4"],
+    requirementLogic: "all",
+    requirements: [
+        createRequirement({
+            id: "undo-commit",
+            command: "git reset",
+            requiresArgs: ["any"],
+            // The commit is gone from the branch and the work is still there (`--hard` loses it).
+            checkCommitCountAtMost: 1,
+            checkFileContains: { path: "/src/retry.js", text: "retry" },
+            description: "reset.level6.requirement1.description",
+            successMessage: "reset.level6.requirement1.success",
+        }),
+        createRequirement({
+            id: "unstage-env",
+            command: "git restore",
+            alternativeCommands: ["git reset", "git rm"],
+            requiresArgs: ["any"],
+            // Out of the staging area, but still on this machine.
+            checkNotStaged: "/.env",
+            checkFileContains: { path: "/.env", text: "PAYMENT_API_KEY" },
+            // A mixed reset in step 1 has unstaged everything already: nothing is left to do here,
+            // and the commit below still refuses a .env that went in.
+            optional: true,
+            description: "reset.level6.requirement2.description",
+            successMessage: "reset.level6.requirement2.success",
+        }),
+        createRequirement({
+            id: "commit-without-env",
+            command: "git commit",
+            requiresArgs: ["-m"],
+            checkFileCommitted: "/src/retry.js",
+            checkFileNotCommitted: "/.env",
+            // Kept on this machine: deleting it is not what was asked.
+            checkFileContains: { path: "/.env", text: "PAYMENT_API_KEY" },
+            checkCommittedNotContains: { path: "/src/config.js", text: "debug: true" },
+            description: "reset.level6.requirement3.description",
+            successMessage: "reset.level6.requirement3.success",
+        }),
+        createRequirement({
+            id: "discard-experiment",
+            command: "git restore",
+            alternativeCommands: ["git checkout"],
+            requiresArgs: ["any"],
+            checkNotModified: "/src/config.js",
+            description: "reset.level6.requirement4.description",
+            successMessage: "reset.level6.requirement4.success",
+        }),
+    ],
+    story: createStory({
+        title: "reset.level6.story.title",
+        narrative: "reset.level6.story.narrative",
+        realWorldContext: "reset.level6.story.realWorldContext",
+        taskIntroduction: "reset.level6.story.taskIntroduction",
+    }),
+    initialState: createInitialState({
+        files: [
+            createFileStructure("/README.md", "# TechStart Shop\n\nOnline shop for coffee and tea."),
+            createFileStructure("/src/checkout.js", "function checkout(cart) {\n  return pay(cart);\n}"),
+            createFileStructure("/src/config.js", SHOP_CONFIG),
+        ],
+        git: createGitState({
+            initialized: true,
+            currentBranch: "main",
+            commits: [
+                {
+                    message: "Set up shop",
+                    files: ["/README.md", "/src/checkout.js", "/src/config.js"],
+                },
+                {
+                    message: "Retry failed payments",
+                    files: ["/src/checkout.js", "/src/retry.js", "/.env"],
+                    contents: {
+                        "/src/checkout.js": CHECKOUT_RETRY,
+                        "/src/retry.js": RETRY_JS,
+                        "/.env": "PAYMENT_API_KEY=sk_test_do_not_share_81c2\n",
+                    },
+                },
+            ],
+            // An experiment that was never meant to stay
+            fileChanges: [{ path: "/src/config.js", status: "modified", content: SHOP_CONFIG_DEBUG }],
+        }),
+    }),
+});
+
 export const resetLevels = {
     1: resetLevel1,
     2: resetLevel2,
     3: resetLevel3,
     4: resetLevel4,
     5: resetLevel5,
+    6: resetLevel6,
 };

@@ -75,6 +75,80 @@ export interface InterfaceConfig {
     bpduguard: boolean;
     stpCost?: number;
     portSecurity: PortSecurity;
+    /** IPv6 addresses (canonical lowercase text). Present once any `ipv6 …` command was typed. */
+    ipv6?: Ipv6Config;
+    /** `channel-group <n> mode <mode>`: a member of a link bundle. */
+    channel?: { group: number; mode: ChannelMode };
+    /** HSRP groups (`standby <group> …`). */
+    standby?: Record<number, FhrpGroup>;
+    standbyVersion?: 1 | 2;
+    /** VRRP groups (`vrrp <group> …`). */
+    vrrp?: Record<number, FhrpGroup>;
+    /** DHCP snooping and ARP inspection trust this port. */
+    dhcpTrust?: boolean;
+    arpTrust?: boolean;
+    /** Firewall zone the interface belongs to. */
+    zone?: string;
+    /** `interface tunnel <n>`: a GRE tunnel. */
+    tunnel?: { source?: string; destination?: Ip };
+}
+
+export interface Ipv6Config {
+    /** `ipv6 enable`: a link-local address without a global one. */
+    enabled?: boolean;
+    linkLocal?: string;
+    addresses: { address: string; prefix: number; eui64?: boolean }[];
+}
+
+export type ChannelMode = "on" | "active" | "passive" | "desirable" | "auto";
+
+export interface FhrpGroup {
+    ip?: Ip;
+    priority: number;
+    preempt: boolean;
+}
+
+export interface Ipv6Route {
+    network: string;
+    prefix: number;
+    nextHop?: string;
+    exitInterface?: string;
+    distance: number;
+}
+
+export interface AaaServer {
+    type: "radius" | "tacacs+";
+    name: string;
+    address?: Ip;
+    key?: string;
+}
+
+export interface AaaConfig {
+    newModel: boolean;
+    servers: AaaServer[];
+    /** Method lists for logins, by name ("default"): "group tacacs+", "group radius", "local", "enable", "none". */
+    login: Record<string, string[]>;
+    /** `aaa authorization exec …` and `aaa accounting exec …`, kept as typed. */
+    authorization: Record<string, string>;
+    accounting: Record<string, string>;
+}
+
+export interface FirewallConfig {
+    zones: string[];
+    classMaps: Record<string, { any: boolean; protocols: string[] }>;
+    policyMaps: Record<string, { classes: { name: string; action?: "inspect" | "pass" | "drop" }[] }>;
+    zonePairs: Record<string, { source: string; destination: string; policy?: string }>;
+}
+
+export interface MonitoringConfig {
+    ntpServers: Ip[];
+    logHosts: Ip[];
+    /** Severity 0 (emergencies) to 7 (debugging): messages up to this number go to the log server. */
+    logTrap: number;
+    logTimestamps: boolean;
+    communities: { name: string; access: "RO" | "RW"; acl?: string }[];
+    location?: string;
+    contact?: string;
 }
 
 export type AclAddress = { kind: "any" } | { kind: "host"; ip: Ip } | { kind: "net"; ip: Ip; wildcard: Ip };
@@ -164,6 +238,8 @@ export interface DeviceConfig {
     users: { name: string; secret: string; privilege: number }[];
     console: LineConfig;
     vty: LineConfig;
+    /** `login authentication <list>` on the vty lines. */
+    vtyAuthList?: string;
     noDomainLookup: boolean;
     interfaces: Record<string, InterfaceConfig>;
     /** Layer-3 forwarding: always on for routers, off by default on layer-3 switches. */
@@ -178,6 +254,16 @@ export interface DeviceConfig {
     dhcpPools: Record<string, DhcpPool>;
     stpMode: "pvst" | "rapid-pvst";
     stpPriority: Record<number, number>;
+    ipv6Routing: boolean;
+    ipv6Routes: Ipv6Route[];
+    snooping: { enabled: boolean; vlans: number[]; option82: boolean };
+    /** `ip dhcp relay information trust-all`: accept DHCP requests that carry option 82 without a relay address. */
+    relayTrustAll: boolean;
+    /** VLANs with dynamic ARP inspection. */
+    arpInspection: number[];
+    monitoring: MonitoringConfig;
+    aaa: AaaConfig;
+    firewall: FirewallConfig;
 }
 
 /** A PC or server: one network card, configured by hand or by DHCP. */
@@ -192,6 +278,15 @@ export interface HostConfig {
     services: string[];
     /** A DNS server's A records (name → address), lowercase names. */
     dnsRecords?: Record<string, Ip>;
+    /** An IPv6 address set by hand (otherwise the card configures itself from router advertisements). */
+    ipv6?: { address: string; prefix: number };
+    gateway6?: string;
+    /** This host hands out DHCP leases (in the labs: the rogue server). */
+    dhcpServer?: { network: Ip; mask: Ip; first: Ip; gateway: Ip; dns?: Ip };
+    /** This host answers ARP requests for an address that is not its own (ARP spoofing). */
+    arpSpoof?: Ip;
+    /** A login server: what it shares with the router and who may log in. */
+    aaa?: { type: "radius" | "tacacs+"; key: string; users: Record<string, string> };
 }
 
 /* ── Interface names ─────────────────────────────────────────────────────────────────────── */
@@ -202,6 +297,8 @@ const TYPES: readonly { full: string; short: string; prefixes: readonly string[]
     { full: "Ethernet", short: "Eth", prefixes: ["e", "et", "eth", "ethernet"] },
     { full: "Vlan", short: "Vl", prefixes: ["v", "vl", "vla", "vlan"] },
     { full: "Loopback", short: "Lo", prefixes: ["l", "lo", "loop", "loopback"] },
+    { full: "Port-channel", short: "Po", prefixes: ["po", "port", "port-channel"] },
+    { full: "Tunnel", short: "Tu", prefixes: ["t", "tu", "tun", "tunnel"] },
 ];
 
 /**
@@ -212,7 +309,7 @@ export function canonicalInterface(text: string): string | null {
     const match = text
         .trim()
         .toLowerCase()
-        .match(/^([a-z]+)\s*(\d+(?:\/\d+){0,2}(?:\.\d+)?)$/);
+        .match(/^([a-z]+(?:-[a-z]*)?)\s*(\d+(?:\/\d+){0,2}(?:\.\d+)?)$/);
     if (!match) return null;
     const [, type, number] = match;
     const found = TYPES.filter(entry => entry.full.toLowerCase().startsWith(type!) || entry.prefixes.includes(type!));
@@ -242,7 +339,11 @@ export function parentInterface(name: string): string {
 }
 
 export function isVirtual(name: string): boolean {
-    return name.startsWith("Vlan") || name.startsWith("Loopback");
+    return name.startsWith("Vlan") || name.startsWith("Loopback") || name.startsWith("Tunnel");
+}
+
+export function isPortChannel(name: string): boolean {
+    return name.startsWith("Port-channel");
 }
 
 /** Port speed in kbit/s, for OSPF and STP costs. */
@@ -251,6 +352,7 @@ export function bandwidthOf(name: string): number {
     if (name.startsWith("FastEthernet")) return 100_000;
     if (name.startsWith("Loopback")) return 8_000_000;
     if (name.startsWith("Vlan")) return 1_000_000;
+    if (name.startsWith("Tunnel")) return 100;
     return 100_000;
 }
 
@@ -307,6 +409,14 @@ export function defaultDeviceConfig(spec: DeviceSpec): DeviceConfig {
         dhcpPools: {},
         stpMode: "pvst",
         stpPriority: {},
+        ipv6Routing: false,
+        ipv6Routes: [],
+        snooping: { enabled: false, vlans: [], option82: true },
+        relayTrustAll: false,
+        arpInspection: [],
+        monitoring: { ntpServers: [], logHosts: [], logTrap: 6, logTimestamps: false, communities: [] },
+        aaa: { newModel: false, servers: [], login: {}, authorization: {}, accounting: {} },
+        firewall: { zones: [], classMaps: {}, policyMaps: {}, zonePairs: {} },
     };
 }
 

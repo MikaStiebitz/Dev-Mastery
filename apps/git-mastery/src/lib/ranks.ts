@@ -5,8 +5,8 @@
  * pure function of it — there is nothing to sync, nothing to forge separately and nothing that can
  * drift out of step with the number it describes. That is also why ranking up costs no writes.
  *
- * The thresholds are spaced against the real ceiling: 55 levels at 10 points plus the 50-point
- * easter egg is 600 without Double XP, so the top rank sits just below "every level cleared".
+ * The thresholds were spaced against a ceiling of 600: 55 levels at 10 points plus the 50-point
+ * easter egg. Levels added since only raise the ceiling; the thresholds stay, so no rank is lost.
  */
 
 export interface Rank {

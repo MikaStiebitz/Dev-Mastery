@@ -56,6 +56,11 @@ export interface ToolCard {
  * under `toolbox.kw.<id>` in the translations.
  */
 export const TOOL_CARDS: readonly ToolCard[] = [
+    { id: "WITH", template: "WITH {name} AS (SELECT {columns} FROM {table})" },
+    {
+        id: "WITH RECURSIVE",
+        template: "WITH RECURSIVE {name} AS (SELECT {value} UNION ALL SELECT {value} FROM {name} WHERE {condition})",
+    },
     { id: "SELECT", template: "SELECT {columns} FROM {table};" },
     { id: "*", template: "*" },
     { id: "DISTINCT", template: "DISTINCT" },
@@ -65,10 +70,40 @@ export const TOOL_CARDS: readonly ToolCard[] = [
     { id: "AVG", template: "AVG({column})" },
     { id: "MIN", template: "MIN({column})" },
     { id: "MAX", template: "MAX({column})" },
+    { id: "ROUND", template: "ROUND({column}, {count})" },
+    { id: "CAST", template: "CAST({value} AS {type})" },
+    { id: "COALESCE", template: "COALESCE({column}, {value})" },
+    { id: "CASE", template: "CASE WHEN {condition} THEN {value} ELSE {value} END" },
+    { id: "WHEN", template: "WHEN {condition} THEN {value}" },
+    { id: "ELSE", template: "ELSE {value}" },
+    { id: "END", template: "END" },
+    { id: "SUBSTR", template: "substr({column}, {value}, {count})" },
+    { id: "INSTR", template: "instr({column}, '{pattern}')" },
+    { id: "DATE", template: "date({value})" },
+    { id: "STRFTIME", template: "strftime('{pattern}', {column})" },
+    { id: "JULIANDAY", template: "julianday({column})" },
+    { id: "+", template: "+ {value}" },
+    { id: "-", template: "- {value}" },
+    { id: "/", template: "/ {value}" },
+    { id: "%", template: "% {value}" },
+    { id: "||", template: "|| {value}" },
+    { id: "ROW_NUMBER", template: "ROW_NUMBER() OVER (ORDER BY {column})" },
+    { id: "RANK", template: "RANK() OVER (ORDER BY {column})" },
+    { id: "DENSE_RANK", template: "DENSE_RANK() OVER (ORDER BY {column})" },
+    { id: "LAG", template: "LAG({column}) OVER (ORDER BY {column})" },
+    { id: "LEAD", template: "LEAD({column}) OVER (ORDER BY {column})" },
+    { id: "FIRST_VALUE", template: "FIRST_VALUE({column}) OVER (ORDER BY {column})" },
+    { id: "LAST_VALUE", template: "LAST_VALUE({column}) OVER (ORDER BY {column})" },
+    { id: "OVER", template: "OVER ({value})" },
+    { id: "PARTITION BY", template: "PARTITION BY {column}" },
     { id: "FROM", template: "FROM {table}" },
     { id: "JOIN", template: "JOIN {table} ON {condition}" },
     { id: "LEFT JOIN", template: "LEFT JOIN {table} ON {condition}" },
+    { id: "RIGHT JOIN", template: "RIGHT JOIN {table} ON {condition}" },
+    { id: "FULL JOIN", template: "FULL JOIN {table} ON {condition}" },
+    { id: "CROSS JOIN", template: "CROSS JOIN {table}" },
     { id: "ON", template: "ON {condition}" },
+    { id: "USING", template: "USING ({column})" },
     { id: "WHERE", template: "WHERE {condition}" },
     { id: "=", template: "= {value}" },
     { id: "<>", template: "<> {value}" },
@@ -80,28 +115,67 @@ export const TOOL_CARDS: readonly ToolCard[] = [
     { id: "OR", template: "OR {condition}" },
     { id: "NOT", template: "NOT" },
     { id: "IN", template: "IN ({values})" },
+    { id: "EXISTS", template: "EXISTS (SELECT * FROM {table} WHERE {condition})" },
     { id: "BETWEEN", template: "BETWEEN {low} AND {high}" },
     { id: "LIKE", template: "LIKE '{pattern}'" },
     { id: "IS NULL", template: "IS NULL" },
     { id: "IS NOT NULL", template: "IS NOT NULL" },
     { id: "GROUP BY", template: "GROUP BY {column}" },
     { id: "HAVING", template: "HAVING {condition}" },
+    { id: "UNION", template: "UNION SELECT {columns} FROM {table}" },
+    { id: "UNION ALL", template: "UNION ALL SELECT {columns} FROM {table}" },
+    { id: "EXCEPT", template: "EXCEPT SELECT {columns} FROM {table}" },
+    { id: "INTERSECT", template: "INTERSECT SELECT {columns} FROM {table}" },
     { id: "ORDER BY", template: "ORDER BY {column}" },
     { id: "ASC", template: "ASC" },
     { id: "DESC", template: "DESC" },
+    { id: "ROWS BETWEEN", template: "ROWS BETWEEN {low} AND {high}" },
+    { id: "PRECEDING", template: "{count} PRECEDING" },
+    { id: "FOLLOWING", template: "{count} FOLLOWING" },
+    { id: "CURRENT ROW", template: "CURRENT ROW" },
+    { id: "UNBOUNDED PRECEDING", template: "UNBOUNDED PRECEDING" },
+    { id: "UNBOUNDED FOLLOWING", template: "UNBOUNDED FOLLOWING" },
     { id: "LIMIT", template: "LIMIT {count}" },
     { id: "OFFSET", template: "OFFSET {count}" },
     { id: "INSERT INTO", template: "INSERT INTO {table} ({columns}) VALUES ({values});" },
     { id: "VALUES", template: "VALUES ({values})" },
+    { id: "ON CONFLICT", template: "ON CONFLICT ({column})" },
+    { id: "DO UPDATE", template: "DO UPDATE SET {column} = {value}" },
+    { id: "EXCLUDED", template: "excluded.{column}" },
     { id: "UPDATE", template: "UPDATE {table} SET {column} = {value} WHERE {condition};" },
     { id: "SET", template: "SET {column} = {value}" },
     { id: "DELETE FROM", template: "DELETE FROM {table} WHERE {condition};" },
+    { id: "RETURNING", template: "RETURNING {columns}" },
     { id: "CREATE TABLE", template: "CREATE TABLE {name} ({column} {type});" },
+    { id: "ALTER TABLE", template: "ALTER TABLE {table}" },
+    { id: "ADD COLUMN", template: "ADD COLUMN {name} {type}" },
+    { id: "DEFAULT", template: "DEFAULT {value}" },
     { id: "DROP TABLE", template: "DROP TABLE {table};" },
+    { id: "IF EXISTS", template: "IF EXISTS" },
     { id: "INTEGER", template: "INTEGER" },
     { id: "REAL", template: "REAL" },
     { id: "TEXT", template: "TEXT" },
     { id: "PRIMARY KEY", template: "PRIMARY KEY" },
+    { id: "NOT NULL", template: "NOT NULL" },
+    { id: "UNIQUE", template: "UNIQUE" },
+    { id: "CHECK", template: "CHECK ({condition})" },
+    { id: "REFERENCES", template: "REFERENCES {table} ({column})" },
+    { id: "EXPLAIN QUERY PLAN", template: "EXPLAIN QUERY PLAN" },
+    { id: "CREATE INDEX", template: "CREATE INDEX {name} ON {table} ({columns});" },
+    { id: "CREATE UNIQUE INDEX", template: "CREATE UNIQUE INDEX {name} ON {table} ({columns});" },
+    { id: "DROP INDEX", template: "DROP INDEX {name};" },
+    { id: "CREATE VIEW", template: "CREATE VIEW {name} AS SELECT {columns} FROM {table};" },
+    { id: "DROP VIEW", template: "DROP VIEW {name};" },
+    { id: "CREATE TRIGGER", template: "CREATE TRIGGER {name} AFTER INSERT ON {table} BEGIN {value}; END;" },
+    { id: "AFTER INSERT", template: "AFTER INSERT ON {table}" },
+    { id: "AFTER UPDATE OF", template: "AFTER UPDATE OF {column} ON {table}" },
+    { id: "NEW", template: "NEW.{column}" },
+    { id: "BEGIN", template: "BEGIN;" },
+    { id: "COMMIT", template: "COMMIT;" },
+    { id: "ROLLBACK", template: "ROLLBACK;" },
+    { id: "SAVEPOINT", template: "SAVEPOINT {name};" },
+    { id: "ROLLBACK TO", template: "ROLLBACK TO {name};" },
+    { id: "RELEASE", template: "RELEASE {name};" },
 ];
 
 export type ToolId = (typeof TOOL_CARDS)[number]["id"];
@@ -222,6 +296,10 @@ export function getToolbox(
     const required = new Set((level.task.requireKeywords ?? []).map(normalize));
     const inSolution = new Set(keywordsIn(level.task.solution));
     const own = levelKeywords(level);
+    // A required word without a chip of its own stands for the phrase that has it: `LEFT` for the
+    // LEFT JOIN chip, `RECURSIVE` for WITH RECURSIVE.
+    const isRequired = (id: string) =>
+        required.has(id) || id.split(" ").some(word => required.has(word) && !own.includes(word));
     const known = new Set(earlier.flatMap(levelKeywords));
     for (const id of own) known.delete(id);
 
@@ -255,7 +333,7 @@ export function getToolbox(
     }
 
     return {
-        level: own.map(id => keywordTool(id, required.has(id), inSolution.has(id))),
+        level: own.map(id => keywordTool(id, isRequired(id), inSolution.has(id))),
         known: [...known].sort((a, b) => ORDER.get(a)! - ORDER.get(b)!).map(id => keywordTool(id)),
         names,
     };
@@ -287,7 +365,13 @@ export function toolStates(
     for (const tool of toolbox.names) {
         states[`name:${tool.id}`] = usedNames.has(tool.id.toLowerCase()) ? "used" : "open";
     }
-    const missing = missingKeywords.map(phrase => findTool(phrase)?.id).find(id => id && id in states);
+    const missing = missingKeywords
+        .map(phrase => {
+            const card = findTool(phrase)?.id;
+            if (card && card in states) return card;
+            return toolbox.level.find(tool => tool.id.split(" ").includes(normalize(phrase)))?.id;
+        })
+        .find(Boolean);
     const unused = toolbox.level.filter(tool => states[tool.id] !== "used");
     const next = missing ?? (unused.find(tool => tool.required) ?? unused.find(tool => tool.inSolution))?.id;
     if (next) states[next] = "next";

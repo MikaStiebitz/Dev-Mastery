@@ -253,10 +253,91 @@ const filesLevel5 = createLevel({
     }),
 });
 
+// Level 6: git log — read the history before building on it
+const SHOP_PRODUCTS_V1 = 'const products = [\n  { name: "Coffee", price: 3.5 },\n];\n\nmodule.exports = products;';
+const SHOP_PRODUCTS_V2 =
+    'const products = [\n  { name: "Coffee", price: 3.5 },\n  { name: "Tea", price: 2.8 },\n];\n\nmodule.exports = products;';
+const SHOP_PRODUCTS_V3 =
+    'const products = [\n  { name: "Coffee", price: 4.5 },\n  { name: "Tea", price: 2.8 },\n];\n\nmodule.exports = products;';
+
+const filesLevel6 = createLevel({
+    id: 6,
+    name: "files.level6.name",
+    description: "files.level6.description",
+    objectives: ["files.level6.objective1", "files.level6.objective2", "files.level6.objective3"],
+    hints: ["files.level6.hint1", "files.level6.hint2", "files.level6.hint3", "files.level6.hint4"],
+    requirementLogic: "all",
+    requirements: [
+        createRequirement({
+            id: "log-history",
+            command: "git log",
+            description: "files.level6.requirement1.description",
+            successMessage: "files.level6.requirement1.success",
+        }),
+        createRequirement({
+            id: "log-oneline",
+            command: "git log",
+            requiresArgs: ["--oneline"],
+            description: "files.level6.requirement2.description",
+            successMessage: "files.level6.requirement2.success",
+        }),
+        createRequirement({
+            id: "log-stat",
+            command: "git log",
+            requiresArgs: ["--stat"],
+            description: "files.level6.requirement3.description",
+            successMessage: "files.level6.requirement3.success",
+        }),
+    ],
+    story: createStory({
+        title: "files.level6.story.title",
+        narrative: "files.level6.story.narrative",
+        realWorldContext: "files.level6.story.realWorldContext",
+        taskIntroduction: "files.level6.story.taskIntroduction",
+    }),
+    initialState: createInitialState({
+        files: [
+            createFileStructure("/README.md", "# TechStart Shop\n\nRun `npm install`, then `npm start`."),
+            createFileStructure("/src/app.js", 'const products = require("./products");\nconsole.log(products);'),
+            createFileStructure("/src/products.js", SHOP_PRODUCTS_V3),
+        ],
+        git: createGitState({
+            initialized: true,
+            currentBranch: "main",
+            commits: [
+                {
+                    message: "Initial project setup",
+                    files: ["/README.md", "/src/app.js"],
+                    author: "Alex Kim <alex@techstart.dev>",
+                },
+                {
+                    message: "Add product list",
+                    files: ["/src/products.js"],
+                    author: "Sarah Chen <sarah@techstart.dev>",
+                    contents: { "/src/products.js": SHOP_PRODUCTS_V1 },
+                },
+                {
+                    message: "Add tea to the menu",
+                    files: ["/src/products.js"],
+                    author: "Sarah Chen <sarah@techstart.dev>",
+                    contents: { "/src/products.js": SHOP_PRODUCTS_V2 },
+                },
+                {
+                    message: "Raise coffee price to 4.50",
+                    files: ["/src/products.js"],
+                    author: "Jordan Lee <jordan@techstart.dev>",
+                    contents: { "/src/products.js": SHOP_PRODUCTS_V3 },
+                },
+            ],
+        }),
+    }),
+});
+
 export const filesLevels = {
     1: filesLevel1,
     2: filesLevel2,
     3: filesLevel3,
     4: filesLevel4,
     5: filesLevel5,
+    6: filesLevel6,
 };

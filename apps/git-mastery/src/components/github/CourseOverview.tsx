@@ -17,7 +17,7 @@ import { useGhT } from "./useGhT";
 /** The free lessons come first, so the numbers run on from one section to the next. */
 const PARTS = ["start", "github", "actions"] as const;
 
-/** The course's front page: what it teaches, how far you are, and the twelve lessons. */
+/** The course's front page: what it teaches, how far you are, and every lesson. */
 export function CourseOverview() {
     const { tg } = useGhT();
     const [progress, setProgress] = useState<CourseProgress>({});

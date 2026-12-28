@@ -250,6 +250,34 @@ describe("grading beyond the reference solution", () => {
         ["echo-redirect", ['echo -n "Hello, Shell!" > hello.txt']],
         ["append", ['echo -n "4. Relax" >> todo.txt']],
         ["command-substitution", ['echo "There are $(find . -type f | wc -l) files here"']],
+        ["less-pager", ["less server.log", "echo e417 > code.txt"]],
+        ["less-pager", ["cat server.log | less", 'echo "E417" >> code.txt']],
+        ["man-pages", ["man ls", "ls -lS downloads > sizes.txt"]],
+        ["man-pages", ["man ls", "cd downloads", "ls --sort=size > ../sizes.txt"]],
+        ["man-pages", ["man ls", "ls -S downloads/* > sizes.txt"]],
+        ["help-option", ["cat --help", "cat --number recipe.txt"]],
+        ["symlink", ["ln -s ~/releases/v2 current"]],
+        ["symlink", ["ln -sv releases/v2/ current"]],
+        ["symlink", ["ln -s releases/v1 current", "ln -sfn releases/v2 current"]],
+        ["symlink", ["ln -s releases/v1 current", "rm current", "ln -s releases/v2 current"]],
+        ["gzip-file", ["gzip -c access.log > access.log.gz"]],
+        ["gzip-file", ["gzip access.log", "gunzip -k access.log.gz"]],
+        ["gzip-file", ["gzip --keep --best access.log"]],
+        ["tar-create", ["tar czf project.tar.gz project"]],
+        ["tar-create", ["tar -zcvf project.tar.gz ./project/"]],
+        ["tar-create", ["tar --create --gzip --file=project.tar.gz project"]],
+        ["tar-create", ["tar -cf project.tar project", "gzip project.tar"]],
+        ["tar-create", ["tar -caf project.tar.gz project"]],
+        ["tar-extract", ["tar tzf backup.tar.gz", "tar xzf backup.tar.gz -C restore"]],
+        ["tar-extract", ["tar -tf backup.tar.gz", "cd restore", "tar -xf ../backup.tar.gz"]],
+        ["tar-extract", ["tar -xvzf backup.tar.gz --directory=restore", "tar --list -f backup.tar.gz"]],
+        ["group-share", ["chown :devs plan.md", "chmod g+w,o-r plan.md"]],
+        ["group-share", ["chown user:devs plan.md", "chmod g+w,o= plan.md"]],
+        ["group-share", ["chmod 660 plan.md", "chgrp devs plan.md"]],
+        ["sudo-chown", ["chown www-data /var/www/site/uploads", "sudo chown -R www-data: /var/www/site/uploads"]],
+        ["sudo-chown", ["cd /var/www/site", "sudo chown -R www-data:www-data uploads/"]],
+        ["ex-b-count", ["cat diary.txt | wc -l"]],
+        ["ex-a-top", ["sort words.txt | uniq -c | sort -rn | head -1"]],
     ])("%s accepts %j", (id, lines) => {
         expect(solves(id, lines)).toBe(true);
     });
@@ -275,6 +303,38 @@ describe("grading beyond the reference solution", () => {
         ["append", ['echo "4. Relax" > todo.txt']],
         ["append", ['echo "4. relax" >> todo.txt']],
         ["append", ['echo "4. Relax" >> todo.txt; echo "5. Sleep" >> todo.txt']],
+        ["less-pager", ["grep CRASH server.log", "echo E417 > code.txt"]],
+        ["less-pager", ["less server.log", "echo E102 > code.txt"]],
+        ["less-pager", ["less server.log", "grep CRASH server.log > code.txt"]],
+        ["man-pages", ["man ls", "ls downloads > sizes.txt"]],
+        ["man-pages", ["man ls", "ls -rS downloads > sizes.txt"]],
+        ["man-pages", ["ls -S downloads > sizes.txt"]],
+        ["help-option", ["cat recipe.txt"]],
+        ["help-option", ["grep -n . recipe.txt"]],
+        ["symlink", ["ln -s releases/v1 current"]],
+        ["symlink", ["cp -r releases/v2 current"]],
+        ["symlink", ["ln -s current releases/v2"]],
+        ["symlink", ["cd releases", "ln -s v2 ../current"]],
+        ["symlink", ["ln -s releases/v1 current", "ln -sf releases/v2 current"]],
+        ["gzip-file", ["gzip access.log"]],
+        ["gzip-file", ["tar -czf access.log.gz access.log"]],
+        ["gzip-file", ["cp access.log access.log.gz"]],
+        ["tar-create", ["tar -cf project.tar.gz project"]],
+        ["tar-create", ["tar -czf project.tar.gz project/README.md"]],
+        ["tar-create", ["cd project", "tar -czf ../project.tar.gz ."]],
+        ["tar-create", ["gzip -r project"]],
+        ["tar-extract", ["tar -xzf backup.tar.gz -C restore"]],
+        ["tar-extract", ["tar -tzf backup.tar.gz", "tar -xzf backup.tar.gz"]],
+        ["group-share", ["chgrp devs plan.md"]],
+        ["group-share", ["chmod 660 plan.md"]],
+        ["group-share", ["chgrp devs plan.md", "chmod 666 plan.md"]],
+        ["group-share", ["chmod 666 plan.md"]],
+        ["sudo-chown", ["sudo chown www-data:www-data /var/www/site/uploads"]],
+        ["sudo-chown", ["sudo chown -R www-data /var/www/site/uploads"]],
+        ["sudo-chown", ["sudo chown -R www-data:www-data /var/www/site"]],
+        ["sudo-chown", ["sudo chmod -R 777 /var/www/site/uploads"]],
+        ["sudo-chown", ["chown -R www-data:www-data /var/www/site/uploads"]],
+        ["ex-b-count", ["grep -c '' diary.txt"]],
     ])("%s rejects %j", (id, lines) => {
         expect(solves(id, lines)).toBe(false);
     });
@@ -296,6 +356,14 @@ describe("grading beyond the reference solution", () => {
         expect(scriptVerdict("script-backup", '#!/bin/bash\nn=$(ls *.txt | wc -l)\nmkdir -p backup\nmv *.txt backup\necho "Backed up $n files"\n')).toMatchObject({ ok: false, detail: "requires" });
         expect(scriptVerdict("script-function", '#!/bin/bash\nfor n; do echo "$n squared is $((n * n))"; done\n')).toMatchObject({ ok: false, detail: "requires" });
         expect(scriptVerdict("script-function", '#!/bin/bash\nfunction square {\n  echo "$1 squared is $(($1 * $1))"\n}\nfor n; do square $n; done\n').ok).toBe(true);
+    });
+
+    it("an exam task names every command it insists on, in every language", () => {
+        for (const task of examTasks) {
+            for (const command of task.mustUse ?? []) {
+                for (const { code } of LANGUAGES) expect(localize(task.task, code), `${task.id} (${code})`).toContain(`\`${command}\``);
+            }
+        }
     });
 
     it("script verdicts say what is wrong", () => {
@@ -337,6 +405,21 @@ describe("grading beyond the reference solution", () => {
         expect(noteAfter("find-delete", ["find work -delete -name '*.tmp'"])).toContain("left to right");
         expect(noteAfter("redirect-errors", ["ls missing-folder > errors.txt"])).toContain("stream 2");
         expect(noteAfter("env-path", ["export PATH=~/bin"])).toContain("lost its old folders");
+        expect(noteAfter("less-pager", ["echo E102 > code.txt"])).toContain("not the code");
+        expect(noteAfter("man-pages", ["ls downloads > sizes.txt"])).toContain("sorts by size");
+        expect(noteAfter("symlink", ["ln -s releases/v1 current"])).toContain("does not lead");
+        expect(noteAfter("symlink", ["ln -s current releases/v2"])).toContain("the other way round");
+        expect(noteAfter("symlink", ["cp -r releases/v2 current"])).toContain("not a link");
+        expect(noteAfter("gzip-file", ["gzip access.log"])).toContain("original is gone");
+        expect(noteAfter("tar-create", ["tar -cf project.tar.gz project"])).toContain("not compressed");
+        expect(noteAfter("tar-create", ["tar -czf project.tar.gz -C project ."])).toContain("name the folder itself");
+        expect(noteAfter("tar-extract", ["tar -xzf backup.tar.gz"])).toContain("current folder");
+        expect(noteAfter("tar-extract", ["tar -xzf backup.tar.gz -C restore"])).toContain("look into the archive");
+        expect(noteAfter("group-share", ["chmod 660 plan.md"])).toContain("still belongs");
+        expect(noteAfter("group-share", ["chgrp devs plan.md", "chmod 666 plan.md"])).toContain("660");
+        expect(noteAfter("sudo-chown", ["sudo chown -R www-data /var/www/site"])).toContain("More than");
+        expect(noteAfter("sudo-chown", ["sudo chown www-data /var/www/site/uploads"])).toContain("still belongs to root");
+        expect(noteAfter("sudo-chown", ["sudo chmod 777 /var/www/site/uploads"])).toContain("every user");
         for (const candidate of ALL_LEVELS.filter(l => l.notes)) {
             expect(noteAfter(candidate.id, []), candidate.id).toBeUndefined();
             for (const note of candidate.notes!) {

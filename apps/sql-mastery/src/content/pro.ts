@@ -1,6 +1,14 @@
 import { byteShopLedger } from "./byteShopLedger";
 import type { Course } from "./types";
 
+/** The flat list the normalisation levels take apart, made from the shop's rows so both variants differ. */
+const OLD_SHEET =
+    "CREATE TABLE old_sheet AS SELECT p.name AS item, p.price, s.name AS vendor, s.country AS vendor_country FROM products p JOIN suppliers s ON s.id = p.supplier_id;";
+/** As the first of the two levels leaves it. */
+const OLD_SHEET_AND_VENDORS = `${OLD_SHEET}
+CREATE TABLE vendors (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, country TEXT NOT NULL);
+INSERT INTO vendors (name, country) SELECT DISTINCT vendor, vendor_country FROM old_sheet;`;
+
 /**
  * The pro course: what working analysts and developers reach for once SELECT, JOIN and GROUP BY are
  * second nature. Window functions, WITH and recursion, indexes and query plans, transactions, and
@@ -28,8 +36,8 @@ export const proCourse: Course = {
             id: "window",
             title: { en: "Window Functions", de: "Fensterfunktionen" },
             summary: {
-                en: "Calculate across rows without losing them: OVER, PARTITION BY, ROW_NUMBER, RANK, running totals and LAG.",
-                de: "Rechne über Zeilen hinweg, ohne sie zu verlieren: OVER, PARTITION BY, ROW_NUMBER, RANK, laufende Summen und LAG.",
+                en: "Calculate across rows without losing them: OVER, PARTITION BY, ROW_NUMBER, RANK, running totals, frames and LAG.",
+                de: "Rechne über Zeilen hinweg, ohne sie zu verlieren: OVER, PARTITION BY, ROW_NUMBER, RANK, laufende Summen, Rahmen und LAG.",
             },
             levels: [
                 {
@@ -240,6 +248,94 @@ export const proCourse: Course = {
                             "SELECT o.ordered_at, SUM(i.quantity * i.unit_price) AS revenue, SUM(SUM(i.quantity * i.unit_price)) OVER (ORDER BY o.ordered_at) AS running_total FROM orders o JOIN order_items i ON i.order_id = o.id GROUP BY o.ordered_at;",
                         columnNames: true,
                         requireKeywords: ["OVER"],
+                    },
+                },
+                {
+                    id: "moving-average",
+                    title: { en: "The Mood, Smoothed", de: "Die geglättete Stimmung" },
+                    goal: {
+                        en: "For every review show `id`, `reviewed_at`, `rating` and `recent_avg`: the average rating of this review and the two written before it (order by `reviewed_at`, then `id`), rounded to 2 decimal places.",
+                        de: "Zeig für jede Bewertung `id`, `reviewed_at`, `rating` und `recent_avg`: die durchschnittliche Note dieser und der beiden davor geschriebenen Bewertungen (sortiert nach `reviewed_at`, dann `id`), auf 2 Nachkommastellen gerundet.",
+                    },
+                    lesson: {
+                        en: "A window's frame says which rows around the current one count. With `ORDER BY` alone it reaches from the first row to the current one. `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` makes it three rows wide, which gives a moving value: `SELECT id, price, MAX(price) OVER (ORDER BY id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS recent_top FROM products;` `FOLLOWING` looks ahead the same way, as in `ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING`. The first rows have fewer neighbours and use what there is.",
+                        de: "Der Rahmen eines Fensters legt fest, welche Zeilen rund um die aktuelle zählen. Nur mit `ORDER BY` reicht er von der ersten Zeile bis zur aktuellen. `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` macht ihn drei Zeilen breit, so entsteht ein gleitender Wert: `SELECT id, price, MAX(price) OVER (ORDER BY id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS recent_top FROM products;` `FOLLOWING` schaut genauso nach vorn, etwa in `ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING`. Die ersten Zeilen haben weniger Nachbarn und nehmen, was da ist.",
+                    },
+                    story: {
+                        en: "One bad review means nothing. Show me how the mood moves, three reviews at a time.",
+                        de: "Eine schlechte Bewertung heißt noch nichts. Zeig mir, wie sich die Stimmung bewegt, immer drei Bewertungen zusammen.",
+                    },
+                    objectives: [
+                        {
+                            en: "Order the window by `reviewed_at` and `id`",
+                            de: "Sortiere das Fenster nach `reviewed_at` und `id`",
+                        },
+                        {
+                            en: "Average this row and the two before it with a `ROWS` frame",
+                            de: "Mittle diese Zeile und die zwei davor mit einem `ROWS`-Rahmen",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "`AVG(rating) OVER (ORDER BY reviewed_at, id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)`, then round it.",
+                            de: "`AVG(rating) OVER (ORDER BY reviewed_at, id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)`, dann runden.",
+                        },
+                        {
+                            en: "`SELECT id, reviewed_at, rating, ROUND(AVG(rating) OVER (ORDER BY reviewed_at, id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS recent_avg FROM reviews;`",
+                            de: "`SELECT id, reviewed_at, rating, ROUND(AVG(rating) OVER (ORDER BY reviewed_at, id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS recent_avg FROM reviews;`",
+                        },
+                    ],
+                    focusTable: "reviews",
+                    task: {
+                        kind: "query",
+                        solution:
+                            "SELECT id, reviewed_at, rating, ROUND(AVG(rating) OVER (ORDER BY reviewed_at, id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS recent_avg FROM reviews;",
+                        columnNames: true,
+                        requireKeywords: ["OVER", "ROWS"],
+                    },
+                },
+                {
+                    id: "last-value",
+                    title: { en: "First and Latest", de: "Die erste und die neueste" },
+                    goal: {
+                        en: "For every order show `customer_id`, `id`, `ordered_at`, the date of the same customer's first order as `first_order` and that of their latest one as `latest_order`. Use `LAST_VALUE` for the latest.",
+                        de: "Zeig für jede Bestellung `customer_id`, `id`, `ordered_at`, das Datum der ersten Bestellung desselben Kunden als `first_order` und das seiner neuesten als `latest_order`. Nimm für die neueste `LAST_VALUE`.",
+                    },
+                    lesson: {
+                        en: "`FIRST_VALUE(column)` reads the first row of the frame, `LAST_VALUE(column)` the last one. Here is the trap: with `ORDER BY` the frame ends at the current row, so `LAST_VALUE` just hands back the current row. Widen the frame to the whole partition with `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`: `SELECT name, category, LAST_VALUE(name) OVER (PARTITION BY category ORDER BY price ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS priciest FROM products;`",
+                        de: "`FIRST_VALUE(spalte)` liest die erste Zeile des Rahmens, `LAST_VALUE(spalte)` die letzte. Hier lauert die Falle: Mit `ORDER BY` endet der Rahmen bei der aktuellen Zeile, deshalb gibt `LAST_VALUE` einfach die aktuelle Zeile zurück. Zieh den Rahmen mit `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING` über die ganze Partition: `SELECT name, category, LAST_VALUE(name) OVER (PARTITION BY category ORDER BY price ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS priciest FROM products;`",
+                    },
+                    story: {
+                        en: "Next to every order I want to see when that customer started with us and when they were last here.",
+                        de: "Neben jeder Bestellung will ich sehen, seit wann der Kunde bei uns ist und wann er zuletzt da war.",
+                    },
+                    objectives: [
+                        {
+                            en: "`FIRST_VALUE` and `LAST_VALUE` per customer, ordered by date",
+                            de: "`FIRST_VALUE` und `LAST_VALUE` pro Kunde, nach Datum sortiert",
+                        },
+                        {
+                            en: "Let the frame reach to the end for `LAST_VALUE`",
+                            de: "Lass den Rahmen für `LAST_VALUE` bis zum Ende reichen",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "Both windows are `PARTITION BY customer_id ORDER BY ordered_at`. Only `LAST_VALUE` needs `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING` as well.",
+                            de: "Beide Fenster sind `PARTITION BY customer_id ORDER BY ordered_at`. Nur `LAST_VALUE` braucht zusätzlich `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`.",
+                        },
+                        {
+                            en: "`SELECT customer_id, id, ordered_at, FIRST_VALUE(ordered_at) OVER (PARTITION BY customer_id ORDER BY ordered_at) AS first_order, LAST_VALUE(ordered_at) OVER (PARTITION BY customer_id ORDER BY ordered_at ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS latest_order FROM orders;`",
+                            de: "`SELECT customer_id, id, ordered_at, FIRST_VALUE(ordered_at) OVER (PARTITION BY customer_id ORDER BY ordered_at) AS first_order, LAST_VALUE(ordered_at) OVER (PARTITION BY customer_id ORDER BY ordered_at ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS latest_order FROM orders;`",
+                        },
+                    ],
+                    focusTable: "orders",
+                    task: {
+                        kind: "query",
+                        solution:
+                            "SELECT customer_id, id, ordered_at, FIRST_VALUE(ordered_at) OVER (PARTITION BY customer_id ORDER BY ordered_at) AS first_order, LAST_VALUE(ordered_at) OVER (PARTITION BY customer_id ORDER BY ordered_at ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS latest_order FROM orders;",
+                        columnNames: true,
+                        requireKeywords: ["LAST_VALUE"],
                     },
                 },
                 {
@@ -562,8 +658,8 @@ export const proCourse: Course = {
             id: "performance",
             title: { en: "Indexes and Query Plans", de: "Indizes und Abfragepläne" },
             summary: {
-                en: "See how SQLite finds rows with EXPLAIN QUERY PLAN, and help it with indexes: single, composite and unique.",
-                de: "Sieh mit EXPLAIN QUERY PLAN, wie SQLite Zeilen findet, und hilf ihm mit Indizes: einfach, zusammengesetzt und eindeutig.",
+                en: "See how SQLite finds rows with EXPLAIN QUERY PLAN, and help it with indexes: single, composite, unique, and dropping them.",
+                de: "Sieh mit EXPLAIN QUERY PLAN, wie SQLite Zeilen findet, und hilf ihm mit Indizes: einfach, zusammengesetzt, eindeutig und wie man sie wieder löscht.",
             },
             levels: [
                 {
@@ -733,14 +829,54 @@ export const proCourse: Course = {
                         requireKeywords: ["UNIQUE"],
                     },
                 },
+                {
+                    id: "drop-index",
+                    title: { en: "Dead Weight", de: "Ballast" },
+                    goal: {
+                        en: "`orders` has two indexes, and one of them sits on `id`. That column is the primary key, which SQLite finds quickly anyway, so the index only costs space. Look up the names in `sqlite_schema` and drop the useless one. Keep the other.",
+                        de: "`orders` hat zwei Indizes, und einer davon liegt auf `id`. Diese Spalte ist der Primärschlüssel, den SQLite ohnehin schnell findet, der Index kostet also nur Platz. Schlag die Namen in `sqlite_schema` nach und lösch den nutzlosen. Behalte den anderen.",
+                    },
+                    lesson: {
+                        en: "`DROP INDEX name;` removes an index. The table and its rows stay: an index is only a copy, so queries give the same results, some of them slower. SQLite lists every table, index and view in `sqlite_schema`. This shows the indexes and the statement that made each: `SELECT name, sql FROM sqlite_schema WHERE type = 'index';` An index that `PRIMARY KEY` or `UNIQUE` made by itself cannot be dropped.",
+                        de: "`DROP INDEX name;` entfernt einen Index. Die Tabelle und ihre Zeilen bleiben: Ein Index ist nur eine Kopie, Abfragen liefern also dasselbe, manche langsamer. SQLite führt jede Tabelle, jeden Index und jede View in `sqlite_schema`. So siehst du die Indizes und die Anweisung, die jeden angelegt hat: `SELECT name, sql FROM sqlite_schema WHERE type = 'index';` Einen Index, den `PRIMARY KEY` oder `UNIQUE` selbst angelegt hat, kannst du nicht löschen.",
+                    },
+                    story: {
+                        en: "Someone went index-happy. One of them does nothing but slow down every new order.",
+                        de: "Da war jemand im Index-Rausch. Einer davon bremst nur jede neue Bestellung.",
+                    },
+                    objectives: [
+                        {
+                            en: "Find the index names in `sqlite_schema`",
+                            de: "Such die Namen der Indizes in `sqlite_schema`",
+                        },
+                        { en: "`DROP INDEX` only the one on `id`", de: "Lösch mit `DROP INDEX` nur den auf `id`" },
+                    ],
+                    hints: [
+                        {
+                            en: "The `sql` column shows which column each index was built on. The one with `(id)` goes.",
+                            de: "Die Spalte `sql` zeigt, auf welcher Spalte jeder Index liegt. Der mit `(id)` muss weg.",
+                        },
+                        { en: "`DROP INDEX idx_orders_id;`", de: "`DROP INDEX idx_orders_id;`" },
+                    ],
+                    focusTable: "orders",
+                    setup: "CREATE INDEX idx_orders_customer ON orders (customer_id); CREATE INDEX idx_orders_id ON orders (id);",
+                    task: {
+                        kind: "state",
+                        solution: "DROP INDEX idx_orders_id;",
+                        checkQuery:
+                            "SELECT name FROM sqlite_schema WHERE type = 'index' AND tbl_name = 'orders' ORDER BY name;",
+                        ordered: true,
+                        requireKeywords: ["DROP INDEX"],
+                    },
+                },
             ],
         },
         {
             id: "transactions",
             title: { en: "Transactions and Safe Changes", de: "Transaktionen und sichere Änderungen" },
             summary: {
-                en: "Change data all at once or not at all: BEGIN, COMMIT and ROLLBACK, upserts with ON CONFLICT, and RETURNING.",
-                de: "Ändere Daten ganz oder gar nicht: BEGIN, COMMIT und ROLLBACK, Upserts mit ON CONFLICT und RETURNING.",
+                en: "Change data all at once or not at all: BEGIN, COMMIT, ROLLBACK and SAVEPOINT, upserts with ON CONFLICT, and RETURNING.",
+                de: "Ändere Daten ganz oder gar nicht: BEGIN, COMMIT, ROLLBACK und SAVEPOINT, Upserts mit ON CONFLICT und RETURNING.",
             },
             levels: [
                 {
@@ -788,6 +924,7 @@ export const proCourse: Course = {
                             "SELECT 'order', id, customer_id, ordered_at, status FROM orders WHERE id >= 31 UNION ALL SELECT 'item', order_id, product_id, quantity, unit_price FROM order_items WHERE order_id >= 31 UNION ALL SELECT 'stock', id, stock, NULL, NULL FROM products ORDER BY 1, 2, 3;",
                         ordered: true,
                         requireKeywords: ["BEGIN", "COMMIT"],
+                        atomic: true,
                     },
                 },
                 {
@@ -833,6 +970,54 @@ export const proCourse: Course = {
                             "SELECT order_id, product_id, quantity, unit_price FROM order_items ORDER BY order_id, product_id;",
                         ordered: true,
                         requireKeywords: ["BEGIN", "DELETE", "ROLLBACK"],
+                    },
+                },
+                {
+                    id: "savepoint",
+                    title: { en: "Only Half Back", de: "Nur halb zurück" },
+                    goal: {
+                        en: "In one transaction: add the supplier `Blue Cartridge` from `Portugal` to `suppliers`, set a savepoint, double the `price` of every product, then roll back to the savepoint and `COMMIT`. Afterwards the supplier is saved and every price is as before.",
+                        de: "In einer Transaktion: Füg den Lieferanten `Blue Cartridge` aus `Portugal` zu `suppliers` hinzu, setz einen Savepoint, verdopple den `price` jedes Produkts, geh dann zum Savepoint zurück und schließ mit `COMMIT` ab. Danach ist der Lieferant gespeichert und jeder Preis wie vorher.",
+                    },
+                    lesson: {
+                        en: "`SAVEPOINT name;` puts a bookmark inside a transaction. `ROLLBACK TO name;` undoes only what happened after the bookmark, and the transaction goes on, so `COMMIT` still saves what came before. `RELEASE name;` removes a bookmark and keeps the changes. Example: `BEGIN; UPDATE products SET stock = stock + 1; SAVEPOINT risky; DELETE FROM reviews; ROLLBACK TO risky; COMMIT;`",
+                        de: "`SAVEPOINT name;` setzt ein Lesezeichen in eine Transaktion. `ROLLBACK TO name;` macht nur rückgängig, was nach dem Lesezeichen passiert ist, und die Transaktion läuft weiter, `COMMIT` speichert also noch, was davor kam. `RELEASE name;` entfernt ein Lesezeichen und behält die Änderungen. Beispiel: `BEGIN; UPDATE products SET stock = stock + 1; SAVEPOINT risky; DELETE FROM reviews; ROLLBACK TO risky; COMMIT;`",
+                    },
+                    story: {
+                        en: "Try out how double prices would look, but the new supplier has to stay whatever happens.",
+                        de: "Probier mal aus, wie doppelte Preise aussehen, aber der neue Lieferant muss auf jeden Fall bleiben.",
+                    },
+                    objectives: [
+                        {
+                            en: "Add the supplier, then set a `SAVEPOINT`",
+                            de: "Füg den Lieferanten ein und setz dann einen `SAVEPOINT`",
+                        },
+                        {
+                            en: "Double the prices, `ROLLBACK TO` the savepoint and `COMMIT`",
+                            de: "Verdopple die Preise, geh mit `ROLLBACK TO` zum Savepoint zurück und mach `COMMIT`",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "The order is: `BEGIN;`, the `INSERT`, `SAVEPOINT prices;`, the `UPDATE`, `ROLLBACK TO prices;`, `COMMIT;`.",
+                            de: "Die Reihenfolge ist: `BEGIN;`, das `INSERT`, `SAVEPOINT prices;`, das `UPDATE`, `ROLLBACK TO prices;`, `COMMIT;`.",
+                        },
+                        {
+                            en: "`BEGIN; INSERT INTO suppliers (name, country) VALUES ('Blue Cartridge', 'Portugal'); SAVEPOINT prices; UPDATE products SET price = price * 2; ROLLBACK TO prices; COMMIT;`",
+                            de: "`BEGIN; INSERT INTO suppliers (name, country) VALUES ('Blue Cartridge', 'Portugal'); SAVEPOINT prices; UPDATE products SET price = price * 2; ROLLBACK TO prices; COMMIT;`",
+                        },
+                    ],
+                    focusTable: "suppliers",
+                    starter: "BEGIN;\n...\nSAVEPOINT ...;\n...\nCOMMIT;",
+                    task: {
+                        kind: "state",
+                        solution:
+                            "BEGIN; INSERT INTO suppliers (name, country) VALUES ('Blue Cartridge', 'Portugal'); SAVEPOINT prices; UPDATE products SET price = price * 2; ROLLBACK TO prices; COMMIT;",
+                        checkQuery:
+                            "SELECT 'supplier', name, country FROM suppliers UNION ALL SELECT 'price', id, price FROM products ORDER BY 1, 2;",
+                        ordered: true,
+                        requireKeywords: ["SAVEPOINT", "ROLLBACK"],
+                        atomic: true,
                     },
                 },
                 {
@@ -926,8 +1111,8 @@ export const proCourse: Course = {
             id: "design",
             title: { en: "Schema Design", de: "Schema-Design" },
             summary: {
-                en: "Tables that keep their own rules: CHECK constraints, foreign keys and composite keys, views and triggers.",
-                de: "Tabellen, die auf ihre eigenen Regeln achten: CHECK-Constraints, Fremdschlüssel und zusammengesetzte Schlüssel, Views und Trigger.",
+                en: "Tables that keep their own rules: CHECK constraints, foreign keys and composite keys, normalisation, views and triggers.",
+                de: "Tabellen, die auf ihre eigenen Regeln achten: CHECK-Constraints, Fremdschlüssel und zusammengesetzte Schlüssel, Normalisierung, Views und Trigger.",
             },
             levels: [
                 {
@@ -1028,6 +1213,100 @@ export const proCourse: Course = {
                     },
                 },
                 {
+                    id: "normalise-split",
+                    title: { en: "One Fact, One Place", de: "Jede Tatsache nur einmal" },
+                    goal: {
+                        en: "`old_sheet` is an imported spreadsheet: every line repeats its vendor's country. Give the vendors a table of their own: create `vendors` with `id` (integer primary key), `name` (text, required, unique) and `country` (text, required), and fill it from `old_sheet`, each vendor once.",
+                        de: "`old_sheet` ist eine importierte Tabellenkalkulation: Jede Zeile wiederholt das Land des Händlers. Gib den Händlern eine eigene Tabelle: Leg `vendors` an mit `id` (ganzzahliger Primärschlüssel), `name` (Text, Pflicht, eindeutig) und `country` (Text, Pflicht) und füll sie aus `old_sheet`, jeden Händler einmal.",
+                    },
+                    lesson: {
+                        en: "Normalising means storing every fact in one place. If a vendor's country stands on twenty lines, a move takes twenty updates, and the one you miss makes the data contradict itself. Two rules cover most of it: one value per cell (never `'red, blue'` in one), and what describes something else gets its own table, found by an id. `SELECT DISTINCT` returns each combination once, and `INSERT INTO ... SELECT` copies the result over: `SELECT DISTINCT role FROM staff;`",
+                        de: "Normalisieren heißt, jede Tatsache nur an einer Stelle zu speichern. Steht das Land eines Händlers in zwanzig Zeilen, braucht ein Umzug zwanzig Änderungen, und die eine, die du vergisst, macht die Daten widersprüchlich. Zwei Regeln decken das meiste ab: ein Wert pro Zelle (nie `'red, blue'` in einer), und was etwas anderes beschreibt, bekommt eine eigene Tabelle, die man über eine id findet. `SELECT DISTINCT` liefert jede Kombination einmal, und `INSERT INTO ... SELECT` kopiert das Ergebnis hinüber: `SELECT DISTINCT role FROM staff;`",
+                    },
+                    story: {
+                        en: "Before we had this database, Rita kept everything in one spreadsheet. I imported it as it was. It is a mess.",
+                        de: "Bevor wir die Datenbank hatten, hat Rita alles in einer einzigen Tabelle geführt. Ich habe sie so importiert, wie sie war. Ein Chaos.",
+                    },
+                    objectives: [
+                        {
+                            en: "Create `vendors` with a key and a unique `name`",
+                            de: "Leg `vendors` mit Schlüssel und eindeutigem `name` an",
+                        },
+                        { en: "Insert every vendor exactly once", de: "Füg jeden Händler genau einmal ein" },
+                    ],
+                    hints: [
+                        {
+                            en: "First the `CREATE TABLE`, then `INSERT INTO vendors (name, country) SELECT DISTINCT vendor, vendor_country FROM old_sheet;`",
+                            de: "Erst das `CREATE TABLE`, dann `INSERT INTO vendors (name, country) SELECT DISTINCT vendor, vendor_country FROM old_sheet;`",
+                        },
+                        {
+                            en: "`CREATE TABLE vendors (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, country TEXT NOT NULL); INSERT INTO vendors (name, country) SELECT DISTINCT vendor, vendor_country FROM old_sheet;`",
+                            de: "`CREATE TABLE vendors (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, country TEXT NOT NULL); INSERT INTO vendors (name, country) SELECT DISTINCT vendor, vendor_country FROM old_sheet;`",
+                        },
+                    ],
+                    focusTable: "old_sheet",
+                    setup: OLD_SHEET,
+                    task: {
+                        kind: "state",
+                        solution:
+                            "CREATE TABLE vendors (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, country TEXT NOT NULL); INSERT INTO vendors (name, country) SELECT DISTINCT vendor, vendor_country FROM old_sheet;",
+                        // Tries a second row for every vendor and rows with a missing value; OR IGNORE skips what the
+                        // table refuses, so anything that got in shows up as an extra row.
+                        checkQuery:
+                            "INSERT OR IGNORE INTO vendors (name, country) SELECT name, 'CHK' FROM vendors; INSERT OR IGNORE INTO vendors (name, country) VALUES (NULL, 'CHK'), ('CHK', NULL); SELECT 'vendor', name, country, id IS NOT NULL FROM vendors UNION ALL SELECT 'key', lower(name), NULL, NULL FROM pragma_table_info('vendors') WHERE pk > 0 ORDER BY 1, 2, 3;",
+                        ordered: true,
+                        requireKeywords: ["CREATE TABLE"],
+                    },
+                },
+                {
+                    id: "normalise-link",
+                    title: { en: "Point, Don't Copy", de: "Verweisen statt abschreiben" },
+                    goal: {
+                        en: "The vendors now have their own table. Create `parts` with `id` (integer primary key), `name`, `price` and `vendor_id`, which references `vendors`. Fill it from `old_sheet`: one row per line, with the id of its vendor in place of the vendor's name and country.",
+                        de: "Die Händler haben jetzt ihre eigene Tabelle. Leg `parts` an mit `id` (ganzzahliger Primärschlüssel), `name`, `price` und `vendor_id`, das auf `vendors` verweist. Füll sie aus `old_sheet`: eine Zeile pro Zeile, mit der id des Händlers anstelle seines Namens und Landes.",
+                    },
+                    lesson: {
+                        en: "The second half of normalising: the old lines keep only what belongs to them and point at the vendor by its id. A `JOIN` on the name finds that id while you copy, and from then on another `JOIN` puts the two back together whenever you need them: `SELECT p.name, s.country FROM products p JOIN suppliers s ON s.id = p.supplier_id;`",
+                        de: "Die zweite Hälfte des Normalisierens: Die alten Zeilen behalten nur, was zu ihnen gehört, und zeigen über die id auf den Händler. Ein `JOIN` über den Namen findet diese id beim Kopieren, und danach setzt ein weiteres `JOIN` beides wieder zusammen, wann immer du es brauchst: `SELECT p.name, s.country FROM products p JOIN suppliers s ON s.id = p.supplier_id;`",
+                    },
+                    story: {
+                        en: "Now the sheet itself: each line should just point at its vendor instead of spelling it all out again.",
+                        de: "Jetzt die Liste selbst: Jede Zeile soll nur noch auf ihren Händler zeigen, statt alles noch mal auszuschreiben.",
+                    },
+                    objectives: [
+                        {
+                            en: "Create `parts` with `vendor_id` referencing `vendors`",
+                            de: "Leg `parts` an, mit `vendor_id` als Verweis auf `vendors`",
+                        },
+                        {
+                            en: "Copy every line of `old_sheet` with its vendor's id",
+                            de: "Kopiere jede Zeile von `old_sheet` mit der id ihres Händlers",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "After the `CREATE TABLE`, use `INSERT INTO parts (name, price, vendor_id) SELECT o.item, o.price, v.id FROM old_sheet o JOIN vendors v ON v.name = o.vendor;`",
+                            de: "Nach dem `CREATE TABLE` hilft `INSERT INTO parts (name, price, vendor_id) SELECT o.item, o.price, v.id FROM old_sheet o JOIN vendors v ON v.name = o.vendor;`",
+                        },
+                        {
+                            en: "`CREATE TABLE parts (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price REAL NOT NULL, vendor_id INTEGER NOT NULL REFERENCES vendors (id)); INSERT INTO parts (name, price, vendor_id) SELECT o.item, o.price, v.id FROM old_sheet o JOIN vendors v ON v.name = o.vendor;`",
+                            de: "`CREATE TABLE parts (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price REAL NOT NULL, vendor_id INTEGER NOT NULL REFERENCES vendors (id)); INSERT INTO parts (name, price, vendor_id) SELECT o.item, o.price, v.id FROM old_sheet o JOIN vendors v ON v.name = o.vendor;`",
+                        },
+                    ],
+                    focusTable: "old_sheet",
+                    setup: OLD_SHEET_AND_VENDORS,
+                    task: {
+                        kind: "state",
+                        solution:
+                            "CREATE TABLE parts (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price REAL NOT NULL, vendor_id INTEGER NOT NULL REFERENCES vendors (id)); INSERT INTO parts (name, price, vendor_id) SELECT o.item, o.price, v.id FROM old_sheet o JOIN vendors v ON v.name = o.vendor;",
+                        // Every part with the vendor it points at, the table's columns, its foreign key and its size.
+                        checkQuery:
+                            "SELECT 'part', p.name, p.price, v.name FROM parts p JOIN vendors v ON v.id = p.vendor_id UNION ALL SELECT 'column', lower(name), NULL, NULL FROM pragma_table_info('parts') UNION ALL SELECT 'fk', lower(\"from\"), lower(\"table\"), lower(coalesce(\"to\", 'id')) FROM pragma_foreign_key_list('parts') UNION ALL SELECT 'rows', COUNT(*), NULL, NULL FROM parts ORDER BY 1, 2, 3, 4;",
+                        ordered: true,
+                        requireKeywords: ["REFERENCES"],
+                    },
+                },
+                {
                     id: "view",
                     title: { en: "A Saved Question", de: "Eine gespeicherte Frage" },
                     goal: {
@@ -1067,6 +1346,50 @@ export const proCourse: Course = {
                         checkQuery: "SELECT name, avg_rating, reviews FROM product_ratings ORDER BY name, avg_rating;",
                         ordered: true,
                         requireKeywords: ["CREATE VIEW"],
+                    },
+                },
+                {
+                    id: "drop-view",
+                    title: { en: "False Alarm", de: "Falscher Alarm" },
+                    goal: {
+                        en: "The view `low_stock` should warn about products that are running out, but it lists the well stocked ones. Replace it: a view of the same name with the `name` and `stock` of every product with fewer than 5 in stock.",
+                        de: "Die View `low_stock` soll vor Produkten warnen, die ausgehen, listet aber die gut gefüllten auf. Ersetz sie: eine View mit demselben Namen, mit `name` und `stock` jedes Produkts, von dem weniger als 5 da sind.",
+                    },
+                    lesson: {
+                        en: "A view cannot be edited. To change one, remove it with `DROP VIEW name;` and create it again. Dropping a view removes only the saved query, never any data. Without the `DROP`, `CREATE VIEW` fails because the name is taken. Example: `CREATE VIEW cheap AS SELECT name FROM products WHERE price < 15; DROP VIEW cheap;`",
+                        de: "Eine View lässt sich nicht bearbeiten. Um sie zu ändern, entfernst du sie mit `DROP VIEW name;` und legst sie neu an. Dabei verschwindet nur die gespeicherte Abfrage, niemals Daten. Ohne das `DROP` scheitert `CREATE VIEW`, weil der Name vergeben ist. Beispiel: `CREATE VIEW cheap AS SELECT name FROM products WHERE price < 15; DROP VIEW cheap;`",
+                    },
+                    story: {
+                        en: "This warning list shows me everything we have plenty of. Exactly the wrong way round.",
+                        de: "Diese Warnliste zeigt mir alles, wovon wir reichlich haben. Genau verkehrt herum.",
+                    },
+                    objectives: [
+                        { en: "Remove the old view with `DROP VIEW`", de: "Entfern die alte View mit `DROP VIEW`" },
+                        {
+                            en: "Create `low_stock` again, with a `stock` below 5",
+                            de: "Leg `low_stock` neu an, mit einem `stock` unter 5",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "Two statements: `DROP VIEW low_stock;`, then `CREATE VIEW low_stock AS SELECT ...` with `WHERE stock < 5`.",
+                            de: "Zwei Anweisungen: `DROP VIEW low_stock;`, dann `CREATE VIEW low_stock AS SELECT ...` mit `WHERE stock < 5`.",
+                        },
+                        {
+                            en: "`DROP VIEW low_stock; CREATE VIEW low_stock AS SELECT name, stock FROM products WHERE stock < 5;`",
+                            de: "`DROP VIEW low_stock; CREATE VIEW low_stock AS SELECT name, stock FROM products WHERE stock < 5;`",
+                        },
+                    ],
+                    focusTable: "products",
+                    setup: "CREATE VIEW low_stock AS SELECT name, stock FROM products WHERE stock > 5;",
+                    task: {
+                        kind: "state",
+                        solution:
+                            "DROP VIEW low_stock; CREATE VIEW low_stock AS SELECT name, stock FROM products WHERE stock < 5;",
+                        checkQuery:
+                            "SELECT (SELECT type FROM sqlite_schema WHERE name = 'low_stock'), name, stock FROM low_stock ORDER BY name, stock;",
+                        ordered: true,
+                        requireKeywords: ["DROP VIEW", "CREATE VIEW"],
                     },
                 },
                 {

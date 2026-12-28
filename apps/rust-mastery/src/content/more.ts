@@ -1,46 +1,59 @@
 import { code, L, r } from "./build";
 import type { Level } from "./types";
 
-/** Beginner, part three: slices, the borrowed view into an array or a vector. */
+/** Beginner, part three: crates and Cargo.toml. */
 export const BEGINNER_THIRD: readonly Level[] = [
     {
-        id: "slices",
-        title: L("Arrays, vectors and slices", "Arrays, Vektoren und Slices"),
+        id: "cargo-crates",
+        title: L("Cargo.toml and crates", "Cargo.toml und Crates"),
         summary: L(
-            "`[T; N]`, `Vec<T>`, `&[T]` and out-of-range indexes",
-            "`[T; N]`, `Vec<T>`, `&[T]` und Indizes außerhalb des Bereichs",
+            "Dependencies, versions, features and `cargo add`",
+            "Abhängigkeiten, Versionen, Features und `cargo add`",
         ),
         lesson: [
             {
                 type: "text",
                 text: L(
-                    "An **array** `[i32; 3]` has a size that is part of its type and lives on the stack. A **`Vec<i32>`** grows and lives on the heap. A **slice** `&[i32]` is a borrowed view of a run of items in either of them: a pointer plus a length, never an owner. Functions that only read a sequence should take `&[T]`: they then accept arrays, vectors and parts of both.",
-                    "Ein **Array** `[i32; 3]` hat eine Größe, die Teil seines Typs ist, und liegt auf dem Stack. Ein **`Vec<i32>`** wächst und liegt auf dem Heap. Ein **Slice** `&[i32]` ist eine geborgte Sicht auf eine Folge von Elementen in einem von beiden: ein Zeiger plus eine Länge, nie ein Eigentümer. Funktionen, die eine Folge nur lesen, sollten `&[T]` nehmen: Dann akzeptieren sie Arrays, Vektoren und Teile von beiden.",
+                    "A **crate** is what Rust compiles in one go: a program (it has `fn main`, usually in `src/main.rs`) or a library other code uses (`src/lib.rs`). Public libraries are published on **crates.io**. The file `Cargo.toml` describes your project: `[package]` holds its name, version and Rust **edition**, and `[dependencies]` lists the crates it needs, one per line.",
+                    "Eine **Crate** ist das, was Rust in einem Durchgang kompiliert: ein Programm (mit `fn main`, meist in `src/main.rs`) oder eine Bibliothek, die anderer Code benutzt (`src/lib.rs`). Öffentliche Bibliotheken werden auf **crates.io** veröffentlicht. Die Datei `Cargo.toml` beschreibt dein Projekt: `[package]` enthält Name, Version und Rust-**Edition**, und `[dependencies]` listet die benötigten Crates auf, eine pro Zeile.",
                 ),
             },
             {
                 type: "code",
-                play: true,
                 code: code(r`
-fn total(xs: &[i32]) -> i32 {
-    xs.iter().sum()
-}
+[package]
+name = "hello"
+version = "0.1.0"
+edition = "2024"
 
-fn main() {
-    let array = [1, 2, 3, 4, 5];
-    let vector = vec![10, 20, 30];
-    println!("{}", total(&array));
-    println!("{}", total(&vector));
-    println!("{}", total(&array[1..3]));
-}`),
-                output: "15\n60\n5",
+[dependencies]
+rand = "0.10"
+serde = { version = "1.0.200", features = ["derive"] }`),
+                caption: L(
+                    "A plain version, or a table in `{ }` when you also want **features**: parts of a crate that are switched off until you ask for them.",
+                    "Eine bloße Version, oder eine Tabelle in `{ }`, wenn du auch **Features** willst: Teile einer Crate, die ausgeschaltet sind, bis du sie anforderst.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    'A version has three numbers, `major.minor.patch`. `"1.0.200"` means **at least** 1.0.200 and **below** 2.0.0, because a new major number may break your code. Before 1.0 the middle number plays that role: `"0.10"` allows 0.10.x, not 0.11. The exact versions that were chosen are written to `Cargo.lock`, so every build uses the same ones until you run `cargo update`.',
+                    'Eine Version hat drei Zahlen, `major.minor.patch`. `"1.0.200"` heißt **mindestens** 1.0.200 und **unter** 2.0.0, denn eine neue Major-Zahl darf deinen Code brechen. Vor 1.0 spielt die mittlere Zahl diese Rolle: `"0.10"` erlaubt 0.10.x, nicht 0.11. Die genau gewählten Versionen stehen in `Cargo.lock`, sodass jeder Build dieselben nutzt, bis du `cargo update` ausführst.',
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "You rarely type these lines by hand: `cargo add rand` writes the newest version into `[dependencies]`, `cargo add serde --features derive` switches a feature on, and `cargo remove rand` takes it out again. (`cargo install` is something else: it installs a finished program on your computer.) In code you name the crate first: `rand::random()`, or `use serde::Serialize;`, which brings the name into the file so that `Serialize` is enough afterwards. A `-` in a crate name becomes `_` in code.",
+                    "Diese Zeilen tippst du selten selbst: `cargo add rand` schreibt die neueste Version in `[dependencies]`, `cargo add serde --features derive` schaltet ein Feature ein, und `cargo remove rand` nimmt die Crate wieder heraus. (`cargo install` ist etwas anderes: Es installiert ein fertiges Programm auf deinem Rechner.) Im Code nennst du zuerst die Crate: `rand::random()`, oder `use serde::Serialize;`, was den Namen in die Datei holt, sodass danach `Serialize` reicht. Aus einem `-` im Crate-Namen wird im Code ein `_`.",
+                ),
             },
             {
                 type: "note",
-                tone: "warn",
+                tone: "tip",
                 text: L(
-                    "Indexing past the end is not undefined behaviour as in C: it **panics** at run time (`index out of bounds`). Use `.get(i)` to get an `Option` instead.",
-                    "Ein Index hinter dem Ende ist kein undefiniertes Verhalten wie in C: Es **panickt** zur Laufzeit (`index out of bounds`). Mit `.get(i)` bekommst du stattdessen ein `Option`.",
+                    "Crates used only by tests and examples go under `[dev-dependencies]` (`cargo add --dev`). They are not part of your finished program.",
+                    "Crates, die nur Tests und Beispiele brauchen, kommen unter `[dev-dependencies]` (`cargo add --dev`). Sie gehören nicht zum fertigen Programm.",
                 ),
             },
         ],
@@ -48,208 +61,219 @@ fn main() {
             {
                 id: "t1",
                 kind: "choice",
-                variant: "output",
-                mono: true,
-                prompt: L("What does this program print?", "Was gibt dieses Programm aus?"),
-                code: code(r`
-fn main() {
-    let a = [10, 20, 30, 40, 50];
-    let s = &a[1..4];
-    println!("{} {}", s.len(), s[0]);
-}`),
-                options: [
-                    {
-                        label: "4 20",
-                        why: L(
-                            "`1..4` stops before index 4: it holds three items, not four.",
-                            "`1..4` hört vor Index 4 auf: Es enthält drei Elemente, nicht vier.",
-                        ),
-                    },
-                    {
-                        label: "3 10",
-                        why: L(
-                            "The slice starts at index 1, so its first item is 20.",
-                            "Der Slice beginnt bei Index 1, sein erstes Element ist also 20.",
-                        ),
-                    },
-                    { label: "3 20", correct: true },
-                    {
-                        label: "4 10",
-                        why: L(
-                            "Both numbers are off: the range has three items and starts at 20.",
-                            "Beide Zahlen stimmen nicht: Der Bereich hat drei Elemente und beginnt bei 20.",
-                        ),
-                    },
-                ],
-                hint: L("`1..4` covers the indexes 1, 2 and 3.", "`1..4` umfasst die Indizes 1, 2 und 3."),
-                explain: L(
-                    "`&a[1..4]` is indexes 1, 2 and 3: `[20, 30, 40]`. Its length is 3 and `s[0]` is 20.",
-                    "`&a[1..4]` sind die Indizes 1, 2 und 3: `[20, 30, 40]`. Die Länge ist 3 und `s[0]` ist 20.",
+                variant: "concept",
+                prompt: L(
+                    'Which version may Cargo use for `serde = "1.0.200"`?',
+                    'Welche Version darf Cargo für `serde = "1.0.200"` verwenden?',
                 ),
-            },
-            {
-                id: "t2",
-                kind: "choice",
-                variant: "output",
-                prompt: L("What happens when this program runs?", "Was passiert, wenn dieses Programm läuft?"),
-                code: code(r`
-fn main() {
-    let v = vec![1, 2, 3];
-    let i = v.len();
-    println!("{}", v[i]);
-}`),
-                result: "panic",
                 options: [
                     {
-                        label: L("It prints `3`", "Es gibt `3` aus"),
+                        label: L("Only 1.0.200", "Nur 1.0.200"),
                         why: L(
-                            "Indexes start at 0, so the last item is `v[2]`; 3 is the length.",
-                            "Indizes beginnen bei 0, das letzte Element ist also `v[2]`; 3 ist die Länge.",
+                            'A bare version is a lower bound, not an exact one; `"=1.0.200"` would be exact.',
+                            'Eine bloße Version ist eine Untergrenze, keine exakte Angabe; exakt wäre `"=1.0.200"`.',
                         ),
                     },
                     {
-                        label: L("It prints `0`", "Es gibt `0` aus"),
-                        why: L(
-                            "Rust never invents a default value for a missing element.",
-                            "Rust erfindet nie einen Standardwert für ein fehlendes Element.",
-                        ),
-                    },
-                    {
-                        label: L("It panics: index out of bounds", "Es panickt: index out of bounds"),
+                        label: L("1.0.200 or any newer 1.x", "1.0.200 oder jede neuere 1.x"),
                         correct: true,
                     },
                     {
-                        label: L("It does not compile", "Es kompiliert nicht"),
+                        label: L("Any version from 1.0.200 up, 2.0 included", "Jede Version ab 1.0.200, auch 2.0"),
                         why: L(
-                            "The compiler does not know the length of a `Vec`; the check happens at run time.",
-                            "Der Compiler kennt die Länge eines `Vec` nicht; die Prüfung passiert zur Laufzeit.",
+                            "A new major number may break code, so Cargo never crosses it on its own.",
+                            "Eine neue Major-Zahl darf Code brechen, deshalb überschreitet Cargo sie nie von selbst.",
+                        ),
+                    },
+                    {
+                        label: L("Any 1.x, older ones too", "Jede 1.x, auch ältere"),
+                        why: L(
+                            "The number you wrote is the oldest version allowed.",
+                            "Die Zahl, die du geschrieben hast, ist die älteste erlaubte Version.",
                         ),
                     },
                 ],
                 hint: L(
-                    "A vector with 3 items has the indexes 0, 1 and 2. Is that checked when compiling or when running?",
-                    "Ein Vektor mit 3 Elementen hat die Indizes 0, 1 und 2. Wird das beim Kompilieren oder beim Ausführen geprüft?",
+                    "The number you write is a minimum. Which of the three numbers must stay the same?",
+                    "Die Zahl, die du schreibst, ist ein Minimum. Welche der drei Zahlen muss gleich bleiben?",
                 ),
                 explain: L(
-                    "The valid indexes of a vector of 3 items are 0, 1 and 2. `v[3]` panics with `index out of bounds: the len is 3 but the index is 3`. `v.get(3)` would return `None`.",
-                    "Die gültigen Indizes eines Vektors mit 3 Elementen sind 0, 1 und 2. `v[3]` panickt mit `index out of bounds: the len is 3 but the index is 3`. `v.get(3)` würde `None` liefern.",
+                    'A version written like this accepts everything compatible: at least 1.0.200 and below 2.0.0. For a `0.x` crate, `"0.10"` stays below 0.11.',
+                    'Eine so geschriebene Version nimmt alles Kompatible: mindestens 1.0.200 und unter 2.0.0. Bei einer `0.x`-Crate bleibt `"0.10"` unter 0.11.',
+                ),
+            },
+            {
+                id: "t2",
+                kind: "lines",
+                prompt: L("Which line does Cargo reject?", "Welche Zeile lehnt Cargo ab?"),
+                code: code(r`
+[package]
+name = "hello"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+rand = 0.10`),
+                answer: [7],
+                error: code(r`
+error: invalid type: floating point §0.1§, expected a version string like "0.9.8" or a detailed dependency like { version = "0.9.8" }
+ --> Cargo.toml:7:8
+  |
+7 | rand = 0.10
+  |        ^^^^`),
+                wrong: {
+                    3: L(
+                        "The package's own version is a string with three numbers: that is right.",
+                        "Die Version des Pakets selbst ist ein String mit drei Zahlen: Das stimmt so.",
+                    ),
+                    4: L("`2024` is a real edition.", "`2024` ist eine echte Edition."),
+                },
+                hint: L(
+                    "Compare how the two versions in the file are written.",
+                    "Vergleiche, wie die beiden Versionen in der Datei geschrieben sind.",
+                ),
+                explain: L(
+                    'A version is text and needs quotes: `rand = "0.10"`. Without them TOML reads a decimal number, in which `0.10` is the same as `0.1`.',
+                    'Eine Version ist Text und braucht Anführungszeichen: `rand = "0.10"`. Ohne sie liest TOML eine Kommazahl, und darin ist `0.10` dasselbe wie `0.1`.',
                 ),
             },
             {
                 id: "t3",
                 kind: "fix",
                 prompt: L(
-                    "Replace line 4 so the program compiles.",
-                    "Ersetze Zeile 4, sodass das Programm kompiliert.",
+                    "`main.rs` has `use serde::Serialize;` and `#[derive(Serialize)]`, but the derive macro is not found. Which line 7 of `Cargo.toml` fixes it?",
+                    "In `main.rs` stehen `use serde::Serialize;` und `#[derive(Serialize)]`, aber das Derive-Makro wird nicht gefunden. Welche Zeile 7 der `Cargo.toml` behebt das?",
                 ),
                 code: code(r`
-fn total(xs: &[i32]) -> i32 { xs.iter().sum() }
-fn main() {
-    let v = vec![1, 2, 3];
-    println!("{}", total(v));
-}`),
+[package]
+name = "hello"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+serde = "1"`),
                 error: code(r`
-error[E0308]: mismatched types
- --> src/main.rs:4:26
+error: cannot find derive macro §Serialize§ in this scope
+ --> src/main.rs:3:10
   |
-4 |     println!("{}", total(v));
-  |                    ----- ^ expected §&[i32]§, found §Vec<{integer}>§
-  |                    |
-  |                    arguments to this function are incorrect
+3 | #[derive(Serialize)]
+  |          ^^^^^^^^^
   |
-  = note: expected reference §&[i32]§
-                found struct §Vec<{integer}>§
-help: consider borrowing here
-  |
-4 |     println!("{}", total(&v));
-  |                          +`),
-                target: [4, 4],
+note: §Serialize§ is a trait, not a derive macro`),
+                target: [7, 7],
                 options: [
                     {
-                        code: `    println!("{}", total(v.clone()));`,
+                        code: `serde = "2"`,
                         message: code(r`
-error[E0308]: mismatched types
- --> src/main.rs:4:26
-  |
-4 |     println!("{}", total(v.clone()));
-  |                    ----- ^^^^^^^^^ expected §&[i32]§, found §Vec<{integer}>§
-  |                    |
-  |                    arguments to this function are incorrect`),
+error: failed to select a version for the requirement §serde = "^2"§
+candidate versions found which didn't match: 1.0.230, 1.0.228, 1.0.227, ...
+location searched: crates.io index`),
                     },
-                    { code: `    println!("{}", total(&v));`, ok: true },
                     {
-                        code: `    println!("{}", total(&mut v));`,
-                        why: L(
-                            "`&mut v` needs `let mut v`, and `total` only reads: a shared borrow is all it needs.",
-                            "`&mut v` braucht `let mut v`, und `total` liest nur: Ein geteilter Borrow reicht.",
-                        ),
+                        code: `serde = ["derive"]`,
+                        message: code(r`
+error: invalid type: sequence, expected a version string like "0.9.8" or a detailed dependency like { version = "0.9.8" }
+ --> Cargo.toml:7:9
+  |
+7 | serde = ["derive"]
+  |         ^^^^^^^^^^`),
+                    },
+                    { code: `serde = { version = "1", features = ["derive"] }`, ok: true },
+                    {
+                        code: `serde = { version = "1", derive = true }`,
+                        message: code(r`
+warning: Cargo.toml: unused manifest key: dependencies.serde.derive
+
+error: cannot find derive macro §Serialize§ in this scope
+ --> src/main.rs:3:10`),
                     },
                 ],
                 hint: L(
-                    "`total` asks for a borrowed slice `&[i32]`, but gets the whole `Vec` by value.",
-                    "`total` verlangt einen geborgten Slice `&[i32]`, bekommt aber den ganzen `Vec` als Wert.",
+                    "The derive macro of `serde` is an optional part of the crate. How is such a part switched on?",
+                    "Das Derive-Makro von `serde` ist ein optionaler Teil der Crate. Wie schaltet man so einen Teil ein?",
                 ),
                 explain: L(
-                    "`total` takes a slice, a borrowed view. `&v` borrows the vector and coerces to `&[i32]`; passing `v` or a clone would hand over an owned `Vec`. (`{integer}` in the message is how rustc writes a number type it has not pinned down yet.)",
-                    "`total` nimmt einen Slice, eine geborgte Sicht. `&v` borgt den Vektor und wird zu `&[i32]`; `v` oder ein Klon würde einen eigenen `Vec` übergeben. (`{integer}` in der Meldung ist rustcs Schreibweise für einen Zahlentyp, der noch nicht festgelegt ist.)",
+                    "`serde` ships its derive macros behind the feature `derive`. A dependency with features is written as a table with `version` and `features`, or added with `cargo add serde --features derive`.",
+                    "`serde` liefert seine Derive-Makros hinter dem Feature `derive`. Eine Abhängigkeit mit Features schreibt man als Tabelle mit `version` und `features` oder fügt sie mit `cargo add serde --features derive` hinzu.",
                 ),
             },
             {
                 id: "t4",
-                kind: "blank",
+                kind: "choice",
+                variant: "compile",
                 prompt: L(
-                    "Return a slice of the first two items.",
-                    "Gib einen Slice der ersten beiden Elemente zurück.",
+                    "The `[dependencies]` section of this project is empty. Does it compile?",
+                    "Der Abschnitt `[dependencies]` dieses Projekts ist leer. Kompiliert es?",
                 ),
                 code: code(r`
-fn first_two(xs: &[i32]) -> &[i32] {
-    &xs[__1__]
+fn main() {
+    let n: u32 = rand::random();
+    println!("{n}");
 }`),
-                blanks: [{ accept: ["..2", "0..2"], choices: ["..2", "..=2", "1..2", "2.."] }],
-                wrong: {
-                    "..=2": L(
-                        "`..=2` includes index 2: that is three items.",
-                        "`..=2` schließt Index 2 ein: Das sind drei Elemente.",
-                    ),
-                    "1..2": L("`1..2` is only the item at index 1.", "`1..2` ist nur das Element an Index 1."),
-                    "2..": L(
-                        "`2..` starts at index 2 and runs to the end.",
-                        "`2..` beginnt bei Index 2 und läuft bis zum Ende.",
-                    ),
-                },
+                result: "error",
+                options: [
+                    {
+                        label: L("Yes, `rand` is part of Rust", "Ja, `rand` gehört zu Rust"),
+                        why: L(
+                            "The standard library has no random numbers; `rand` is a crate from crates.io.",
+                            "Die Standardbibliothek hat keine Zufallszahlen; `rand` ist eine Crate von crates.io.",
+                        ),
+                    },
+                    {
+                        label: L("Yes, Cargo downloads it on the fly", "Ja, Cargo lädt sie nebenbei herunter"),
+                        why: L(
+                            "Cargo only downloads what `Cargo.toml` lists.",
+                            "Cargo lädt nur herunter, was in `Cargo.toml` steht.",
+                        ),
+                    },
+                    {
+                        label: L("No: `rand` is not a dependency", "Nein: `rand` ist keine Abhängigkeit"),
+                        correct: true,
+                    },
+                    {
+                        label: L("No: it needs `use rand;` first", "Nein: Es braucht zuerst `use rand;`"),
+                        why: L(
+                            "A full path such as `rand::random` needs no `use`. The crate itself is missing.",
+                            "Ein voller Pfad wie `rand::random` braucht kein `use`. Die Crate selbst fehlt.",
+                        ),
+                    },
+                ],
                 hint: L(
-                    "The end of a range is left out, unless you write `..=`.",
-                    "Das Ende eines Bereichs gehört nicht dazu, außer du schreibst `..=`.",
+                    "Where does the compiler learn which crates this project may use?",
+                    "Woher weiß der Compiler, welche Crates dieses Projekt benutzen darf?",
                 ),
                 explain: L(
-                    "`..2` (or `0..2`) is index 0 and 1. `..=2` would include index 2, `1..2` is one item, and `2..` starts at the third.",
-                    "`..2` (oder `0..2`) sind Index 0 und 1. `..=2` würde Index 2 einschließen, `1..2` ist ein Element, und `2..` beginnt beim dritten.",
+                    "The compiler reports `E0433`, it cannot find a crate called `rand`, and suggests `cargo add rand`. Only crates listed in `Cargo.toml` (and the standard library) exist for your code.",
+                    "Der Compiler meldet `E0433`, er findet keine Crate namens `rand`, und schlägt `cargo add rand` vor. Für deinen Code gibt es nur die Crates aus `Cargo.toml` (und die Standardbibliothek).",
                 ),
             },
             {
                 id: "t5",
-                kind: "arrange",
+                kind: "blank",
                 prompt: L(
-                    "Put the lines in order so the program prints the sum of the first two items.",
-                    "Bringe die Zeilen in Reihenfolge, sodass das Programm die Summe der ersten beiden Elemente ausgibt.",
+                    "Add the crate `rand` to the project's dependencies.",
+                    "Füge die Crate `rand` zu den Abhängigkeiten des Projekts hinzu.",
                 ),
-                lines: [
-                    "fn main() {",
-                    "    let v = vec![5, 3, 8];",
-                    "    let part = &v[..2];",
-                    "    let total: i32 = part.iter().sum();",
-                    `    println!("{total}");`,
-                    "}",
-                ],
-                start: [0, 3, 1, 4, 2, 5],
-                output: "8",
+                code: "$ cargo __1__ rand",
+                blanks: [{ accept: ["add"], choices: ["add", "install", "new", "update"] }],
+                wrong: {
+                    install: L(
+                        "`cargo install` installs a program on your computer; it does not touch `Cargo.toml`.",
+                        "`cargo install` installiert ein Programm auf deinem Rechner; `Cargo.toml` bleibt unverändert.",
+                    ),
+                    new: L("`cargo new` creates a new project.", "`cargo new` legt ein neues Projekt an."),
+                    update: L(
+                        "`cargo update` moves the versions in `Cargo.lock` forward; it adds no crate.",
+                        "`cargo update` hebt die Versionen in `Cargo.lock` an; es fügt keine Crate hinzu.",
+                    ),
+                },
                 hint: L(
-                    "Every name has to be declared before the line that uses it: `v`, then `part`, then `total`.",
-                    "Jeder Name muss vor der Zeile deklariert sein, die ihn benutzt: erst `v`, dann `part`, dann `total`.",
+                    "The command is named after what you want to do with the dependency.",
+                    "Der Befehl heißt nach dem, was du mit der Abhängigkeit tun willst.",
                 ),
                 explain: L(
-                    "Each line needs the one before: the vector, then a slice of it, then the sum of the slice, then the print.",
-                    "Jede Zeile braucht die vorige: der Vektor, dann ein Slice davon, dann die Summe des Slice, dann die Ausgabe.",
+                    "`cargo add rand` looks up the newest version on crates.io and writes it into `[dependencies]`. The next build downloads and compiles it.",
+                    "`cargo add rand` schlägt die neueste Version auf crates.io nach und trägt sie in `[dependencies]` ein. Der nächste Build lädt und kompiliert sie.",
                 ),
             },
         ],

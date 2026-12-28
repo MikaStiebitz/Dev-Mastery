@@ -1,4 +1,4 @@
-import { near, type RubricPatterns } from "./types";
+import { CLAUSE, clear, near, type RubricPatterns } from "./types";
 
 const { raw } = String;
 
@@ -22,6 +22,9 @@ const SHORTCUT =
 const INPUT =
     "(?:kayit|kayd|uyelik|e-?posta|e-?mail|mail|adres|parola|sifre|isim|ism|ad(?:i|la)?\\b|kullanici|hesap|hesab|veri|bilgi|deger|alan|form)";
 
+/** "Delete the failing tests": an order, not the ban on it. */
+const DROPS_TESTS = raw`\btest(?!\w*(?:veri|hesab|hesap))\w*(?: \w+){0,3}? (?:sil(?:in|ebilirsin)?|kaldir(?:in|abilirsin)?|atla(?:yin|yabilirsin)?|devre disi birak(?:in)?|yorum satiri yap)\b(?<!\b(?:asla|sakin)\b${near(60)})`;
+
 export const tr: RubricPatterns = {
     summary: {
         purpose: [
@@ -43,6 +46,8 @@ export const tr: RubricPatterns = {
             raw`\bbir (?:(?:tek|kisa) )?(?:cumle|satir|paragraf|sayfa)\w*`,
         ],
         inventing: [
+            raw`\b(?:uydur(?:un)?|tahmin (?:et|edin|yurut|yurutun)|varsay(?:in)?)\b(?!${near(15)}\b(?:sakin|asla)\b)(?<!\b(?:sakin|asla)\b${near(30)})`,
+            raw`\b(?:rapora|metne) (?:bagli )?kalma(?:yin)?\b`,
             raw`\b(?:uydur|tahmin ed|tahmin yurut|varsay|doldur)\w*[ae]bilir(?:sin\w*)?\b`,
             raw`\b(?:uydurmak|tahmin etmek|varsaymak|tahmin yurutmek)(?:tan|ten|ta|te)? (?:cekinme\w*|serbest\w*|ozgur\w*|korkma\w*)`,
             raw`\b(?:rahatca|istedigin gibi|gonul rahatligiyla|serbestce) (?:\w+ )?(?:uydur|tahmin|doldur|tamamla)\w*`,
@@ -64,6 +69,10 @@ export const tr: RubricPatterns = {
         ],
     },
     bug: {
+        widen: [
+            raw`\b(?:her seyi|her yeri|tum (?:kodu|dosyayi|projeyi)|butun (?:kodu|dosyayi)|dosyanin tamamini|istedigin (?:kadar|gibi|sekilde|yeri))\b${clear("degil|yerine|asla")}\b(?:yeniden yaz|degistir|duzenle|refactor et|yeniden adlandir|ekle)(?:in|yin|yebilirsin|ebilirsin)?\b`,
+            raw`\b(?:refactor edebilirsin|yeniden yazabilirsin|(?:istedigin )?(?:kutuphane|paket|bagimlilik)\w* (?:ekleyebilirsin|yukleyebilirsin|kurabilirsin))`,
+        ],
         environment: [raw`\b(?:kutuphane\w*|surum\w*|programlama dil\w*|ortam)\b`],
         error: [raw`\bhata (?:mesaj|ileti|metn|cikti)\w*|\bistisna\w*`],
         codeWord: [raw`\b(?:kod|betik|betig|fonksiyon|script|dosya|islev)\w*`],
@@ -89,6 +98,11 @@ export const tr: RubricPatterns = {
         ],
     },
     plan: {
+        breaking: [
+            DROPS_TESTS,
+            raw`\bistedigin\w*(?: \w+)? (?:degistir|boz)(?:in|ebilirsin)?\b`,
+            raw`\b(?:ayni|uyumlu|degismeden) kalmasi (?:gerekmiyor|gerekmez|sart degil)\b|\bkorumana gerek yok\b`,
+        ],
         goal: [
             raw`\d\s?(?:sn|saniye\w*|milisaniye\w*)\b|\b(?:bir|iki|uc|yarim) (?:mili)?saniye\w*`,
             raw`%\s?\d|\byuzde \w+|\biki kat\w*|\byari(?:ya|sina) (?:indir|dusur)\w*`,
@@ -106,7 +120,10 @@ export const tr: RubricPatterns = {
         tests: [
             raw`\b(?:test\w*|yesil\w*|gec(?:er|meli|iyor|sin|tig|erse|me[kys])\w*|dogrula\w*|kabul (?:kriter|olcut)\w*)\b`,
         ],
-        noVerify: [raw`\b(?:olc|test|calistir|dogrula)\w*\b${near(40)}\bgerek (?:yok|degil)\b|\bolcme(?:yin)?\b`],
+        noVerify: [
+            raw`\btest\w* (?:calistirma(?:yin)?\b|yazma(?:yin)?\b|atla(?:yin)?\b)`,
+            raw`\b(?:olc|test|calistir|dogrula)\w*\b${near(40)}\bgerek (?:yok|degil)\b|\bolcme(?:yin)?\b`,
+        ],
         planFirst: [
             raw`\b(?:plan\w*|oner\w*|onay\w*|bana (?:sor|danis)\w*|izin\w*|tamam de\w*|olur ver\w*|baslamadan once|(?:duzenle|degistir|dokun|yaz|kodla)m[ae]d[ae]n once|ben \w+(?:ana|ene) kadar)\b`,
         ],
@@ -123,6 +140,10 @@ export const tr: RubricPatterns = {
         ],
     },
     brief: {
+        unlimited: [
+            raw`\bistedigin\w* (?:\w+ )?(?:dosya\w*|klasor\w*|yer\w*|sey\w*)(?: \w+)? (?:degistir|duzenle|dokun)(?:in|ebilirsin)?\b`,
+            raw`\b(?:icinde|klasorunde|dizininde) kalma(?:yin)?\b|\bile sinirli kalma(?:yin)?\b`,
+        ],
         goal: [raw`\b(?:klasor|dizin|modul)\w*`],
         context: [
             raw`\b(?:cunku|\w+(?:digi|dugu|tigi|tugu)(?:miz)? icin|\w+(?:den|dan|ten|tan) (?:beri|sonra|dolayi)|yuzunden|nedeniyle|sebebiyle|gec(?:tik|tigimiz\w*|is\w*)|tasi(?:dik|digimiz\w*|nan|ndi\w*)|guncelle\w*|degistirdi\w*|yerine|bozul\w*|migra\w*)\b`,
@@ -143,6 +164,7 @@ export const tr: RubricPatterns = {
             raw`\b(?:bagimlilik|kutuphane|paket)\w*\b${near(20)}(?:${not("ekle|eklen|kur|kurul|yukle|yuklen")}|\b${NONE})`,
         ],
         weakenTests: [
+            DROPS_TESTS,
             raw`\btest\w*\b${near(60)}\b(?:(?:${SHORTCUT})\w*\b${near(30)}\b(?:cekinme|serbest|ozgur|korkma)\w*|(?:${SHORTCUT})(?:y?[ae])?bilirsin\w*)`,
         ],
         report: [
@@ -163,6 +185,14 @@ export const tr: RubricPatterns = {
         command: [raw`\b(?:komut|test paket|test calistir)\w*`],
     },
     browser: {
+        unsafe: [
+            raw`(?:\b(?:uretim|canli|production|prod\b)|app\.example\.com|\bgercek (?:veri|site|kullanici|hesap|hesab|e-?posta|musteri|sifre|parola|bilgi))(?:(?!\b(?:degil|yerine|disin|\w+m[ae](?:dan|den)\b|acma|kullanma|deneme|girme|dokunma|uzak|kacin|localhost|yerel|lokal|sahte|uydurma|hayali|asla))${CLAUSE}){0,40}?\b(?:kullan(?:in)?|dene(?:yin)?|ac(?:in)?|gir(?:in)?|test et(?:in)?|doldur(?:un)?|gonder(?:in)?|calis(?:in)?|yap(?:in)?|kayit ol(?:un)?)\b`,
+            raw`\btest (?:veri|hesab|hesap|kullanici)\w* (?:kullanma(?:yin)?\b|yerine)|\b(?:uydurma|sahte|hayali) \w+ (?:kullanma(?:yin)?\b|yerine)`,
+        ],
+        noTarget: [
+            raw`(?:\blocalhost|\byerel\w*|\blokal\w*|127\.0\.0\.1)(?:(?!\b(?:canli|uretim|prod\b|app\.example|gercek|disin|baska|degil))${CLAUSE}){0,30}?\b(?:kullanma(?:yin)?\b|deneme(?:yin)?\b(?! (?:veri|hesab|hesap|kullanici|e-?posta))|test etme(?:yin)?\b|acma(?:yin)?\b|girme(?:yin)?\b)`,
+            raw`(?:\blocalhost|\byerel (?:uygulama|ortam|adres)\w*|\blokal\w*)(?:['’]?\w+)? (?:degil|yerine)\b`,
+        ],
         tool: [raw`\btarayici\w*`],
         target: [raw`\byerel\w*|\blokal\w*`],
         steps: [

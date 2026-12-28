@@ -305,7 +305,7 @@ function ExamTask({
                         const problem = session.saveFromEditor(editing, content);
                         if (problem === null) {
                             setVersion(v => v + 1);
-                            if (task.goal?.kind === "script") evaluate({ line: "", chunks: [], stdout: "", stderr: "", status: 0, mistake: false, editor: null, clear: false });
+                            if (task.goal?.kind === "script") evaluate({ line: "", chunks: [], stdout: "", stderr: "", status: 0, mistake: false, editor: null, clear: false, pager: null });
                         }
                         return problem;
                     }}

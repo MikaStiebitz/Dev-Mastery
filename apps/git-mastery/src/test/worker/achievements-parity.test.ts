@@ -1,15 +1,17 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { allStages } from "~/levels";
 import { difficulties } from "~/config/difficulties";
 import { MINIGAMES } from "~/components/minigames/registry";
 import { RANKS } from "~/lib/ranks";
 import { ARCADE_REGULAR_TARGET, getAchievements } from "~/lib/achievements";
+import { LEVELS_ADDED_2027_01_04 } from "~/lib/exam/status";
 import type { UserProgress } from "~/types";
 import {
     ACHIEVEMENT_IDS,
     ARCADE_REGULAR_TARGET as WORKER_ARCADE_REGULAR_TARGET,
     unlockedAchievements,
+    LEVELS_ADDED_2027_01_04 as WORKER_ADDED_2027_01_04,
 } from "../../../../../worker/src/achievements";
 import { DIFFICULTY_STAGES, MAINTAINER_MIN_SCORE, MINIGAME_SCORE_CEILING } from "../../../../../worker/src/catalog";
 
@@ -33,6 +35,10 @@ function rng(seed: number) {
     };
 }
 
+/** A day before the levels of 2027-01-04 arrived, and one after. */
+const BEFORE_NEW_LEVELS = Date.parse("2026-12-28T12:00:00.000Z");
+const AFTER_NEW_LEVELS = Date.parse("2027-01-10T12:00:00.000Z");
+
 interface Save {
     /** "stage/level", lowercase stage id. */
     levels: Set<string>;
@@ -41,6 +47,22 @@ interface Save {
     purchases: Set<string>;
     eggFound: boolean;
     score: number;
+    /** When each level was cleared. The game keeps no such times, the Worker's ledger does. */
+    levelTimes?: Record<string, number>;
+}
+
+/** The same save, every level cleared at the given moment. */
+const clearedAt = (save: Save, at: number): Save => ({
+    ...save,
+    levelTimes: Object.fromEntries([...save.levels].map(subject => [subject, at])),
+});
+
+/** What a fresh device shows for the save: nothing remembered from another one. */
+function gameAchievements(save: Save): string[] {
+    localStorage.clear();
+    return getAchievements(toClient(save), { minigameTotal: MINIGAMES.length })
+        .filter(a => a.unlocked)
+        .map(a => a.id);
 }
 
 const stageKeyById = Object.fromEntries(Object.entries(allStages).map(([key, stage]) => [stage.id, key]));
@@ -99,6 +121,15 @@ function randomSave(random: () => number): Save {
 }
 
 describe("the Worker's achievements are the game's achievements", () => {
+    beforeEach(() => {
+        localStorage.clear();
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(BEFORE_NEW_LEVELS);
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     it("lists the same achievements in the same order", () => {
         const fromGame = getAchievements(toClient(randomSave(rng(1))), { minigameTotal: MINIGAMES.length }).map(
             a => a.id,
@@ -109,13 +140,52 @@ describe("the Worker's achievements are the game's achievements", () => {
     it("agrees on 400 generated saves", () => {
         const random = rng(20261001);
         for (let i = 0; i < 400; i++) {
-            const save = randomSave(random);
-            const fromGame = getAchievements(toClient(save), { minigameTotal: MINIGAMES.length })
-                .filter(a => a.unlocked)
-                .map(a => a.id);
+            const save = clearedAt(randomSave(random), BEFORE_NEW_LEVELS);
+            const fromGame = gameAchievements(save);
             const fromWorker = unlockedAchievements(save);
             expect(fromWorker, `save #${i}`).toEqual(fromGame);
         }
+    });
+
+    it("has the same list of levels added on 2027-01-04", () => {
+        const fromGame = Object.entries(LEVELS_ADDED_2027_01_04).flatMap(([stage, levels]) =>
+            levels.map(level => `${allStages[stage as keyof typeof allStages].id}/${level}`),
+        );
+        expect([...WORKER_ADDED_2027_01_04].sort()).toEqual(fromGame.sort());
+    });
+
+    it("keeps course badges for courses finished before the new levels, on both sides", () => {
+        const levels = new Set<string>();
+        for (const stage of Object.values(allStages)) {
+            for (const id of Object.keys(stage.levels)) {
+                const subject = `${stage.id}/${id}`;
+                if (!WORKER_ADDED_2027_01_04.has(subject)) levels.add(subject);
+            }
+        }
+        const save: Save = {
+            levels,
+            stars: {},
+            minigamesCleared: 0,
+            purchases: new Set(),
+            eggFound: false,
+            score: 0,
+        };
+        const kept = ["beginner-course", "advanced-course", "pro-course", "completionist"];
+
+        const early = clearedAt(save, BEFORE_NEW_LEVELS);
+        expect(unlockedAchievements(early)).toEqual(expect.arrayContaining(kept));
+        expect(gameAchievements(early)).toEqual(unlockedAchievements(early));
+
+        // Cleared after the day, on a device that had looked before it: the new levels are due.
+        localStorage.clear();
+        getAchievements(toClient({ ...save, levels: new Set(["intro/1"]) }), { minigameTotal: MINIGAMES.length });
+        vi.setSystemTime(AFTER_NEW_LEVELS);
+        const late = clearedAt(save, AFTER_NEW_LEVELS);
+        const fromGame = getAchievements(toClient(late), { minigameTotal: MINIGAMES.length })
+            .filter(a => a.unlocked)
+            .map(a => a.id);
+        for (const id of kept) expect(fromGame).not.toContain(id);
+        expect(unlockedAchievements(late)).toEqual(fromGame);
     });
 
     it("agrees on an empty save and a perfect one", () => {

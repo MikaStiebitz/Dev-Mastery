@@ -97,12 +97,12 @@ validation; it has nowhere to go. There is no field it could travel in.
 The ledger in D1 is append-only with `PRIMARY KEY (user_id, key)`, and **the server builds every
 key itself** from a catalog-validated fact. That is what caps the economy: the key space is finite —
 one row per level, minigame, shop item and egg — so the most an account can ever mint at the
-standard rate is 785 coins: every level, every minigame's advertised reward and the egg, as
+standard rate is 815 coins: every level, every minigame's advertised reward and the egg, as
 `maxEarnableCoins()` in `src/catalog.ts` adds them up. No row is ever worth more than twice its base
-(`MAX_COIN_MULTIPLIER`), so 1,570 coins with every row earned doubled. Not "hard to exceed";
-arithmetically unable to. The whole shop costs 1,045, so the ceiling is load-bearing rather than
+(`MAX_COIN_MULTIPLIER`), so 1,630 coins with every row earned doubled. Not "hard to exceed";
+arithmetically unable to. The whole shop costs 1,060, so the ceiling is load-bearing rather than
 decorative: a full-price player cannot own everything without having played through a doubling.
-It holds without the three limited themes too: the permanent items alone cost 805. That matters,
+It holds without the three limited themes too: the permanent items alone cost 820. That matters,
 because a limited theme is only on sale a few weeks a year and is charged no more than the balance
 can cover, so it cannot be what keeps the ceiling below the shop.
 `apps/git-mastery/src/test/worker/catalog-parity.test.ts` checks the numbers in this paragraph
@@ -119,7 +119,7 @@ leaderboard refresh reads. An account therefore keeps at most 64 of them (`MAX_U
 `src/ledger.ts`). A further one is answered `unknown_subject` and not stored; the game keeps a fact
 answered that way and sends it again, so a real level is banked once the catalog knows it. The count
 is repeated inside the INSERT, so requests arriving together cannot pass it, and a ledger is never
-longer than the catalog's keys (80 today) plus those 64.
+longer than the catalog's keys (83 today) plus those 64.
 
 What this does **not** stop: the server has no Git simulator, so it cannot tell a real completion
 from a forged POST. Someone who reads this repository can unlock the whole game without playing it.
@@ -173,7 +173,7 @@ since the account was created — so in those cases the balance drops by the dou
 What backdating can do: a fact's time is clamped to no earlier than the account's creation or the last
 fact it synced, and no later than now. A forged client that has not synced since November can therefore claim its
 January levels happened in December and be paid 2x for them — exactly what Double XP would have paid,
-and still inside the 1,570 ceiling. That is the same bounded, deliberate cheating as everything above.
+and still inside the 1,630 ceiling. That is the same bounded, deliberate cheating as everything above.
 
 **Deploy the Worker before the site.** The sites deploy on every push to `main`, and so does this Worker
 (Cloudflare Workers Builds on the `worker/` folder; `npm run deploy` here still works by hand). D1

@@ -20,6 +20,7 @@ export type DemoId =
     | "divider"
     | "led"
     | "pwm"
+    | "rc"
     | "hbridge"
     | "adc"
     | "unit-circle"
@@ -93,6 +94,8 @@ export interface NumericExercise {
     scenario: Localized;
     /** The given values, as label/value rows ("Supply" / "5 V"). */
     given?: readonly { label: Localized; value: string | Localized }[];
+    /** 3×3 matrices shown with the given values ("T_WB"). */
+    matrices?: readonly { label: string; rows: number[][] }[];
     parts: readonly NumericPart[];
     calculator?: boolean;
     explain: Localized;
@@ -261,7 +264,27 @@ export interface MatchExercise {
     explain: Localized;
 }
 
+/** A cell of a grid: [column, row], from the top left, starting at 0. */
+export type GridCell = readonly [number, number];
+
+/**
+ * Run A* by hand: pick the open cell it expands next, until that cell is the goal. The robot moves up,
+ * down, left and right at cost 1, the heuristic is the Manhattan distance, and the start is already
+ * expanded. Among cells with the same lowest f = g + h every choice is right.
+ */
+export interface AstarExercise {
+    kind: "astar";
+    scenario: Localized;
+    cols: number;
+    rows: number;
+    walls: readonly GridCell[];
+    start: GridCell;
+    goal: GridCell;
+    explain: Localized;
+}
+
 export type Exercise =
+    | AstarExercise
     | NumericExercise
     | CircuitExercise
     | PwmExercise

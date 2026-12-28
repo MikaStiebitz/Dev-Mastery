@@ -38,6 +38,11 @@ export interface SqlTask {
      * script of a `query` task, in any script of a `state` task.
      */
     requireKeywords?: string[];
+    /**
+     * For `state` tasks that say "together or not at all": the changes must have been saved as one
+     * transaction, not statement by statement.
+     */
+    atomic?: boolean;
 }
 
 export interface SqlDatasets {
@@ -62,6 +67,10 @@ export interface DatasetVerdict {
     expected?: ResultSet;
     /** The learner's latest script failed on this dataset (message from SQLite). */
     error?: string;
+    /** `state` tasks: a transaction was still open after the last script, so it was not saved. */
+    openTransaction?: boolean;
+    /** How many transactions with changed rows the learner's scripts committed. */
+    commits?: number;
 }
 
 export interface GradeResult {
@@ -71,6 +80,8 @@ export interface GradeResult {
     hidden?: DatasetVerdict;
     /** Required keyword phrases the learner did not use (see `SqlTask.requireKeywords`). */
     missingKeywords: string[];
+    /** The task is `atomic` and the changes were not saved as one transaction. */
+    notAtomic?: boolean;
 }
 
 async function withSandbox<T>(factory: SandboxFactory, seed: string, use: (box: SqlSandbox) => Promise<T>): Promise<T> {
@@ -87,15 +98,22 @@ const lastSet = (outcome: ExecOutcome): ResultSet | undefined =>
 
 async function answerOf(box: SqlSandbox, task: SqlTask, scripts: string[]) {
     let last: ExecOutcome | undefined;
-    for (const script of scripts) last = await box.exec(script);
+    let commits = 0;
+    for (const script of scripts) {
+        last = await box.exec(script);
+        commits += last.commits ?? 0;
+    }
     if (task.kind === "query") {
         if (!last) return { error: undefined, set: undefined };
         return { error: last.ok ? undefined : last.error, set: lastSet(last) };
     }
     if (!task.checkQuery) throw new Error("A state task needs a checkQuery.");
+    // What a state task asks for has to be saved: an open transaction is thrown away first, as
+    // closing the database would. ROLLBACK succeeds only when there is one.
+    const openTransaction = (await box.exec("ROLLBACK;")).ok;
     const check = await box.exec(task.checkQuery);
-    if (!check.ok) return { error: check.error, set: undefined };
-    return { error: last && !last.ok ? last.error : undefined, set: lastSet(check) };
+    if (!check.ok) return { error: check.error, set: undefined, openTransaction, commits };
+    return { error: last && !last.ok ? last.error : undefined, set: lastSet(check), openTransaction, commits };
 }
 
 async function verdictOn(input: GradeInput, seed: string): Promise<DatasetVerdict> {
@@ -118,6 +136,8 @@ async function verdictOn(input: GradeInput, seed: string): Promise<DatasetVerdic
         actual: actual.set,
         expected,
         ...(actual.error ? { error: actual.error } : {}),
+        ...(actual.openTransaction ? { openTransaction: true } : {}),
+        ...(actual.commits === undefined ? {} : { commits: actual.commits }),
     };
 }
 
@@ -132,14 +152,14 @@ export async function gradeAttempt(input: GradeInput): Promise<GradeResult> {
     );
 
     const visible = await verdictOn(input, input.datasets.visible);
+    // One transaction saved all of it: none would be no change at all, two or more mean a moment
+    // where only half had happened.
+    const notAtomic = input.task.atomic === true && visible.commits !== 1;
+    const clean = missingKeywords.length === 0 && !notAtomic;
+    const flags = notAtomic ? { notAtomic } : {};
     if (!visible.comparison.equal || !input.datasets.hidden) {
-        return { passed: visible.comparison.equal && missingKeywords.length === 0, visible, missingKeywords };
+        return { passed: visible.comparison.equal && clean, visible, missingKeywords, ...flags };
     }
     const hidden = await verdictOn(input, input.datasets.hidden);
-    return {
-        passed: hidden.comparison.equal && missingKeywords.length === 0,
-        visible,
-        hidden,
-        missingKeywords,
-    };
+    return { passed: hidden.comparison.equal && clean, visible, hidden, missingKeywords, ...flags };
 }

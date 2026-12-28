@@ -1,5 +1,6 @@
 /** Programs that work on text: grep, sed, sort, uniq, cut, tr, wc, ... */
 
+import { byteSize } from "../archive";
 import { evalArith } from "../arith";
 import type { NativeCommand } from "../types";
 import { FsError, joinPath } from "../vfs";
@@ -221,12 +222,12 @@ const wc: NativeCommand = ctx => {
     const want = { l: !any || parsed.flags.has("l"), w: !any || parsed.flags.has("w"), c: !any || parsed.flags.has("c"), m: parsed.flags.has("m"), L: parsed.flags.has("L") };
     const inputs = readInputs(ctx, parsed.operands);
     if (!inputs) return 1;
-    const encoder = new TextEncoder();
     const rows = inputs.map(input => ({
         name: input.name === "-" && parsed.operands.length === 0 ? "" : input.name,
         l: (input.text.match(/\n/g) ?? []).length,
         w: input.text.split(/\s+/).filter(word => word !== "").length,
-        c: encoder.encode(input.text).length,
+        // An archive counts as the size it has on a disk, as `ls -l` shows it.
+        c: byteSize(input.text),
         m: [...input.text].length,
         L: Math.max(0, ...input.text.split("\n").map(row => [...row].length)),
     }));

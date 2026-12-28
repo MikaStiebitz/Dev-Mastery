@@ -1,6 +1,150 @@
 import type { CaseMap } from "../types";
 
+/** Raw template tag: Python code with backslashes stays exactly as written. */
+const py = String.raw;
+
 export const BEGINNER_CASES: CaseMap = {
+    "type-conversion": [
+        {
+            name: "converts in another order",
+            code: py`digits = str(number)
+print(len(digits))
+w, h = float(width), float(height)
+print(w * h)
+print(int(w * h))`,
+            pass: true,
+        },
+        {
+            name: "cuts with floor division",
+            code: py`print(len(f"{number}"))
+area = float(width) * float(height)
+print(area)
+print(int(area // 1))`,
+            pass: true,
+        },
+        {
+            name: "rounds instead of cutting off",
+            code: py`print(len(str(number)))
+area = float(width) * float(height)
+print(area)
+print(round(area))`,
+            pass: false,
+        },
+        {
+            name: "int instead of float for the sides",
+            code: py`print(len(str(number)))
+area = int(float(width)) * int(float(height))
+print(area)
+print(int(area))`,
+            pass: false,
+        },
+        {
+            name: "digits from the size of the number",
+            code: py`print(4 if number > 100 else 1)
+area = float(width) * float(height)
+print(area)
+print(int(area))`,
+            pass: false,
+        },
+    ],
+    "string-slicing": [
+        {
+            name: "positive indexes from len",
+            code: py`n = len(word)
+print(word[0] + word[n - 1])
+print(word[1:n - 1])
+backwards = ""
+for char in word:
+    backwards = char + backwards
+print(backwards)
+print(word[0:n:2])`,
+            pass: true,
+        },
+        {
+            name: "f-string for the two ends",
+            code: py`print(f"{word[0]}{word[-1]}")
+print(word[1:-1])
+print(word[-1::-1])
+print(word[::2])`,
+            pass: true,
+        },
+        {
+            name: "fixed last index",
+            code: py`print(word[0] + word[5])
+print(word[1:5])
+print(word[::-1])
+print(word[::2])`,
+            pass: false,
+        },
+        {
+            name: "every second from the second character",
+            code: py`print(word[0] + word[-1])
+print(word[1:-1])
+print(word[::-1])
+print(word[1::2])`,
+            pass: false,
+        },
+        {
+            name: "ends printed with a space",
+            code: py`print(word[0], word[-1])
+print(word[1:-1])
+print(word[::-1])
+print(word[::2])`,
+            pass: false,
+        },
+    ],
+    "tuples-basics": [
+        {
+            name: "index access and max with a key",
+            code: py`for player in players:
+    print(player[0] + ": " + str(player[1]))
+print(max(players, key=lambda player: player[1]))`,
+            pass: true,
+        },
+        {
+            name: "keeps the whole tuple",
+            code: py`best = None
+for player in players:
+    name, score = player
+    print(f"{name}: {score}")
+    if best is None or score > best[1]:
+        best = player
+print(best)`,
+            pass: true,
+        },
+        {
+            name: "best score starts at zero",
+            code: py`top = 0
+best = None
+for name, score in players:
+    print(f"{name}: {score}")
+    if score > top:
+        top = score
+        best = (name, score)
+print(best)`,
+            pass: false,
+        },
+        {
+            name: "takes the last of a tie",
+            code: py`best = players[0]
+for name, score in players:
+    print(f"{name}: {score}")
+    if score >= best[1]:
+        best = (name, score)
+print(best)`,
+            pass: false,
+        },
+        {
+            name: "prints only the name of the best",
+            code: py`best = players[0]
+for name, score in players:
+    print(f"{name}: {score}")
+    if score > best[1]:
+        best = (name, score)
+print(best[0])`,
+            pass: false,
+        },
+    ],
     "hello-world": [
         { name: "single quotes", code: "print('Hello, Python!')", pass: true },
         { name: "two prints on one line", code: 'print("Hello,", end=" ")\nprint("Python!")', pass: true },

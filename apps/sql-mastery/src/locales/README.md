@@ -43,7 +43,8 @@ Tone: friendly, short, everyday words, a little humour in the titles. The words 
   word, no capital unless your language asks for it.
 - `cheat.note.*` are comments behind a line of SQL. `cheat.visual.step.*` has room for one short line.
 - `tables.legend.*` are single words under a table: new, changed, deleted.
-- `shop.standard`, `shop.item.dusk.name` and `shop.item.copper.name` name colour schemes: use your own words.
+- `shop.standard`, `shop.item.dusk.name`, `shop.item.copper.name` and `shop.item.graphite.name` name colour
+  schemes: use your own words.
 - Course titles stand on narrow tabs. "Fortgeschritten" was too long there in German.
 - `cheat.search.none` names the languages of the search. It reads your language and English, so write that
   instead of "English or German".

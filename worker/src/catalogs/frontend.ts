@@ -22,9 +22,26 @@ export const FRONTEND_COURSES: Readonly<Record<string, readonly string[]>> = {
         "css-units",
         "css-display",
         "css-position",
+        "css-overflow",
+        "css-sticky-fixed",
+        "css-z-index",
         "css-backgrounds",
         "css-shadows",
         "css-hover-focus",
+        "css-keyframes",
+    ],
+    "html-a11y": [
+        "html-elements",
+        "html-headings",
+        "html-landmarks",
+        "html-article-figure",
+        "html-links-buttons",
+        "html-alt-text",
+        "html-form-labels",
+        "html-form-groups",
+        "html-keyboard",
+        "html-aria",
+        "html-contrast",
     ],
     "css-layout": [
         "flex-basics",
@@ -96,5 +113,5 @@ export const FRONTEND_COURSES: Readonly<Record<string, readonly string[]>> = {
     ],
 };
 
-/** Every level id, in teaching order (the CSS and Tailwind courses, then the battles). */
+/** Every level id, in teaching order (the CSS, HTML and Tailwind courses, then the battles). */
 export const FRONTEND_LEVEL_IDS: readonly string[] = Object.values(FRONTEND_COURSES).flat();

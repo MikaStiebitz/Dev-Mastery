@@ -1,4 +1,14 @@
-import type { Check, Num, PseudoState, Relation, Viewport } from "~/content/types";
+import type { Check, Localized, Num, PseudoState, Relation, Viewport } from "~/content/types";
+
+import {
+    contrastOf,
+    headingProblem,
+    hasVisibleLabel,
+    accessibleDescription,
+    accessibleName,
+    isTabbable,
+    firstTabbable,
+} from "./a11y";
 
 /**
  * The grader: reads back what the browser really rendered.
@@ -27,13 +37,27 @@ type FailureKind =
     | { code: "attr"; sel: string; attr: string; got: string | null; want: string }
     | { code: "text"; sel: string; contains: string }
     | { code: "overflow"; got: number; max: number }
-    | { code: "selector"; sel: string };
+    | { code: "selector"; sel: string }
+    /** No `@keyframes` animation runs on the element. */
+    | { code: "still"; sel: string }
+    | { code: "frame"; sel: string; progress: number; prop: string; got: string; want: string }
+    /** `got` is the accessible name the element has, empty when it has none. */
+    | { code: "name"; sel: string; got: string; want?: string }
+    | { code: "description"; sel: string; got: string; want: string }
+    | { code: "label"; sel: string }
+    | { code: "headings"; problem: "none" | "several" | "first" | "skip" | "empty"; level: number; after: number }
+    | { code: "contrast"; sel: string; got: number; min: number }
+    /** The text is hidden, or sits on a picture or gradient, so its contrast has no number. */
+    | { code: "unreadable"; sel: string; why: "hidden" | "image" }
+    | { code: "focusable"; sel: string }
+    | { code: "skip-link" };
 
 /**
  * `nth` (counted from 1) says which of several matching elements the check looked at, when not the
- * first; `at` the width in px the check laid the page out at, when it has its own.
+ * first; `at` the width in px the check laid the page out at, when it has its own; `say` is the
+ * check's own sentence, shown instead.
  */
-export type Failure = FailureKind & { nth?: number; at?: number };
+export type Failure = FailureKind & { nth?: number; at?: number; say?: Localized };
 
 export type CheckResult = { ok: true } | { ok: false; failure: Failure };
 
@@ -194,8 +218,28 @@ function isColor(value: string): boolean {
     return toRgba(value) !== null;
 }
 
+/** A computed `transform` against the matrix the browser makes of `value`: `rotate(1turn)` is `rotate(360deg)`. */
+function sameTransform(frame: Frame, value: string, got: string): boolean {
+    const probe = frame.doc.createElement("div");
+    probe.style.transform = value;
+    probe.style.width = probe.style.height = "0";
+    probe.style.position = "absolute";
+    frame.doc.body.append(probe);
+    try {
+        const want = frame.win.getComputedStyle(probe).transform.toLowerCase();
+        const numbers = (matrix: string) =>
+            (matrix === "none" ? "matrix(1,0,0,1,0,0)" : matrix).match(/-?[\d.]+(e-?\d+)?/g);
+        const a = numbers(want);
+        const b = numbers(got);
+        return !!a && !!b && a.length === b.length && a.every((n, i) => Math.abs(Number(n) - Number(b[i])) < 0.02);
+    } finally {
+        probe.remove();
+    }
+}
+
 function equalsOne(frame: Frame, prop: string, got: string, values: readonly string[]): boolean {
     if (PLAIN_COLOR.test(prop)) return values.some(candidate => colorsEqual(candidate, got));
+    if (prop === "transform") return values.some(candidate => sameTransform(frame, candidate, got));
     return values.some(candidate => {
         if (normalise(frame, prop, candidate) === got || candidate.toLowerCase() === got) return true;
         // A custom property keeps the text it was given: `--accent: rgb(124 58 237)` is still `#7c3aed`.
@@ -273,6 +317,31 @@ const cx = (b: Box) => b.x + b.w / 2;
 const cy = (b: Box) => b.y + b.h / 2;
 const EDGE = 1.5;
 
+/** Which of two overlapping elements the browser paints on top, asked at the middle of the shared area. */
+function paintsOver(frame: Frame, a: Element, b: Element): { ok: boolean; got: string } {
+    const x = boxOf(frame, a);
+    const y = boxOf(frame, b);
+    const left = Math.max(x.x, y.x);
+    const top = Math.max(x.y, y.y);
+    const width = Math.min(right(x), right(y)) - left;
+    const height = Math.min(bottom(x), bottom(y)) - top;
+    if (width < 1 || height < 1) return { ok: false, got: "apart" };
+    const point = [left + width / 2, top + height / 2] as const;
+    // `elementFromPoint` only sees what is in the frame's window: make it tall enough for the point.
+    const style = frame.el.style;
+    const before = style.height;
+    if (point[1] >= frame.win.innerHeight) {
+        style.height = `${Math.ceil(point[1]) + 20}px`;
+        void frame.el.offsetHeight;
+    }
+    try {
+        const hit = frame.doc.elementFromPoint(...point);
+        return { ok: !!hit && a.contains(hit) && !(b !== a && a.contains(b) && b.contains(hit)), got: "under" };
+    } finally {
+        style.height = before;
+    }
+}
+
 function relationHolds(rel: Relation, a: Box, b: Box, value: Num | undefined): { ok: boolean; got: string } {
     const round = (n: number) => Math.round(n * 10) / 10;
     switch (rel) {
@@ -317,6 +386,9 @@ function relationHolds(rel: Relation, a: Box, b: Box, value: Num | undefined): {
             const gap = a.y - bottom(b);
             return { ok: value !== undefined && numMatches(gap, value), got: String(round(gap)) };
         }
+        case "on-top":
+            // Needs the elements, not their boxes: `paintsOver`.
+            return { ok: false, got: "" };
         case "apart": {
             const overlap =
                 a.x < right(b) - 0.5 && right(a) > b.x + 0.5 && a.y < bottom(b) - 0.5 && bottom(a) > b.y + 0.5;
@@ -518,7 +590,10 @@ export function evaluate(frame: Frame, check: Check): CheckResult {
                 if (isResult(a)) return a;
                 const b = pick(frame, check.b);
                 if (isResult(b)) return b;
-                const outcome = relationHolds(check.rel, boxOf(frame, a), boxOf(frame, b), check.value);
+                const outcome =
+                    check.rel === "on-top"
+                        ? withoutMotion(frame, "z-index", () => paintsOver(frame, a, b))
+                        : relationHolds(check.rel, boxOf(frame, a), boxOf(frame, b), check.value);
                 if (outcome.ok) return PASS;
                 const measured = check.rel === "gap-x" || check.rel === "gap-y";
                 return fail({
@@ -593,7 +668,137 @@ export function evaluate(frame: Frame, check: Check): CheckResult {
                 const scroll = Math.max(root.scrollWidth, frame.doc.body.scrollWidth);
                 return scroll <= width + 1 ? PASS : fail({ code: "overflow", got: scroll, max: width });
             });
+        case "animated":
+            return atViewport(frame, check.at, () => {
+                const el = pick(frame, check.sel, check.nth);
+                if (isResult(el)) return el;
+                return animatedAt(frame, el, check);
+            });
+        case "name":
+            return everyMatch(frame, check.sel, check.nth, el => {
+                const got = accessibleName(el);
+                const ok = got !== "" && (check.match === undefined || new RegExp(check.match, "i").test(got));
+                return ok
+                    ? null
+                    : {
+                          code: "name",
+                          sel: check.sel,
+                          got,
+                          ...(check.want === undefined ? {} : { want: check.want }),
+                      };
+            });
+        case "description":
+            return everyMatch(frame, check.sel, check.nth, el => {
+                const got = accessibleDescription(el);
+                return new RegExp(check.match, "i").test(got)
+                    ? null
+                    : { code: "description", sel: check.sel, got, want: check.want };
+            });
+        case "label":
+            return everyMatch(frame, check.sel, undefined, el =>
+                hasVisibleLabel(el) ? null : { code: "label", sel: check.sel },
+            );
+        case "headings": {
+            const problem = headingProblem(frame.doc);
+            return problem ? fail({ code: "headings", ...problem }) : PASS;
+        }
+        case "contrast":
+            return withoutMotion(frame, "color", () =>
+                everyMatch(frame, check.sel, undefined, el => {
+                    const outcome = contrastOf(el, toRgba);
+                    if (typeof outcome === "string") return { code: "unreadable", sel: check.sel, why: outcome };
+                    const min = check.min ?? (outcome.large ? 3 : 4.5);
+                    // WCAG does not round up: 4.49 is not 4.5.
+                    return outcome.ratio >= min
+                        ? null
+                        : { code: "contrast", sel: check.sel, got: Math.floor(outcome.ratio * 100) / 100, min };
+                }),
+            );
+        case "focusable":
+            return everyMatch(frame, check.sel, undefined, el =>
+                isTabbable(el) ? null : { code: "focusable", sel: check.sel },
+            );
+        case "skip-link": {
+            const first = firstTabbable(frame.doc);
+            const main = frame.doc.querySelector("main");
+            const href = first?.tagName === "A" ? (first.getAttribute("href") ?? "") : "";
+            const target = href.startsWith("#") && href.length > 1 ? frame.doc.getElementById(href.slice(1)) : null;
+            return main && target && main.contains(target) ? PASS : fail({ code: "skip-link" });
+        }
     }
+}
+
+/** Runs `test` on every match (or the `nth` one) and reports the first that fails. */
+function everyMatch(
+    frame: Frame,
+    sel: string,
+    nth: number | undefined,
+    test: (el: Element) => FailureKind | null,
+): CheckResult {
+    const found = query(frame, sel);
+    if (found === "bad-selector") return fail({ code: "selector", sel });
+    const picked = nth === undefined ? found : found.slice(nth, nth + 1);
+    if (picked.length === 0) return fail({ code: "missing", sel });
+    for (const [index, el] of picked.entries()) {
+        const failure = test(el);
+        if (failure) return fail(index > 0 ? { ...failure, nth: index + 1 } : failure);
+    }
+    return PASS;
+}
+
+/**
+ * Starts the element's CSS animations again. One that runs once is gone from `getAnimations()` when it has
+ * played, which in the preview happens long before "Check".
+ */
+function replay(frame: Frame, el: HTMLElement) {
+    const inline = el.getAttribute("style");
+    el.style.setProperty("animation-name", "none", "important");
+    // Reading the style applies it, so putting the name back counts as a new animation.
+    void frame.win.getComputedStyle(el).animationName;
+    if (inline === null) el.removeAttribute("style");
+    else el.setAttribute("style", inline);
+}
+
+/** The element's styles with its CSS animation stopped at `progress` of its first round. */
+function animatedAt(frame: Frame, el: Element, check: Extract<Check, { kind: "animated" }>): CheckResult {
+    replay(frame, el as HTMLElement);
+    const animations = el.getAnimations().filter(animation => "animationName" in animation);
+    // `animation-name` without its `@keyframes` makes no animation at all.
+    if (animations.length === 0) return fail({ code: "still", sel: check.sel });
+    const seen: string[] = [];
+    for (const animation of animations) {
+        const timing = animation.effect?.getComputedTiming();
+        const duration = Number(timing?.duration ?? 0);
+        if (!duration) continue;
+        const before = animation.currentTime;
+        const running = animation.playState === "running";
+        animation.pause();
+        // Just before the very end: at the end itself an animation without a fill mode is over.
+        animation.currentTime = (timing?.delay ?? 0) + Math.min(check.progress * duration, duration - 0.001);
+        try {
+            for (const [prop, want] of Object.entries(check.values)) {
+                const got = styleOf(frame, el, prop);
+                if (equalsOne(frame, prop, got, [want]) || closeNumbers(got, want)) return PASS;
+                seen.push(got);
+            }
+        } finally {
+            animation.currentTime = before;
+            if (running) animation.play();
+        }
+    }
+    const [prop = "", want = ""] = Object.entries(check.values)[0] ?? [];
+    return fail({ code: "frame", sel: check.sel, progress: check.progress, prop, got: seen[0] ?? "none", want });
+}
+
+/** The same numbers in the same units, within a hair: an animation is read a fraction off its keyframe. */
+function closeNumbers(got: string, want: string): boolean {
+    const split = (value: string) => value.split(/(-?\d*\.?\d+)/);
+    const a = split(got);
+    const b = split(want.toLowerCase());
+    return (
+        a.length === b.length &&
+        a.every((part, i) => (i % 2 ? Math.abs(Number(part) - Number(b[i])) < 0.02 : part === b[i]))
+    );
 }
 
 /** Runs every check against a mounted preview frame. A frame that is not ready fails them all as missing. */
@@ -613,6 +818,7 @@ export function runChecks(el: HTMLIFrameElement, checks: readonly Check[], base?
                     ...result.failure,
                     ...(nth > 0 ? { nth: nth + 1 } : {}),
                     ...(at !== undefined && at !== base?.width ? { at } : {}),
+                    ...(check.say ? { say: check.say } : {}),
                 });
             } catch {
                 return fail({ code: "selector", sel: "?" });

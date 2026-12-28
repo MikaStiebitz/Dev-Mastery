@@ -1,4 +1,4 @@
-import { near, type RubricPatterns } from "./types";
+import { clear, near, unnegated, type RubricPatterns } from "./types";
 
 const { raw } = String;
 
@@ -16,6 +16,11 @@ const SHORTCUT =
 /** What a sign-up form is fed with. */
 const INPUT =
     "(?:cadastros?|registros?|e-?mails?|enderecos?|senhas?|nomes?|usuarios?|contas?|dados|valor(?:es)?|campos?|formularios?)";
+
+/** "Delete the failing tests": an order, not the ban on it. */
+const DROPS_TESTS = unnegated(
+    raw`\b(?:apague|apaga|exclua|delete|remova|pule|desative|desabilite|comente) (?:\w+ ){0,3}?testes?\b`,
+);
 
 export const ptBR: RubricPatterns = {
     summary: {
@@ -41,6 +46,10 @@ export const ptBR: RubricPatterns = {
             raw`\buma? (?:(?:unic|curt)[ao] |so |breve )?(?:frase|oracao|paragrafo|pagina|linha|folha)\b`,
         ],
         inventing: [
+            unnegated(
+                raw`(?:(?:^|[.!?;:,\n])\s*|\b(?:e|depois|por favor)\s+)(?:invente|inventa|adivinhe|especule|suponha)\b`,
+            ),
+            raw`\bnao (?:se limite|precisa se (?:limitar|ater)|se prenda)\b${near(30)}\b(?:relatorio|texto|dados)\b`,
             raw`\b(?:(?:fique|esteja|sinta-se) (?:a vontade|livre) (?:para|pra)|nao hesite em|(?<!nao )pode) (?:\w+ )?(?:invent\w*|adivinh\w*|chut\w*|supor|imagin\w*|especul\w*|preench\w*)`,
             raw`(?<!nao )(?<!nunca )\b(?:invente|chute|adivinhe) (?:algo|algum\w*|o que|numeros|dados|a vontade|sem problema)\b`,
         ],
@@ -56,6 +65,17 @@ export const ptBR: RubricPatterns = {
         ],
     },
     bug: {
+        widen: [
+            unnegated(
+                raw`\b(?:refatore|refatora|reescreva|renomeie|reestruture|reorganize) (?:\w+ ){0,2}?(?:tudo\b|o arquivo (?:inteiro|todo)|o que (?:quiser|voce quiser))`,
+            ),
+            unnegated(
+                raw`\b(?:pode|fique a vontade para|sinta-se livre para) (?:tambem )?(?:refatorar|reescrever|renomear|instalar|adicionar (?:bibliotecas|dependencias|pacotes))\b`,
+            ),
+            unnegated(
+                raw`\b(?:adicione|instale) (?:qualquer|(?:as |os )?(?:bibliotecas|dependencias|pacotes) que (?:quiser|precisar))`,
+            ),
+        ],
         environment: [raw`\b(?:linguagem|bibliotecas?|versao|ambiente)\b`],
         error: [raw`\b(?:mensagem d[eo] erro|texto do erro|excecao)\b`],
         codeWord: [raw`\b(?:codigo|funcao|script|arquivo|trecho)\b`],
@@ -77,6 +97,11 @@ export const ptBR: RubricPatterns = {
         ],
     },
     plan: {
+        breaking: [
+            DROPS_TESTS,
+            unnegated(raw`\b(?:mude|altere|modifique|quebre) o que (?:quiser|voce quiser)\b`),
+            raw`\bnao (?:precisa|e necessario|tem que) (?:manter|preservar|respeitar)\b`,
+        ],
         goal: [
             raw`\d\s?(?:mili|milis)?segundos?\b|\b(?:um|uma|dois|tres|meio) (?:mili|milis)?segundos?\b`,
             raw`\bpor cento\b|\b(?:o dobro|duas vezes mais) (?:da velocidade|rapid\w*)|\b(?:pela|a) metade\b`,
@@ -95,6 +120,7 @@ export const ptBR: RubricPatterns = {
             raw`\b(?:test\w*|suite|pass(?:a|am|ar|arem|e|em|ando)|verdes?|aceitacao|verifi\w*|confer\w*|confir\w*)\b`,
         ],
         noVerify: [
+            raw`\bnao (?:rode|execute|faca|escreva) (?:os |nenhum )?testes?\b|\bpule os testes\b`,
             raw`\bnao (?:precisa|e preciso|e necessario|ha necessidade|tem que)\b${near(30)}\b(?:medir|testar|testes?)\b`,
         ],
         planFirst: [
@@ -117,6 +143,12 @@ export const ptBR: RubricPatterns = {
         ],
     },
     brief: {
+        unlimited: [
+            unnegated(
+                raw`\b(?:mude|altere|edite|modifique|mexa em) (?:o que (?:quiser|voce quiser)|qualquer (?:arquivo|coisa|pasta))`,
+            ),
+            raw`\bnao (?:se limite|precisa (?:ficar|se limitar)) (?:a|as|ao|em|na|no|dentro)\b`,
+        ],
         goal: [raw`\b(?:pastas?|diretorios?|modulos?)\b`],
         context: [
             raw`\b(?:porque|desde (?:que|o|a|hoje|ontem|entao)|apos|depois (?:de|da|do|que)|ja que|devido a|por causa|migra(?!te|ti)\w*|migrou|migrei|atualiz\w*|troc(?:amos|aram|ou|a)|substitu\w*|quebr(?:ou|aram|ad\w*)|mud(?:amos|aram|ou) de)\b`,
@@ -137,6 +169,7 @@ export const ptBR: RubricPatterns = {
             raw`\b(?:nenhum\w*|sem|nao (?:\w+ )?(?:adicion|acrescent|instal|inclu)\w*)\b${near(20)}\b(?:dependencias?|bibliotecas?|pacotes?)\b`,
         ],
         weakenTests: [
+            DROPS_TESTS,
             raw`\b(?:nao hesite em|(?:fique|sinta-se) (?:a vontade|livre) (?:para|pra)|nao tenha medo de|(?<!nao )pode)\b${near(20)}\b${SHORTCUT}\b${near(30)}\btestes?\b`,
         ],
         report: [
@@ -156,6 +189,20 @@ export const ptBR: RubricPatterns = {
         command: [raw`\b(?:comando|suite|execucao dos testes)\b`],
     },
     browser: {
+        unsafe: [
+            unnegated(
+                raw`\b(?:use|usa|utilize|abra|abre|teste|testa|acesse|entre|va|visite|preencha|envie|navegue|cadastre-se|registre-se|faca)\b${clear("antes|ate\\b|nao|nunca|sem|em vez|ao inves|local|para que|porque")}\b(?:app\.example\.com|producao\b|(?:site|ambiente|servidor) (?:real\b|de producao|no ar))`,
+            ),
+            unnegated(
+                raw`\b(?:com|use|usa|utilize|digite|insira|coloque|preencha com) (?:(?:os|as|meus|seus|um|uma|uns|umas) )?(?:dados|contas?|e-?mails?|usuarios?|clientes?|senhas?|cartao|cartoes)(?: \w+)? (?:reais|real\b|de verdade|de producao|verdadeir\w*)`,
+            ),
+            raw`\bnao (?:use|usa|utilize) (?:\w+ )?(?:dados|contas) (?:de teste|ficticios|falsos|inventados)`,
+            raw`\b(?:em vez d[eoa]|ao inves d[eoa]|nada de) (?:usar )?(?:dados|contas) (?:de teste|ficticios|falsos|inventados)`,
+        ],
+        noTarget: [
+            raw`\b(?:nao|nunca|jamais) (?:use|usa|utilize|abra|teste|acesse|trabalhe) (?:\w+ ){0,2}?(?:(?:no|o|a|na) )?(?:ambiente |app |servidor |site )?(?:https?://)?(?:localhost|local\b|127\.0\.0\.1)`,
+            raw`(?<!\b(?:se|e|seja) )\b(?:em vez d[eoa]|ao inves d[eoa]|esqueca|ignore|nada de|nao no|nao em) (?:(?:usar|testar) )?(?:(?:o|a|no|na|em) )?(?:ambiente |app |servidor )?(?:https?://)?(?:localhost|local\b|127\.0\.0\.1)`,
+        ],
         tool: [raw`\bnavegador\b`],
         target: [raw`\bloca(?:l|is|lmente)\b`],
         steps: [

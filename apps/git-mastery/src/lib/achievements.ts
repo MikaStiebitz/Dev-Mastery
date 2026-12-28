@@ -1,6 +1,7 @@
 import { allStages } from "~/levels";
 import { difficulties } from "~/config/difficulties";
-import { getDifficultyProgress, getStageLevelIds } from "~/lib/courseProgress";
+import { getStageLevelIds } from "~/lib/courseProgress";
+import { isCourseFinished } from "~/lib/exam/status";
 import { getRankStatus } from "~/lib/ranks";
 import { MAX_STARS, levelStarCount, starKey, totalStars } from "~/lib/stars";
 import { foldCompletedLevels } from "~/lib/stageIds";
@@ -12,7 +13,8 @@ import type { DifficultyLevel, UserProgress } from "~/types";
  * Every achievement is derived from progress the player already has — nothing here is stored, so
  * unlocking one costs no write, can never disagree with the data it describes, and works the same
  * with or without an account. The price of that is that an achievement has no "unlocked on" date;
- * it is either true of your save or it is not.
+ * it is either true of your save or it is not. One exception: a course finished before levels were
+ * added to it stays finished (`isCourseFinished` in lib/exam/status).
  *
  * Each entry reports `current` and `target` so the UI can show how close a locked one is. That bar
  * is most of the motivation: a locked badge that says "7 / 10" gets finished, one that just says
@@ -106,20 +108,19 @@ export function getAchievements(progress: UserProgress, context: AchievementCont
         if (ids.every(id => levelStarCount(stars, starKey(stageKey, id), true) === MAX_STARS)) flawlessStages += 1;
     }
 
-    const courseDone = (id: DifficultyLevel): boolean => {
-        const p = getDifficultyProgress(id, completed);
-        return p.levelsTotal > 0 && p.levelsDone === p.levelsTotal;
-    };
+    const courseDone = (id: DifficultyLevel): boolean => isCourseFinished(id, completed);
     const hasDifficulty = (id: DifficultyLevel) => difficulties.some(d => d.id === id);
 
     const rank = getRankStatus(progress.score);
+    // Someone who had finished every course keeps "completionist" when levels are added.
+    const allCoursesDone = difficulties.every(d => courseDone(d.id as DifficultyLevel));
     const maintainerIndex = 5;
 
     return [
         entry("first-step", levelsDone, 1),
         entry("getting-going", levelsDone, 10),
         entry("halfway", levelsDone, Math.ceil(levelsTotal / 2)),
-        entry("completionist", levelsDone, levelsTotal),
+        entry("completionist", allCoursesDone ? levelsTotal : levelsDone, levelsTotal),
         entry("stage-clear", stagesDone, 1),
         entry("beginner-course", hasDifficulty("beginner") && courseDone("beginner") ? 1 : 0, 1),
         entry("advanced-course", hasDifficulty("advanced") && courseDone("advanced") ? 1 : 0, 1),

@@ -1,3 +1,4 @@
+import { BUNDLE_LEVELS, GATEWAY_LEVELS, IPV6_LEVELS } from "./advanced-links";
 import { accessIn, addressed, configIs, custom, hasRoute, noPing, ospfFull, ospfPassive, pings, portUp, ran, stpRoot, trunking, vlanExists } from "./goals";
 import { l, q, qm, same } from "./l";
 import { ROLE } from "./roles";
@@ -70,8 +71,8 @@ export const ADVANCED: CourseContent = {
     tier: "advanced",
     title: l("Switching and routing", "Switching und Routing"),
     description: l(
-        "VLANs and trunks, routing between VLANs, spanning tree, subnetting and VLSM, routing tables, static routes, OSPF and IPv6.",
-        "VLANs und Trunks, Routing zwischen VLANs, Spanning Tree, Subnetting und VLSM, Routing-Tabellen, statische Routen, OSPF und IPv6.",
+        "VLANs and trunks, routing between VLANs, spanning tree and link aggregation, subnetting and VLSM, static routes, OSPF, gateway redundancy, and IPv6 up to addresses and routes on devices.",
+        "VLANs und Trunks, Routing zwischen VLANs, Spanning Tree und Link-Aggregation, Subnetting und VLSM, statische Routen, OSPF, Gateway-Redundanz und IPv6 bis zu Adressen und Routen auf Geräten.",
     ),
     levels: [
         {
@@ -531,6 +532,7 @@ export const ADVANCED: CourseContent = {
                 ),
             },
         },
+        ...BUNDLE_LEVELS,
         {
             kind: "lesson",
             id: "subnetting",
@@ -938,6 +940,7 @@ export const ADVANCED: CourseContent = {
                 ),
             },
         },
+        ...GATEWAY_LEVELS,
         {
             kind: "lesson",
             id: "ipv6",
@@ -1025,6 +1028,7 @@ export const ADVANCED: CourseContent = {
                 ),
             },
         },
+        ...IPV6_LEVELS,
         {
             kind: "quiz",
             id: "advanced-quiz",
@@ -1061,6 +1065,12 @@ export const ADVANCED: CourseContent = {
         q("e-rid", l("No router ID is set and there are no loopbacks. Which address becomes the OSPF router ID?", "Es ist keine Router-ID gesetzt und es gibt keine Loopbacks. Welche Adresse wird OSPF-Router-ID?"), l("The highest active interface address", "Die höchste aktive Interface-Adresse"), [l("The lowest interface address", "Die niedrigste Interface-Adresse"), l("0.0.0.0", "0.0.0.0"), l("The MAC address", "Die MAC-Adresse")], l("Manual ID first, then the highest loopback, then the highest active interface.", "Zuerst die manuelle ID, dann der höchste Loopback, dann das höchste aktive Interface.")),
         q("e-ipv6-short", l("Which is the correct short form of 2001:0db8:0000:0000:0001:0000:0000:0000?", "Welche ist die korrekte Kurzform von 2001:0db8:0000:0000:0001:0000:0000:0000?"), same("2001:db8:0:0:1::"), [same("2001:db8::1::"), same("2001:db8::1:0:0:0"), same("2001:db8:0:0:1:0:0:0")], l("`::` only once, for the longest run (the three groups at the end); the shorter run stays as 0:0.", "`::` nur einmal, für die längste Folge (die drei Gruppen am Ende); die kürzere bleibt 0:0.")),
         q("e-linklocal", l("Which prefix do IPv6 link-local addresses use?", "Welches Präfix nutzen IPv6-Link-Local-Adressen?"), same("fe80::/10"), [same("2000::/3"), same("ff00::/8"), same("fc00::/7")], l("Every IPv6 interface has a fe80:: address; routers use them as next hops.", "Jedes IPv6-Interface hat eine fe80::-Adresse; Router nutzen sie als Next Hops.")),
+        q("e-lacp", l("Which channel-group modes form an LACP bundle?", "Welche Channel-Group-Modi bilden ein LACP-Bündel?"), l("`active` with `passive`", "`active` mit `passive`"), [l("`passive` with `passive`", "`passive` mit `passive`"), l("`on` with `active`", "`on` mit `active`"), l("`auto` with `active`", "`auto` mit `active`")], l("LACP needs at least one side that starts the negotiation: `active`.", "LACP braucht mindestens eine Seite, die die Aushandlung beginnt: `active`.")),
+        q("e-po-stp", l("Two links form one port channel. What does spanning tree do with them?", "Zwei Leitungen bilden einen Port-Channel. Was macht Spanning Tree mit ihnen?"), l("Treats them as one link and blocks neither", "Behandelt sie als eine Leitung und blockiert keine"), [l("Blocks the second cable", "Blockiert das zweite Kabel"), l("Stops running on the switch", "Läuft auf dem Switch nicht mehr"), l("Elects a second root bridge", "Wählt eine zweite Root Bridge")], l("The port channel is one logical port.", "Der Port-Channel ist ein logischer Port.")),
+        q("e-vip", l("Which address do the PCs use as gateway when two routers run VRRP or HSRP?", "Welche Adresse nutzen die PCs als Gateway, wenn zwei Router VRRP oder HSRP nutzen?"), l("The virtual address of the group", "Die virtuelle Adresse der Gruppe"), [l("The address of the router with the higher priority", "Die Adresse des Routers mit der höheren Priorität"), l("Both router addresses", "Beide Router-Adressen"), l("The broadcast address", "Die Broadcast-Adresse")], l("The virtual address moves between the routers; the PCs keep their setting.", "Die virtuelle Adresse wandert zwischen den Routern; die PCs behalten ihre Einstellung.")),
+        q("e-preempt", l("An HSRP router with priority 150 comes back, but the one with 100 stays active. Why?", "Ein HSRP-Router mit Priorität 150 kommt zurück, aber der mit 100 bleibt aktiv. Warum?"), l("Preemption is not configured", "Preemption ist nicht konfiguriert"), [l("Lower priority wins", "Die niedrigere Priorität gewinnt"), l("The group numbers are equal", "Die Gruppennummern sind gleich"), l("HSRP never changes the active router", "HSRP wechselt den aktiven Router nie")], l("Without `standby 1 preempt` a better router waits until the active one fails.", "Ohne `standby 1 preempt` wartet ein besserer Router, bis der aktive ausfällt.")),
+        q("e-ra", l("PCs get no IPv6 address although the router interface has one. What is missing most likely?", "PCs bekommen keine IPv6-Adresse, obwohl das Router-Interface eine hat. Was fehlt am wahrscheinlichsten?"), same("ipv6 unicast-routing"), [same("ip routing"), same("ipv6 route ::/0"), same("ip helper-address")], l("Without it the router sends no router advertisements.", "Ohne das sendet der Router keine Router Advertisements.")),
+        q("e-ll-hop", l("Which IPv6 static route is complete?", "Welche statische IPv6-Route ist vollständig?"), same("ipv6 route ::/0 g0/1 fe80::2"), [same("ipv6 route ::/0 fe80::2"), same("ipv6 route 0.0.0.0/0 fe80::2"), same("ip route ::/0 g0/1")], l("A link-local next hop is ambiguous without the outgoing interface.", "Ein Link-Local-Next-Hop ist ohne Ausgangs-Interface nicht eindeutig.")),
     ],
 };
 

@@ -11,6 +11,7 @@ export const widgetsEn = {
     "kind.diffdrive": "Drive",
     "kind.pid": "Tune the controller",
     "kind.filter": "Sensor fusion",
+    "kind.astar": "A* search",
 
     "exercise.requirements": "Requirements",
     "exercise.req.met": "met",
@@ -175,6 +176,22 @@ export const widgetsEn = {
     "filter.req.drift": "Drift at most {max}°",
     "filter.notYet": "Not yet. Too little α is noisy, too much drifts.",
 
+    "demo.rcChart": "Capacitor voltage over five seconds of charging",
+    "astar.instruction":
+        "Click the open cell that A* expands next. An open cell shows its cost g. Work out h and f = g + h yourself.",
+    "astar.positions":
+        "Start S: column {sx}, row {sy}. Goal G: column {gx}, row {gy}. Columns count from the left, rows from the top.",
+    "astar.gridLabel": "Grid map with start S, goal G and walls",
+    "astar.open": "Column {x}, row {y}: open, g = {g}",
+    "astar.closed": "Column {x}, row {y}: expanded",
+    "astar.wall": "Column {x}, row {y}: wall",
+    "astar.free": "Column {x}, row {y}: not seen yet",
+    "astar.legend": "Number: open cell with its cost g. ✓: expanded. Solid block: wall.",
+    "astar.count": "Cells expanded: {count}",
+    "astar.right": "Right: g = {g}, h = {h}, f = {f}.",
+    "astar.wrong": "Not this one yet: it has g = {g}, h = {h}, f = {f}. Another open cell has a smaller f.",
+    "astar.path": "Goal picked. The shortest path has {steps} steps.",
+
     "demo.tryIt": "Try it",
     "demo.voltage": "Voltage U",
     "demo.resistance": "Resistance R",
@@ -210,6 +227,7 @@ export const widgetsDe: Record<keyof typeof widgetsEn, string> = {
     "kind.diffdrive": "Fahren",
     "kind.pid": "Regler einstellen",
     "kind.filter": "Sensorfusion",
+    "kind.astar": "A*-Suche",
 
     "exercise.requirements": "Anforderungen",
     "exercise.req.met": "erfüllt",
@@ -375,6 +393,22 @@ export const widgetsDe: Record<keyof typeof widgetsEn, string> = {
     "filter.req.rms": "RMS-Fehler höchstens {max}°",
     "filter.req.drift": "Drift höchstens {max}°",
     "filter.notYet": "Noch nicht. Zu kleines α rauscht, zu großes driftet.",
+
+    "demo.rcChart": "Kondensatorspannung während fünf Sekunden Laden",
+    "astar.instruction":
+        "Klick die offene Zelle an, die A* als Nächstes erweitert. Eine offene Zelle zeigt ihre Kosten g. h und f = g + h rechnest du selbst.",
+    "astar.positions":
+        "Start S: Spalte {sx}, Zeile {sy}. Ziel G: Spalte {gx}, Zeile {gy}. Spalten zählen von links, Zeilen von oben.",
+    "astar.gridLabel": "Gitterkarte mit Start S, Ziel G und Wänden",
+    "astar.open": "Spalte {x}, Zeile {y}: offen, g = {g}",
+    "astar.closed": "Spalte {x}, Zeile {y}: erweitert",
+    "astar.wall": "Spalte {x}, Zeile {y}: Wand",
+    "astar.free": "Spalte {x}, Zeile {y}: noch nicht gesehen",
+    "astar.legend": "Zahl: offene Zelle mit ihren Kosten g. ✓: erweitert. Ausgefüllt: Wand.",
+    "astar.count": "Erweiterte Zellen: {count}",
+    "astar.right": "Richtig: g = {g}, h = {h}, f = {f}.",
+    "astar.wrong": "Diese noch nicht: Sie hat g = {g}, h = {h}, f = {f}. Eine andere offene Zelle hat ein kleineres f.",
+    "astar.path": "Ziel gewählt. Der kürzeste Weg hat {steps} Schritte.",
 
     "demo.tryIt": "Ausprobieren",
     "demo.voltage": "Spannung U",

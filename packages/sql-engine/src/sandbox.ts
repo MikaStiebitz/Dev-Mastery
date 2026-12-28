@@ -105,6 +105,12 @@ export class SqlSandboxDatabase {
     private deadline = Infinity;
     private interrupted = false;
     private closed = false;
+    /** Rows were changed in the transaction that is running now. */
+    private dirty = false;
+    /** SQLite is committing: set by the commit hook, read when the statement is done. */
+    private committing = false;
+    /** Transactions with changed rows that the running script committed. */
+    private commits = 0;
 
     private constructor(
         private readonly sqlite3: Sqlite3Static,
@@ -146,6 +152,25 @@ export class SqlSandboxDatabase {
                     this.interrupted = true;
                     return 1;
                 }
+                return 0;
+            },
+            0,
+        );
+
+        // Which changes were saved together: a task may ask for several changes in one transaction.
+        capi.sqlite3_commit_hook(
+            pointer,
+            () => {
+                this.committing = true;
+                return 0;
+            },
+            0,
+        );
+        capi.sqlite3_rollback_hook(
+            pointer,
+            () => {
+                this.committing = false;
+                this.dirty = false;
                 return 0;
             },
             0,
@@ -214,23 +239,39 @@ export class SqlSandboxDatabase {
         const realNow = Date.now;
         const pinned = this.determinism.nowMs;
         Date.now = () => pinned;
-        const before = Number(this.sqlite3.capi.sqlite3_total_changes64(this.db.pointer!));
+        this.commits = 0;
+        const before = this.totalChanges();
         try {
             const results = this.runScript(sql, options.maxRows ?? DEFAULT_MAX_ROWS);
-            const changes = Number(this.sqlite3.capi.sqlite3_total_changes64(this.db.pointer!)) - before;
-            return { ok: true, results, changes, ms: performance.now() - started };
+            const changes = this.totalChanges() - before;
+            return { ok: true, results, changes, commits: this.commits, ms: performance.now() - started };
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             return {
                 ok: false,
                 error: message,
                 ...(this.interrupted ? { timedOut: true } : {}),
+                commits: this.commits,
                 ms: performance.now() - started,
             };
         } finally {
             Date.now = realNow;
             this.deadline = Infinity;
         }
+    }
+
+    private totalChanges(): number {
+        return Number(this.sqlite3.capi.sqlite3_total_changes64(this.db.pointer!));
+    }
+
+    /** After each statement: did it change rows, and did a transaction with changes get saved? */
+    private noteStatement(changesBefore: number) {
+        if (this.totalChanges() > changesBefore) this.dirty = true;
+        if (this.committing && this.sqlite3.capi.sqlite3_get_autocommit(this.db.pointer!)) {
+            if (this.dirty) this.commits++;
+            this.dirty = false;
+        }
+        this.committing = false;
     }
 
     private runScript(sql: string, maxRows: number): ResultSet[] {
@@ -266,6 +307,7 @@ export class SqlSandboxDatabase {
                 }
                 const set: ResultSet = { columns, rows: [], types: [], display: [], truncated: false };
 
+                const changesBefore = this.totalChanges();
                 let step: number;
                 while ((step = capi.sqlite3_step(statement)) === capi.SQLITE_ROW) {
                     if (set.rows.length >= maxRows) {
@@ -284,9 +326,17 @@ export class SqlSandboxDatabase {
                     set.types.push(types);
                     set.display.push(display);
                 }
-                if (step !== capi.SQLITE_DONE) throw this.error();
+                if (step !== capi.SQLITE_DONE) {
+                    const error = this.error();
+                    // A statement can fail and keep rows (`INSERT OR FAIL`), so it still counts.
+                    capi.sqlite3_finalize(statement);
+                    statement = 0;
+                    this.noteStatement(changesBefore);
+                    throw error;
+                }
                 capi.sqlite3_finalize(statement);
                 statement = 0;
+                this.noteStatement(changesBefore);
                 if (columnCount > 0) results.push(set);
             }
         } finally {

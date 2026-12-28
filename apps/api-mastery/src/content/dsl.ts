@@ -104,6 +104,22 @@ export function errorCode(entry: Exchange): string | undefined {
     return typeof code === "string" ? code : undefined;
 }
 
+/**
+ * True when a GET asked for this address while the copy of an earlier answer was still fresh
+ * (RFC 9111, 4.2: younger than its `max-age`). A 200 or a 304 gives a new or renewed copy.
+ */
+export function askedWhileFresh(ctx: Ctx, path: string): boolean {
+    let freshUntil = 0;
+    for (const entry of sent(ctx, "GET", path)) {
+        // With a query it is another address, so another copy.
+        if (Object.keys(entry.query).length > 0) continue;
+        if (entry.at < freshUntil) return true;
+        if (entry.status !== 200 && entry.status !== 304) continue;
+        freshUntil = entry.at + Number(/max-age=(\d+)/.exec(responseHeader(entry, "cache-control") ?? "")?.[1] ?? 0);
+    }
+    return false;
+}
+
 /** True when a later GET went to where this redirect points and was answered 200. */
 export function followed(ctx: Ctx, move: Exchange | undefined): boolean {
     const target = move ? responseHeader(move, "location") : undefined;
@@ -112,17 +128,15 @@ export function followed(ctx: Ctx, move: Exchange | undefined): boolean {
     return ctx.exchanges.some(entry => entry.id > move.id && entry.method === "GET" && entry.status === 200 && entry.path === path);
 }
 
-type Patience = "retry-after" | "any";
-
 /**
- * For every answer with this status: how long it asked to wait ("retry-after": its `Retry-After`
- * header, "any": any wait at all), how long the learner did wait, and whether a request followed.
+ * For every answer with this status: how many seconds its `Retry-After` header asked for, how long
+ * the learner did wait, and whether a request followed.
  */
-function pauses(ctx: Ctx, status: number, patience: Patience): { needed: number; waited: number; moved: boolean }[] {
+function pauses(ctx: Ctx, status: number): { needed: number; waited: number; moved: boolean }[] {
     const found: { needed: number; waited: number; moved: boolean }[] = [];
     ctx.history.forEach((entry, index) => {
         if (entry.kind !== "request" || entry.status !== status) return;
-        const needed = patience === "any" ? 1 : Math.max(1, Number(responseHeader(entry, "retry-after")) || 0);
+        const needed = Math.max(1, Number(responseHeader(entry, "retry-after")) || 0);
         let waited = 0;
         let moved = false;
         for (let next = index + 1; next < ctx.history.length && !moved; next += 1) {
@@ -136,13 +150,13 @@ function pauses(ctx: Ctx, status: number, patience: Patience): { needed: number;
 }
 
 /** True when a request followed an answer with this status before the learner had waited long enough. */
-export function rushedAfter(ctx: Ctx, status: number, patience: Patience = "retry-after"): boolean {
-    return pauses(ctx, status, patience).some(pause => pause.moved && pause.waited < pause.needed);
+export function rushedAfter(ctx: Ctx, status: number): boolean {
+    return pauses(ctx, status).some(pause => pause.moved && pause.waited < pause.needed);
 }
 
 /** True when this status came back at least once and every time the learner waited long enough. */
-export function patientAfter(ctx: Ctx, status: number, patience: Patience = "retry-after"): boolean {
-    const all = pauses(ctx, status, patience);
+export function patientAfter(ctx: Ctx, status: number): boolean {
+    const all = pauses(ctx, status);
     return all.length > 0 && all.every(pause => pause.waited >= pause.needed);
 }
 

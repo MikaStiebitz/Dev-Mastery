@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { commitBatch, loadCurrentAccounts, loadOwnStanding, loadSnapshot, setLeaderboardHidden } from "../src/db";
-import { MINIGAME_SCORE_CEILING } from "../src/catalog";
+import { DIFFICULTY_STAGES, MINIGAME_SCORE_CEILING, STAGE_LEVELS } from "../src/catalog";
 import {
     STALE_RETRY_SECONDS,
     TOP_COUNT,
@@ -463,6 +463,36 @@ describe.skipIf(sqlite === null)("leaderboard SQL", () => {
         expect(profile.levels).toBe(5);
         expect(profile.bests).toEqual({ "graph-puzzle": 10 });
         expect(profile.achievements).toEqual(["first-step", "stage-clear", "flawless", "git-legend", "git-gud"]);
+    });
+
+    it("keeps a course badge for someone who finished it before levels were added", async () => {
+        seed();
+        const database = sqlite!;
+        // The Beginner course as it was before 2027-01-04: every level but files/6.
+        const older = DIFFICULTY_STAGES.beginner!.flatMap(stage =>
+            STAGE_LEVELS[stage]!.map(level => `${stage}/${level}`),
+        ).filter(subject => subject !== "files/6");
+        const insert = (userId: number, at: string) => {
+            database
+                .prepare(
+                    "INSERT INTO users (id, username, username_key, password_hash, created_at) VALUES (?, ?, ?, 'x', 1700000000)",
+                )
+                .run(userId, `User${userId}`, `user${userId}`);
+            older.forEach((subject, seq) =>
+                database
+                    .prepare(
+                        "INSERT INTO events (user_id, key, seq, kind, subject, score_delta, coins_delta, occurred_at) VALUES (?, ?, ?, 'level', ?, 10, 0, ?)",
+                    )
+                    .run(userId, `level:${subject.replace("/", ":")}`, seq + 1, subject, Date.parse(at) / 1000),
+            );
+        };
+        insert(7, "2026-12-30T12:00:00Z");
+        insert(8, "2027-01-10T12:00:00Z");
+
+        const { profiles } = await loadSnapshot(asD1(database));
+
+        expect(profiles[7]!.achievements).toContain("beginner-course");
+        expect(profiles[8]!.achievements).not.toContain("beginner-course");
     });
 
     it("only raises a best, and dates it when it improves", async () => {

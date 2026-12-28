@@ -76,7 +76,11 @@ export function TopologyDiagram({
     if (showStp) {
         for (const [device, bridges] of analysis.stp) {
             for (const bridge of bridges.values()) {
-                for (const port of bridge.ports) if (port.state === "BLK") blocked.add(`${device}|${port.port}`);
+                for (const port of bridge.ports) {
+                    if (port.state !== "BLK") continue;
+                    // A blocked port channel blocks every cable in it.
+                    for (const name of port.members ?? [port.port]) blocked.add(`${device}|${name}`);
+                }
             }
         }
     }

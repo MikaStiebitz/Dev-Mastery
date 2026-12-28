@@ -1,11 +1,14 @@
-import type { GitRepository, Tree } from "~/models/GitRepository";
-import { runWorkflow } from "./runner";
-import type { BranchRules, Issue, Project, PullRequest, Release, Review, RunEvent, Text, WorkflowRun } from "./types";
+import { serverKey, type GitRepository, type Tree } from "~/models/GitRepository";
+import { mergeFile } from "~/models/git/diff";
+import { refOf, runWorkflow, type CacheStore } from "./runner";
+import type { BranchRules, Issue, Project, PullRequest, Release, Review, Text, WorkflowRun } from "./types";
 import { isWorkflowPath, parseWorkflow, triggeredByPullRequest, triggeredByPush, type Workflow } from "./workflow";
 
 export const DEFAULT_BRANCH = "main";
 /** The player's login, as GitHub shows it. */
 export const ME = "you";
+/** Where the player's fork of the team repository lives. */
+export const FORK_URL = `https://github.com/${ME}/shop.git`;
 
 export type MergeMethod = "merge" | "squash" | "rebase";
 
@@ -43,6 +46,12 @@ export class GitHubPlatform {
     readonly secrets: Record<string, string> = {};
     rules: BranchRules = {};
     project: Project = {};
+    /** The player is not on the team: they may read the repository, not write to it. */
+    outsider = false;
+    /** The player has a fork. */
+    forked = false;
+    /** The Actions cache: what was saved, and from which ref. */
+    private readonly caches: { key: string; version: string; ref: string }[] = [];
 
     private nextNumber = 1;
     private nextRun = 101;
@@ -60,6 +69,36 @@ export class GitHubPlatform {
 
     tags(): Record<string, string> {
         return this.repo.getServerTags(this.url);
+    }
+
+    forkBranches(): Record<string, string> {
+        return this.forked ? this.repo.getServerBranches(FORK_URL) : {};
+    }
+
+    /** `gh repo fork`: a copy of the repository under the player's name. False when it exists. */
+    fork(): boolean {
+        if (this.forked) return false;
+        // The engine creates a server the first time a remote names it.
+        this.repo.addRemote("gh-repo-fork", FORK_URL);
+        this.repo.removeRemote("gh-repo-fork");
+        for (const [name, sha] of Object.entries(this.branches())) this.repo.setServerBranch(FORK_URL, name, sha);
+        for (const [name, sha] of Object.entries(this.tags())) this.repo.setServerTag(FORK_URL, name, sha);
+        this.forked = true;
+        return true;
+    }
+
+    /** What the server at `url` answers instead of taking a push, or null when it takes it. */
+    pushRefusal(url: string): string[] | null {
+        if (this.outsider && serverKey(url) === serverKey(this.url)) {
+            return [
+                `remote: Permission to lumo/shop.git denied to ${ME}.`,
+                `fatal: unable to access '${this.url}/': The requested URL returned error: 403`,
+            ];
+        }
+        if (!this.forked && serverKey(url) === serverKey(FORK_URL)) {
+            return ["remote: Repository not found.", `fatal: repository '${FORK_URL}/' not found`];
+        }
+        return null;
     }
 
     files(sha: string | undefined): Tree {
@@ -85,8 +124,8 @@ export class GitHubPlatform {
         return this.pulls.find(p => p.number === number);
     }
 
-    openPullFor(head: string): PullRequest | undefined {
-        return this.pulls.find(p => p.head === head && p.state === "open");
+    openPullFor(head: string, headOwner?: string): PullRequest | undefined {
+        return this.pulls.find(p => p.head === head && p.headOwner === headOwner && p.state === "open");
     }
 
     issue(number: number): Issue | undefined {
@@ -110,7 +149,9 @@ export class GitHubPlatform {
     checksOf(pr: PullRequest): WorkflowRun[] {
         const latest = new Map<string, WorkflowRun>();
         for (const run of this.runs) {
-            if (run.sha === pr.headSha && !run.isTag) latest.set(`${run.path}:${run.event}`, run);
+            if (run.sha === pr.headSha && !run.isTag && run.event !== "workflow_dispatch") {
+                latest.set(`${run.path}:${run.event}`, run);
+            }
         }
         return [...latest.values()];
     }
@@ -127,16 +168,36 @@ export class GitHubPlatform {
         return [...latest.values()].includes("changes_requested");
     }
 
+    /** Git's three-way merge of whole trees: the result, and the files that cannot be merged. */
+    private mergeTrees(base: Tree, ours: Tree, theirs: Tree): { tree: Tree; conflicts: string[] } {
+        const tree: Tree = { ...ours };
+        const conflicts: string[] = [];
+        for (const path of changedPaths(base, theirs)) {
+            const [before, our, their] = [base[path], ours[path], theirs[path]];
+            if (our === their) continue;
+            if (our === before) {
+                if (their === undefined) delete tree[path];
+                else tree[path] = their;
+                continue;
+            }
+            // Changed on both sides: line by line, as long as nobody deleted the file.
+            if (our !== undefined && their !== undefined) {
+                const merged = mergeFile(before ?? "", our, their, { ours: "ours", theirs: "theirs" });
+                if (merged.conflicts === 0) {
+                    tree[path] = merged.content;
+                    continue;
+                }
+            }
+            conflicts.push(path);
+        }
+        return { tree, conflicts };
+    }
+
     hasConflicts(pr: PullRequest): boolean {
         const base = this.branches()[pr.base];
         if (!base) return false;
         const from = this.repo.mergeBase(base, pr.headSha) ?? undefined;
-        const ancestor = this.files(from);
-        const ours = this.files(base);
-        const theirs = this.files(pr.headSha);
-        return changedPaths(ancestor, theirs).some(
-            path => ours[path] !== ancestor[path] && ours[path] !== theirs[path],
-        );
+        return this.mergeTrees(this.files(from), this.files(base), this.files(pr.headSha)).conflicts.length > 0;
     }
 
     /** Why the merge button is grey, or null when it is not. */
@@ -153,16 +214,22 @@ export class GitHubPlatform {
         return null;
     }
 
-    openPull(params: { title: Text; body: Text; head: string; base: string; author: string }): PullRequest {
-        const branches = this.branches();
+    openPull(params: {
+        title: Text;
+        body: Text;
+        head: string;
+        base: string;
+        author: string;
+        headOwner?: string;
+    }): PullRequest {
         const pr: PullRequest = {
             ...params,
             number: this.nextNumber++,
             state: "open",
             reviews: [],
             comments: [],
-            headSha: branches[params.head]!,
-            baseSha: branches[params.base]!,
+            headSha: (params.headOwner ? this.forkBranches() : this.branches())[params.head]!,
+            baseSha: this.branches()[params.base]!,
         };
         this.pulls.push(pr);
         this.triggerPullRequest(pr);
@@ -180,37 +247,40 @@ export class GitHubPlatform {
         this.nextNumber = Math.max(this.nextNumber, next);
     }
 
-    /** Merge on the server, as the green button does. The local repository only sees it after a fetch. */
-    merge(pr: PullRequest, method: MergeMethod, deleteBranch: boolean, by: string): void {
+    /**
+     * Merge on the server, as the green button does. The local repository only sees it after a fetch.
+     * Returns why GitHub refused, or null.
+     */
+    merge(pr: PullRequest, method: MergeMethod, deleteBranch: boolean, by: string): string | null {
         const base = this.branches()[pr.base]!;
         const head = pr.headSha;
         const message = `${raw(pr.title) || `Pull request #${pr.number}`}`;
         const from = this.repo.mergeBase(base, head) ?? undefined;
-        const apply = (tree: Tree, before: Tree, after: Tree): Tree => {
-            const next = { ...tree };
-            for (const path of changedPaths(before, after)) {
-                if (after[path] === undefined) delete next[path];
-                else next[path] = after[path]!;
-            }
-            return next;
-        };
         const author = { name: by === ME ? "you" : by, email: `${by}@lumo.dev` };
         let tip: string;
         if (method === "rebase") {
             tip = base;
             for (const id of this.repo.revList([head], [base]).reverse()) {
                 const commit = this.repo.getCommit(id)!;
-                const tree = apply(this.files(tip), this.files(commit.parents[0]), commit.tree);
+                // Merges of the base into the branch carry nothing of their own to replay.
+                if (commit.parents.length > 1) continue;
+                const { tree, conflicts } = this.mergeTrees(
+                    this.files(commit.parents[0]),
+                    this.files(tip),
+                    commit.tree,
+                );
+                // A conflict settled in a merge commit is still there when the commits are replayed.
+                if (conflicts.length > 0) return "This branch can't be rebased";
                 tip = this.repo.writeCommit({ tree, parents: [tip], message: commit.message, author });
             }
         } else {
-            const tree = apply(this.files(base), this.files(from), this.files(head));
+            const { tree } = this.mergeTrees(this.files(from), this.files(base), this.files(head));
             tip = this.repo.writeCommit({
                 tree,
                 parents: method === "merge" ? [base, head] : [base],
                 message:
                     method === "merge"
-                        ? `Merge pull request #${pr.number} from lumo/${pr.head}\n\n${message}`
+                        ? `Merge pull request #${pr.number} from ${pr.headOwner ?? "lumo"}/${pr.head}\n\n${message}`
                         : `${message} (#${pr.number})`,
                 author,
             });
@@ -219,8 +289,11 @@ export class GitHubPlatform {
         pr.state = "merged";
         pr.mergedBy = by;
         this.closeLinkedIssues(pr);
-        if (deleteBranch && pr.head !== DEFAULT_BRANCH) this.repo.setServerBranch(this.url, pr.head, null);
+        if (deleteBranch && pr.head !== DEFAULT_BRANCH) {
+            this.repo.setServerBranch(pr.headOwner ? FORK_URL : this.url, pr.head, null);
+        }
         this.sync();
+        return null;
     }
 
     private closeLinkedIssues(pr: PullRequest): void {
@@ -235,15 +308,58 @@ export class GitHubPlatform {
         }
     }
 
-    createRelease(release: Release): string | null {
-        if (this.releases.some(r => r.tag === release.tag)) return `HTTP 422: Release ${release.tag} already exists`;
+    /**
+     * Publish a release. A missing tag is created on `target` (main unless told). With `update`, a
+     * release that is already there gets the new files instead of being refused.
+     */
+    createRelease(release: Release, options: { update?: boolean; target?: string } = {}): string | null {
+        const existing = this.releases.find(r => r.tag === release.tag);
+        if (existing) {
+            if (!options.update) return `HTTP 422: Release ${release.tag} already exists`;
+            existing.assets = [...new Set([...existing.assets, ...release.assets])];
+            if ("key" in release.notes || release.notes.raw) existing.notes = release.notes;
+            return null;
+        }
         if (!this.tags()[release.tag]) {
-            const head = this.branches()[DEFAULT_BRANCH];
+            const head = options.target ?? this.branches()[DEFAULT_BRANCH];
             if (!head || !this.repo.setServerTag(this.url, release.tag, head)) return "HTTP 422: Validation Failed";
             this.seen[`tags/${release.tag}`] = head;
         }
         this.releases.unshift(release);
         return null;
+    }
+
+    /**
+     * Start a workflow by hand, as `gh workflow run` does. Returns the run, or what the API says is
+     * wrong: a missing trigger, ref or input, or a value the input does not allow.
+     */
+    dispatch(path: string, ref: string, fields: Record<string, string>): WorkflowRun | string {
+        if (this.outsider) return "HTTP 403: Must have admin rights to Repository.";
+        const noTrigger = "HTTP 422: Workflow does not have 'workflow_dispatch' trigger";
+        const isTag = !this.branches()[ref] && ref in this.tags();
+        const sha = this.branches()[ref] ?? this.tags()[ref];
+        if (!sha) return `HTTP 422: No ref found for: ${ref}`;
+        const file = this.workflowsAt(sha).find(f => f.path === path);
+        const declared = file?.workflow?.on.workflow_dispatch;
+        if (!file || !declared) return noTrigger;
+        const unknown = Object.keys(fields).filter(name => !(name in declared.inputs));
+        if (unknown.length > 0) return `HTTP 422: Unexpected inputs provided: ${JSON.stringify(unknown)}`;
+        const inputs: Record<string, string | boolean> = {};
+        for (const [name, input] of Object.entries(declared.inputs)) {
+            const given = fields[name];
+            if (given === undefined && input.required && input.default === undefined) {
+                return `HTTP 422: Required input '${name}' not provided`;
+            }
+            const value = given ?? input.default ?? (input.type === "boolean" ? "false" : "");
+            const allowed =
+                input.type === "choice" ? input.options : input.type === "boolean" ? ["true", "false"] : undefined;
+            if (given !== undefined && allowed && !allowed.includes(given)) {
+                return `HTTP 422: Provided value '${given}' for input '${name}' not in the list of allowed values`;
+            }
+            inputs[name] = input.type === "boolean" ? value === "true" : value;
+        }
+        const title = file.workflow!.name ?? file.path;
+        return this.execute(file, { event: "workflow_dispatch", refName: ref, isTag, sha, title, inputs });
     }
 
     /** Remember the refs as they are, without reacting: what was there before the lesson began. */
@@ -284,13 +400,19 @@ export class GitHubPlatform {
 
         for (const pr of this.pulls) {
             if (pr.state !== "open") continue;
+            const heads = pr.headOwner ? this.forkBranches() : this.branches();
+            const tip = heads[pr.head];
+            if (pr.headOwner && tip && tip !== pr.headSha) {
+                pr.headSha = tip;
+                this.triggerPullRequest(pr);
+            }
             const base = this.branches()[pr.base];
             if (base && this.repo.isAncestor(pr.headSha, base)) {
                 pr.state = "merged";
                 pr.mergedBy = ME;
                 pr.viaPush = true;
                 this.closeLinkedIssues(pr);
-            } else if (!this.branches()[pr.head]) {
+            } else if (!tip) {
                 pr.state = "closed";
             } else if (base) {
                 pr.baseSha = base;
@@ -302,49 +424,45 @@ export class GitHubPlatform {
         const title = this.repo.getCommit(sha)?.message.split("\n")[0] ?? "";
         for (const file of this.workflowsAt(sha)) {
             if (file.workflow && !triggeredByPush(file.workflow, ref, changed)) continue;
-            this.execute(file, "push", ref.name, ref.isTag, sha, title);
+            this.execute(file, { event: "push", refName: ref.name, isTag: ref.isTag, sha, title });
         }
     }
 
     private triggerPullRequest(pr: PullRequest): void {
+        // GitHub runs no `pull_request` workflow while the pull request has a merge conflict.
+        if (this.hasConflicts(pr)) return;
         const changed = this.diffOf(pr).map(file => file.path);
         for (const file of this.workflowsAt(pr.headSha)) {
             if (file.workflow && !triggeredByPullRequest(file.workflow, pr.base, changed)) continue;
             // A file GitHub cannot read is reported once, by the push that brought it.
             if (!file.workflow) continue;
-            const title = raw(pr.title) || `#${pr.number}`;
-            this.execute(file, "pull_request", pr.head, false, pr.headSha, title, {
-                number: pr.number,
-                base: pr.base,
+            this.execute(file, {
+                event: "pull_request",
+                refName: pr.head,
+                isTag: false,
+                sha: pr.headSha,
+                title: raw(pr.title) || `#${pr.number}`,
+                pull: { number: pr.number, base: pr.base, fork: pr.headOwner !== undefined },
             });
         }
     }
 
     private execute(
         file: WorkflowFile,
-        event: RunEvent,
-        refName: string,
-        isTag: boolean,
-        sha: string,
-        title: string,
-        pull?: { number: number; base: string },
-    ): void {
+        trigger: Pick<WorkflowRun, "event" | "refName" | "isTag" | "sha" | "title" | "pull" | "inputs">,
+    ): WorkflowRun {
         const run: WorkflowRun = {
             id: this.nextRun++,
             path: file.path,
             name: file.workflow?.name ?? file.path,
-            event,
-            refName,
-            isTag,
-            sha,
-            pull,
-            title,
+            ...trigger,
             conclusion: "failure",
             jobs: [],
             invalid: file.error,
         };
         this.runs.push(run);
         if (file.workflow) this.perform(run, file.workflow);
+        return run;
     }
 
     /** Run the same file on the same commit again, with the secrets as they are now. */
@@ -354,8 +472,32 @@ export class GitHubPlatform {
         return workflow !== undefined;
     }
 
+    /** A run reads caches of its own ref, of main and, for a pull request, of the base branch. */
+    private cacheFor(run: WorkflowRun): CacheStore {
+        const own = refOf(run);
+        const readable = [own, `refs/heads/${DEFAULT_BRANCH}`, `refs/heads/${run.pull?.base ?? DEFAULT_BRANCH}`];
+        const versionOf = (paths: string[]) => [...paths].sort().join("\n");
+        return {
+            restore: (keys, paths) => {
+                const usable = this.caches.filter(c => c.version === versionOf(paths) && readable.includes(c.ref));
+                if (usable.some(c => c.key === keys[0])) return { key: keys[0]!, exact: true };
+                for (const key of keys) {
+                    const match = [...usable].reverse().find(c => c.key.startsWith(key));
+                    if (match) return { key: match.key, exact: false };
+                }
+                return null;
+            },
+            save: (key, paths) => {
+                const version = versionOf(paths);
+                // What is cached under a key never changes.
+                if (this.caches.some(c => c.key === key && c.version === version && c.ref === own)) return;
+                this.caches.push({ key, version, ref: own });
+            },
+        };
+    }
+
     private perform(run: WorkflowRun, workflow: Workflow): void {
-        const { event, refName, isTag, sha, pull } = run;
+        const { event, refName, isTag, sha, pull, inputs } = run;
         run.jobs = runWorkflow(workflow, {
             files: this.files(sha),
             event,
@@ -363,15 +505,24 @@ export class GitHubPlatform {
             isTag,
             sha,
             pull,
-            secrets: this.secrets,
+            inputs,
+            // A workflow run for a fork's pull request gets no secrets.
+            secrets: pull?.fork ? {} : this.secrets,
             project: this.project,
-            createRelease: (tag, generate) =>
-                this.createRelease({
-                    tag,
-                    title: tag,
-                    notes: generate ? { key: "gh.release.generated", vars: { tag } } : { raw: "" },
-                    byWorkflow: true,
-                }),
+            cache: this.cacheFor(run),
+            createRelease: request =>
+                this.createRelease(
+                    {
+                        tag: request.tag,
+                        title: request.title ?? request.tag,
+                        notes: request.generateNotes
+                            ? { key: "gh.release.generated", vars: { tag: request.tag } }
+                            : { raw: request.notes ?? "" },
+                        byWorkflow: true,
+                        assets: request.assets,
+                    },
+                    { update: request.update, target: sha },
+                ),
         });
         run.conclusion = run.jobs.some(job => job.conclusion === "failure") ? "failure" : "success";
     }

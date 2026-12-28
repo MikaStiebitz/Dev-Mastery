@@ -8,6 +8,7 @@
         ".": "./src/index.ts",
         "./registry": "./src/registry.ts",
         "./defineApp": "./src/defineApp.ts",
+        "./addedLevels": "./src/addedLevels.ts",
         "./progress": "./src/progress.ts",
         "./store": "./src/store.ts",
         "./aiLearner": "./src/aiLearner.ts",

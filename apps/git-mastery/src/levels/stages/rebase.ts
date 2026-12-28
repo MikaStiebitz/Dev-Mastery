@@ -342,10 +342,95 @@ const rebaseLevel5 = createLevel({
     }),
 });
 
+// Level 6: interactive rebase for real — fold the leftovers into one commit and drop the debug one
+const SIGNUP_HTML_TYPO =
+    '<form id="signup">\n  <input name="email" placeholder="Email" />\n  <input name="password" placeholder="Pasword" />\n  <button>Sign up</button>\n</form>';
+const SIGNUP_HTML =
+    '<form id="signup">\n  <input name="email" placeholder="Email" />\n  <input name="password" placeholder="Password" />\n  <button>Sign up</button>\n</form>';
+const SIGNUP_JS = "export function signup(email, password) {\n  return api.createUser(email, password);\n}";
+const SIGNUP_JS_CHECKED =
+    'export function signup(email, password) {\n  if (!email.includes("@")) throw new Error("Invalid email");\n  return api.createUser(email, password);\n}';
+const SIGNUP_JS_DEBUG =
+    'export function signup(email, password) {\n  if (!email.includes("@")) throw new Error("Invalid email");\n  console.log("signup", email, password);\n  return api.createUser(email, password);\n}';
+
+const rebaseLevel6 = createLevel({
+    id: 6,
+    name: "rebase.level6.name",
+    description: "rebase.level6.description",
+    objectives: ["rebase.level6.objective1", "rebase.level6.objective2"],
+    hints: ["rebase.level6.hint1", "rebase.level6.hint2", "rebase.level6.hint3", "rebase.level6.hint4"],
+    requirementLogic: "all",
+    requirements: [
+        createRequirement({
+            id: "open-todo",
+            command: "git rebase",
+            requiresArgs: ["-i"],
+            description: "rebase.level6.requirement1.description",
+            successMessage: "rebase.level6.requirement1.success",
+        }),
+        createRequirement({
+            id: "squash-and-drop",
+            command: "git rebase",
+            // Finished, and the branch is one commit on top of main: all the work, no debug output.
+            checkCurrentBranch: "feature/signup",
+            checkCommitCountAtMost: 2,
+            checkHeadMessage: "Add signup form",
+            checkFileContains: [
+                { path: "/src/signup.js", text: "Invalid email" },
+                { path: "/signup.html", text: '"Password"' },
+            ],
+            checkFileNotContains: { path: "/src/signup.js", text: "console.log" },
+            description: "rebase.level6.requirement2.description",
+            successMessage: "rebase.level6.requirement2.success",
+        }),
+    ],
+    story: createStory({
+        title: "rebase.level6.story.title",
+        narrative: "rebase.level6.story.narrative",
+        realWorldContext: "rebase.level6.story.realWorldContext",
+        taskIntroduction: "rebase.level6.story.taskIntroduction",
+    }),
+    initialState: createInitialState({
+        files: [
+            createFileStructure("/README.md", "# TechStart Accounts\n\nSign-up and login for the shop."),
+            createFileStructure("/src/app.js", 'import { signup } from "./signup";'),
+        ],
+        git: createGitState({
+            initialized: true,
+            currentBranch: "feature/signup",
+            commits: [
+                { message: "Initial commit", files: ["/README.md", "/src/app.js"] },
+                {
+                    message: "Add signup form",
+                    files: ["/signup.html", "/src/signup.js"],
+                    branch: "feature/signup",
+                    contents: { "/signup.html": SIGNUP_HTML_TYPO, "/src/signup.js": SIGNUP_JS },
+                },
+                {
+                    message: "wip",
+                    files: ["/src/signup.js"],
+                    contents: { "/src/signup.js": SIGNUP_JS_CHECKED },
+                },
+                {
+                    message: "Add debug logging",
+                    files: ["/src/signup.js"],
+                    contents: { "/src/signup.js": SIGNUP_JS_DEBUG },
+                },
+                {
+                    message: "fix typo",
+                    files: ["/signup.html"],
+                    contents: { "/signup.html": SIGNUP_HTML },
+                },
+            ],
+        }),
+    }),
+});
+
 export const rebaseLevels = {
     1: rebaseLevel1,
     2: rebaseLevel2,
     3: rebaseLevel3,
     4: rebaseLevel4,
     5: rebaseLevel5,
+    6: rebaseLevel6,
 };

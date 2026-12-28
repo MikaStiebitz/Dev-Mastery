@@ -14,7 +14,7 @@ export const CATALOG: Catalog = {
                 exam: true,
                 levels: [
                     "intro/1", "intro/2", "intro/3", "intro/4", "intro/5", "files/1", "files/2", "files/3",
-                    "files/4", "files/5", "branches/1", "branches/2", "branches/3", "branches/4",
+                    "files/4", "files/5", "files/6", "branches/1", "branches/2", "branches/3", "branches/4",
                     "branches/5", "branches/6", "remote/1", "remote/2", "remote/3", "remote/4", "remote/5",
                 ],
             },
@@ -25,8 +25,8 @@ export const CATALOG: Catalog = {
                 levels: [
                     "merge/1", "merge/2", "merge/3", "merge/4", "workflow/1", "workflow/2", "workflow/3",
                     "workflow/4", "workflow/5", "teamwork/1", "teamwork/2", "teamwork/3", "teamwork/4",
-                    "teamwork/5", "reset/1", "reset/2", "reset/3", "reset/4", "reset/5", "stash/1", "stash/2",
-                    "stash/3", "stash/4",
+                    "teamwork/5", "reset/1", "reset/2", "reset/3", "reset/4", "reset/5", "reset/6", "stash/1",
+                    "stash/2", "stash/3", "stash/4",
                 ],
             },
             {
@@ -34,8 +34,8 @@ export const CATALOG: Catalog = {
                 tier: "pro",
                 exam: true,
                 levels: [
-                    "rebase/1", "rebase/2", "rebase/3", "rebase/4", "rebase/5", "advanced/1", "advanced/2",
-                    "advanced/3", "advanced/4", "advanced/5", "archaeology/1", "archaeology/2",
+                    "rebase/1", "rebase/2", "rebase/3", "rebase/4", "rebase/5", "rebase/6", "advanced/1",
+                    "advanced/2", "advanced/3", "advanced/4", "advanced/5", "archaeology/1", "archaeology/2",
                     "archaeology/3", "archaeology/4", "mastery/1", "mastery/2", "mastery/3", "mastery/4",
                 ],
             },
@@ -50,7 +50,7 @@ export const CATALOG: Catalog = {
                 levels: [
                     "select-all", "pick-columns", "calculate", "concat", "distinct", "where", "compare",
                     "between", "and-or", "in", "like", "not-like", "null", "order-by", "multi-sort", "limit",
-                    "offset", "insert", "update", "delete", "create-table", "alter-table",
+                    "offset", "insert", "update", "delete", "create-table", "alter-table", "drop-table",
                 ],
             },
             {
@@ -60,9 +60,10 @@ export const CATALOG: Catalog = {
                 levels: [
                     "count-rows", "count-null", "sum-avg", "min-max", "count-distinct", "group-by",
                     "group-sum", "having", "group-month", "group-multi", "inner-join", "join-three",
-                    "left-join", "left-join-count", "join-revenue", "self-join", "case", "coalesce",
-                    "string-functions", "date-functions", "case-sum", "subquery-scalar", "subquery-in",
-                    "exists", "correlated-subquery", "derived-table", "union", "except", "insert-select",
+                    "left-join", "left-join-count", "join-revenue", "self-join", "right-join", "full-join",
+                    "cross-join", "case", "coalesce", "string-functions", "date-functions", "case-sum",
+                    "integer-division", "cast", "subquery-scalar", "subquery-in", "exists",
+                    "correlated-subquery", "derived-table", "union", "except", "insert-select",
                     "update-subquery", "delete-subquery",
                 ],
             },
@@ -71,10 +72,12 @@ export const CATALOG: Catalog = {
                 tier: "pro",
                 exam: true,
                 levels: [
-                    "window-over", "partition-by", "row-number", "rank", "running-total", "lag",
-                    "top-per-group", "cte", "cte-chain", "recursive-days", "recursive-tree", "recursive-path",
-                    "explain-plan", "create-index", "composite-index", "unique-index", "transaction",
-                    "rollback", "upsert", "returning", "check-constraint", "foreign-key", "view", "trigger",
+                    "window-over", "partition-by", "row-number", "rank", "running-total", "moving-average",
+                    "last-value", "lag", "top-per-group", "cte", "cte-chain", "recursive-days",
+                    "recursive-tree", "recursive-path", "explain-plan", "create-index", "composite-index",
+                    "unique-index", "drop-index", "transaction", "rollback", "savepoint", "upsert",
+                    "returning", "check-constraint", "foreign-key", "normalise-split", "normalise-link",
+                    "view", "drop-view", "trigger",
                 ],
             },
         ],
@@ -89,8 +92,8 @@ export const CATALOG: Catalog = {
                     "where-am-i", "list-files", "change-dir", "up-and-around", "absolute-paths", "go-home",
                     "hidden-files", "long-listing", "read-a-file", "make-dir", "nested-dirs", "make-file",
                     "copy-file", "move-rename", "move-into-folder", "remove-file", "remove-dir",
-                    "echo-redirect", "append", "head-tail", "count-lines", "wildcards", "shortcuts-quiz",
-                    "beginner-quiz",
+                    "echo-redirect", "append", "head-tail", "less-pager", "count-lines", "wildcards",
+                    "man-pages", "help-option", "shortcuts-quiz", "beginner-quiz",
                 ],
             },
             {
@@ -101,8 +104,9 @@ export const CATALOG: Catalog = {
                     "pipe-intro", "sort-lines", "uniq-count", "grep-basic", "grep-count", "grep-invert",
                     "grep-recursive", "grep-regex", "cut-columns", "sort-numeric", "find-name",
                     "find-filters", "find-delete", "xargs-pipeline", "redirect-errors", "tee-save",
-                    "sed-replace", "awk-print", "awk-sum", "tr-case", "diff-files", "permissions-read",
-                    "chmod-numeric", "chmod-symbolic", "permission-denied", "advanced-quiz",
+                    "sed-replace", "awk-print", "awk-sum", "tr-case", "diff-files", "symlink", "gzip-file",
+                    "tar-create", "tar-extract", "chmod-numeric", "permissions-read", "chmod-symbolic",
+                    "permission-denied", "group-share", "sudo-chown", "advanced-quiz",
                 ],
             },
             {
@@ -110,8 +114,8 @@ export const CATALOG: Catalog = {
                 tier: "pro",
                 exam: true,
                 levels: [
-                    "ps-find-pid", "ps-busiest", "kill-pid", "kill-by-name", "signals-quiz", "background-job",
-                    "jobs-stop", "env-export", "env-path", "command-substitution", "script-hello",
+                    "ps-find-pid", "ps-busiest", "kill-pid", "kill-by-name", "background-job", "jobs-stop",
+                    "signals-quiz", "env-export", "env-path", "command-substitution", "script-hello",
                     "script-args", "script-if", "script-for", "script-while-read", "script-function",
                     "script-exit-status", "script-case", "script-fizzbuzz", "script-backup", "pro-quiz",
                 ],
@@ -135,9 +139,9 @@ export const CATALOG: Catalog = {
                 tier: "advanced",
                 exam: true,
                 levels: [
-                    "login-token", "roles-403", "api-key", "writes-need-token", "refresh-token",
-                    "page-through", "cursor-feed", "etag-304", "if-match", "put-whole", "idempotency",
-                    "rate-limit", "retry-503", "auth-quiz",
+                    "login-token", "roles-403", "api-key", "writes-need-token", "refresh-token", "oauth-pkce",
+                    "page-through", "cursor-feed", "etag-304", "cache-control", "if-match", "put-whole",
+                    "idempotency", "rate-limit", "retry-503", "auth-quiz",
                 ],
             },
             {
@@ -146,8 +150,8 @@ export const CATALOG: Catalog = {
                 exam: true,
                 levels: [
                     "cors-allowed", "cors-denied", "async-export", "webhook-create", "webhook-redeliver",
-                    "webhooks-quiz", "gql-query", "gql-nested", "gql-variables", "gql-aliases",
-                    "gql-mutation", "graphql-quiz", "capstone-loan", "design-quiz",
+                    "webhook-verify", "webhooks-quiz", "gql-query", "gql-nested", "gql-variables",
+                    "gql-aliases", "gql-mutation", "graphql-quiz", "capstone-loan", "design-quiz",
                 ],
             },
         ],
@@ -161,7 +165,18 @@ export const CATALOG: Catalog = {
                 levels: [
                     "css-padding", "css-border", "css-margin", "css-box-sizing", "css-colors",
                     "css-selectors", "css-cascade", "css-text", "css-units", "css-display", "css-position",
-                    "css-backgrounds", "css-shadows", "css-hover-focus",
+                    "css-overflow", "css-sticky-fixed", "css-z-index", "css-backgrounds", "css-shadows",
+                    "css-hover-focus", "css-keyframes",
+                ],
+            },
+            {
+                id: "html-a11y",
+                tier: "beginner",
+                exam: true,
+                levels: [
+                    "html-elements", "html-headings", "html-landmarks", "html-article-figure",
+                    "html-links-buttons", "html-alt-text", "html-form-labels", "html-form-groups",
+                    "html-keyboard", "html-aria", "html-contrast",
                 ],
             },
             {
@@ -216,9 +231,10 @@ export const CATALOG: Catalog = {
                 exam: true,
                 levels: [
                     "hello-world", "variables", "numbers-and-math", "text-and-fstrings", "user-input",
-                    "comparisons", "if-else", "elif-chain", "logic-operators", "while-loop", "for-range",
-                    "lists", "list-methods-and-slicing", "loop-over-lists", "fizzbuzz", "string-methods",
-                    "dictionaries", "functions", "function-defaults", "word-count",
+                    "type-conversion", "comparisons", "if-else", "elif-chain", "logic-operators",
+                    "while-loop", "for-range", "lists", "list-methods-and-slicing", "string-slicing",
+                    "loop-over-lists", "tuples-basics", "fizzbuzz", "string-methods", "dictionaries",
+                    "functions", "function-defaults", "word-count",
                 ],
             },
             {
@@ -228,8 +244,8 @@ export const CATALOG: Catalog = {
                 levels: [
                     "comp-list", "comp-dict-set", "tuples-unpacking", "sets-operations", "enumerate-zip",
                     "sort-key", "map-filter-any-all", "args-kwargs", "recursion", "try-except",
-                    "raise-custom-errors", "read-text-files", "stdlib-counter", "json-module", "regex-re",
-                    "classes-objects", "dunder-methods", "inheritance-super", "class-static-methods",
+                    "read-text-files", "stdlib-counter", "json-module", "regex-re", "classes-objects",
+                    "dunder-methods", "inheritance-super", "class-static-methods", "raise-custom-errors",
                     "capstone-inventory",
                 ],
             },
@@ -241,9 +257,10 @@ export const CATALOG: Catalog = {
                     "closures-nonlocal", "functools-partial-reduce", "decorator-basics",
                     "decorator-factory-wraps", "generator-yield", "generator-pipeline-islice",
                     "iterator-protocol", "context-manager-class", "contextlib-contextmanager",
-                    "dataclass-basics", "protocol-structural", "property-validation", "abc-abstract-shape",
+                    "protocol-structural", "dataclass-basics", "property-validation", "abc-abstract-shape",
                     "operator-overloading", "pattern-matching-commands", "lru-cache-memo",
-                    "exception-hierarchy-chaining", "capstone-lru-cache-class",
+                    "bfs-shortest-path", "exception-hierarchy-chaining", "testing-asserts",
+                    "testing-unittest", "async-await-basics", "async-gather", "capstone-lru-cache-class",
                 ],
             },
         ],
@@ -256,7 +273,7 @@ export const CATALOG: Catalog = {
                 exam: true,
                 levels: [
                     "hello-cargo", "variables", "types", "functions", "control-flow", "ownership-move",
-                    "borrowing", "structs-enums", "slices",
+                    "slices", "borrowing", "string-and-str", "structs-enums", "cargo-crates",
                 ],
             },
             {
@@ -264,7 +281,7 @@ export const CATALOG: Catalog = {
                 tier: "advanced",
                 exam: true,
                 levels: [
-                    "option-result", "collections", "lifetimes", "generics-traits", "iterators-closures",
+                    "iterators-closures", "option-result", "collections", "lifetimes", "generics-traits",
                     "error-handling", "modules-tests", "patterns",
                 ],
             },
@@ -274,7 +291,8 @@ export const CATALOG: Catalog = {
                 exam: true,
                 levels: [
                     "smart-pointers", "interior-mutability", "trait-objects", "threads", "shared-state",
-                    "struct-lifetimes", "unsafe-macros", "idioms", "custom-iterators",
+                    "struct-lifetimes", "unsafe-macros", "idioms", "custom-iterators", "async-await",
+                    "futures-executors",
                 ],
             },
         ],
@@ -286,8 +304,8 @@ export const CATALOG: Catalog = {
                 tier: "beginner",
                 exam: true,
                 levels: [
-                    "place-value", "order-of-operations", "divisibility", "primes", "gcd-lcm",
-                    "negative-numbers", "integer-multiplication", "powers-squares",
+                    "place-value", "order-of-operations", "powers-squares", "divisibility", "primes",
+                    "gcd-lcm", "negative-numbers", "integer-multiplication",
                 ],
             },
             {
@@ -296,7 +314,7 @@ export const CATALOG: Catalog = {
                 exam: true,
                 levels: [
                     "fraction-basics", "simplify-fractions", "add-fractions", "multiply-fractions",
-                    "decimals", "percent", "percent-change", "ratios",
+                    "decimals", "decimal-addition", "percent", "percent-change", "ratios",
                 ],
             },
             {
@@ -341,7 +359,7 @@ export const CATALOG: Catalog = {
                 exam: true,
                 levels: [
                     "mean-median", "spread", "probability-basics", "tree-diagrams", "combinatorics",
-                    "conditional", "binomial", "expected-value",
+                    "conditional", "binomial", "expected-value", "hypothesis-tests", "confidence-intervals",
                 ],
             },
             {
@@ -359,8 +377,9 @@ export const CATALOG: Catalog = {
                 tier: "pro",
                 exam: true,
                 levels: [
-                    "vectors", "dot-product", "cross-product", "lines-planes", "matrices", "gauss",
-                    "determinants", "inverse", "linear-maps", "eigenvalues",
+                    "vectors", "dot-product", "cross-product", "lines-planes", "relative-positions",
+                    "intersection-angles", "matrices", "gauss", "determinants", "inverse", "linear-maps",
+                    "eigenvalues",
                 ],
             },
             {
@@ -394,8 +413,9 @@ export const CATALOG: Catalog = {
                 levels: [
                     "what-is-a-coding-agent", "plan-then-act", "small-verifiable-steps",
                     "tests-and-tooling-as-feedback", "order-agentic-workflow", "project-instructions-files",
-                    "quiz-agent-foundations", "review-agent-diffs", "permission-modes-and-sandboxing",
-                    "human-in-the-loop", "spot-risky-actions", "prompt-injection-untrusted-content",
+                    "quiz-agent-foundations", "review-agent-diffs", "debugging-with-agent", "spot-bug-hiding",
+                    "permission-modes-and-sandboxing", "human-in-the-loop", "long-sessions",
+                    "match-session-moves", "spot-risky-actions", "prompt-injection-untrusted-content",
                     "spot-injected-instruction", "rewrite-plan-ready-task", "quiz-agent-safety",
                 ],
             },
@@ -405,9 +425,9 @@ export const CATALOG: Catalog = {
                 exam: true,
                 levels: [
                     "mcp-basics", "mcp-transports-auth", "mcp-primitives-match", "mcp-config-builder",
-                    "mcp-trust", "mcp-spot-session", "skills-basics", "skill-md-builder",
-                    "extension-points-match", "recommended-setups", "orchestration", "multi-agent-order",
-                    "cost-context", "evals", "subagent-brief-rewrite", "pro-final-quiz",
+                    "mcp-trust", "mcp-spot-session", "mcp-build-server", "mcp-server-review", "skills-basics",
+                    "skill-md-builder", "extension-points-match", "recommended-setups", "orchestration",
+                    "multi-agent-order", "cost-context", "evals", "subagent-brief-rewrite", "pro-final-quiz",
                 ],
             },
             {
@@ -443,9 +463,9 @@ export const CATALOG: Catalog = {
                 levels: [
                     "what-is-a-robot", "voltage-current-resistance", "ohms-law-practice",
                     "series-and-parallel", "voltage-divider", "diodes-and-leds", "led-series-resistor",
-                    "digital-signals", "microcontrollers", "adc-readings", "pwm-basics", "pwm-motor-speed",
-                    "sensors", "sensor-math", "motors-and-drivers", "h-bridge", "power-and-batteries",
-                    "battery-runtime", "parts-match", "electronics-quiz",
+                    "capacitors", "rc-practice", "digital-signals", "microcontrollers", "adc-readings",
+                    "pwm-basics", "pwm-motor-speed", "sensors", "sensor-math", "motors-and-drivers",
+                    "h-bridge", "power-and-batteries", "battery-runtime", "parts-match", "electronics-quiz",
                 ],
             },
             {
@@ -455,10 +475,10 @@ export const CATALOG: Catalog = {
                 levels: [
                     "frames-and-vectors", "angles-and-trig", "trig-practice", "rotation-matrices",
                     "rotate-points", "homogeneous-transforms", "place-the-gripper-frame", "frame-upside-down",
-                    "chaining-transforms", "sensor-to-world", "forward-kinematics", "reach-with-joints",
-                    "fk-practice", "inverse-kinematics", "solve-ik", "ik-joint-limits", "ik-with-orientation",
-                    "mobile-robots", "drive-to-goal", "drive-an-arc", "rotations-in-3d", "ik-steps",
-                    "kinematics-quiz",
+                    "chaining-transforms", "sensor-to-world", "chain-matrices", "forward-kinematics",
+                    "reach-with-joints", "fk-practice", "inverse-kinematics", "solve-ik", "ik-joint-limits",
+                    "ik-with-orientation", "mobile-robots", "drive-to-goal", "drive-an-arc",
+                    "rotations-in-3d", "ik-steps", "kinematics-quiz",
                 ],
             },
             {
@@ -469,7 +489,8 @@ export const CATALOG: Catalog = {
                     "feedback-control", "pid-explained", "tune-p", "tune-pd", "tune-pid-load", "pid-in-code",
                     "pid-loop-order", "velocity-kinematics", "jacobian-practice", "trajectory-planning",
                     "trapezoid-profile", "dynamics-and-torque", "torque-practice", "sensor-fusion",
-                    "complementary-filter", "localization-and-planning", "control-terms-match", "pro-quiz",
+                    "complementary-filter", "localization-and-planning", "astar-steps", "control-terms-match",
+                    "pro-quiz",
                 ],
             },
         ],
@@ -493,9 +514,11 @@ export const CATALOG: Catalog = {
                 exam: true,
                 levels: [
                     "vlans", "create-vlans", "trunks", "trunk-link", "inter-vlan", "router-on-a-stick",
-                    "l3-switch-svi", "stp", "stp-read", "stp-tune", "subnetting", "subnet-drill", "vlsm",
-                    "vlsm-plan", "routing-basics", "lpm-table", "static-routes", "default-route", "ospf",
-                    "ospf-single-area", "ipv6", "ipv6-short", "advanced-quiz",
+                    "l3-switch-svi", "stp", "stp-read", "stp-tune", "etherchannel", "etherchannel-lacp",
+                    "subnetting", "subnet-drill", "vlsm", "vlsm-plan", "routing-basics", "lpm-table",
+                    "static-routes", "default-route", "ospf", "ospf-single-area", "gateway-redundancy",
+                    "vrrp-gateway", "hsrp-preempt", "ipv6", "ipv6-short", "ipv6-config", "ipv6-addressing",
+                    "ipv6-static-routes", "advanced-quiz",
                 ],
             },
             {
@@ -505,8 +528,10 @@ export const CATALOG: Catalog = {
                 levels: [
                     "dhcp", "dora", "dhcp-server", "dhcp-relay", "acls", "wildcards", "standard-acl",
                     "extended-acl", "nat", "nat-terms", "pat-overload", "static-nat", "hardening",
-                    "ssh-access", "port-security", "dns-web", "dns-troubleshoot", "wireless", "wifi-terms",
-                    "automation", "json-read", "capstone", "pro-quiz",
+                    "ssh-access", "port-security", "l2-attacks", "dhcp-snooping", "arp-inspection", "aaa",
+                    "aaa-login", "dns-web", "dns-troubleshoot", "monitoring", "monitoring-setup", "firewalls",
+                    "zone-firewall", "vpn", "vpn-tunnel", "vpn-terms", "wireless", "wifi-terms", "qos",
+                    "qos-quiz", "automation", "json-read", "capstone", "pro-quiz",
                 ],
             },
         ],

@@ -113,7 +113,14 @@ export function isCourseFinished(progress: Progress, course: Course): boolean {
     return doneBefore(
         courseLevels(course).map(entry => entry.level.id),
         id => Boolean(progress.levels[id]),
+        id => doneAt(progress, id),
     );
+}
+
+/** When a level was first done, in ms since the epoch; 0 when the record does not say. */
+export function doneAt(progress: Progress, levelId: string): number {
+    const time = Date.parse(progress.levels[levelId]?.at ?? "");
+    return Number.isNaN(time) ? 0 : time;
 }
 
 /**

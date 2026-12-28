@@ -6,7 +6,7 @@
 import { createWorld, Shell, type SessionSpec } from "./shell";
 import { NATIVE_COMMANDS } from "./commands";
 import { BUILTINS } from "./builtins";
-import type { World } from "./types";
+import type { PagerRequest, World } from "./types";
 import { FsError, basename, dirname, type Vfs } from "./vfs";
 
 export interface Chunk {
@@ -28,6 +28,8 @@ export interface RunResult {
     editor: string | null;
     /** `clear` was run. */
     clear: boolean;
+    /** `less` or `man` opened a text in the pager. */
+    pager: PagerRequest | null;
 }
 
 export class Session {
@@ -65,6 +67,7 @@ export class Session {
         this.world.steps = 0;
         this.world.editorRequest = null;
         this.world.clearRequested = false;
+        this.world.pagerRequest = null;
         this.world.notSimulated = false;
         if (line.trim() !== "") this.world.history.push(line);
         const status = this.shell.run(line, {
@@ -89,6 +92,7 @@ export class Session {
             mistake: status !== 0 && stderr !== "" && !this.world.notSimulated,
             editor: this.world.editorRequest,
             clear: this.world.clearRequested,
+            pager: this.world.pagerRequest,
         };
     }
 

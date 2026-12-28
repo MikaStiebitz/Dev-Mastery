@@ -3,7 +3,7 @@ import { gradeAttempt } from "@mastery/sql-engine";
 import { createNodeSandboxFactory } from "@mastery/sql-engine/node";
 import { describe, expect, it } from "vitest";
 
-import { ALL_LEVELS, hiddenSeed, visibleSeed } from "~/content";
+import { ALL_LEVELS, levelHiddenSeed, levelSeed } from "~/content";
 import { buildSql, parseToModel, startModel, type SchemaTable } from "~/lib/queryBuilder";
 
 /**
@@ -75,7 +75,10 @@ describe("the builder on the beginner course", () => {
 
     it.each(SUPPORTED)("solves %s with SQL the builder writes", async id => {
         const entry = beginner.find(item => item.level.id === id)!;
-        const datasets = { visible: visibleSeed(entry.course), hidden: hiddenSeed(entry.course) };
+        const datasets = {
+            visible: levelSeed(entry.course, entry.level),
+            hidden: levelHiddenSeed(entry.course, entry.level),
+        };
         const schema = await schemaOf(datasets.visible);
         const model = parseToModel(entry.level.task.solution)!;
         const sql = buildSql(model, schema);

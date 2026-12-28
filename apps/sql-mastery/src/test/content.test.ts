@@ -5,7 +5,16 @@ import { DEFAULT_DETERMINISM, gradeAttempt } from "@mastery/sql-engine";
 import { createNodeSandboxFactory } from "@mastery/sql-engine/node";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { ALL_LEVELS, COURSES, courseLevels, findCourse, findLevel, hiddenSeed, visibleSeed } from "~/content";
+import {
+    ALL_LEVELS,
+    COURSES,
+    courseLevels,
+    findCourse,
+    findLevel,
+    levelHiddenSeed,
+    levelSeed,
+    visibleSeed,
+} from "~/content";
 import { LANGUAGES } from "~/lib/languages";
 import { catalogs } from "~/locales";
 
@@ -25,6 +34,7 @@ const SAME_ON_BOTH = new Set([
     "create-table",
     // Schema levels: the plan, the indexes and the constraints do not depend on the rows.
     "explain-plan",
+    "drop-index",
     "create-index",
     "composite-index",
     "unique-index",
@@ -40,7 +50,10 @@ const grade = (levelId: string, history: string[]) => {
     const entry = findLevel(levelId)!;
     return gradeAttempt({
         factory,
-        datasets: { visible: visibleSeed(entry.course), hidden: hiddenSeed(entry.course) },
+        datasets: {
+            visible: levelSeed(entry.course, entry.level),
+            hidden: levelHiddenSeed(entry.course, entry.level),
+        },
         task: entry.level.task,
         history,
     });
@@ -137,7 +150,7 @@ describe("course structure", () => {
                 lessons.flatMap(text => [...text.matchAll(/`((?:SELECT|WITH) [^`]+;)`/g)].map(match => match[1]!)),
             );
             for (const sql of examples) {
-                const sandbox = await factory(visibleSeed(course));
+                const sandbox = await factory(levelSeed(course, level));
                 const outcome = await sandbox.exec(sql);
                 await sandbox.close();
                 expect(outcome.ok, `${level.id}: ${sql}`).toBe(true);
@@ -882,11 +895,16 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
     },
     transaction: {
         pass: [
+            "BEGIN IMMEDIATE; INSERT INTO orders VALUES (31, 4, '2026-03-02', 'pending'); INSERT INTO order_items VALUES (31, 4, 1, 20); UPDATE products SET stock = stock - 1 WHERE id = 4; COMMIT;",
             "BEGIN TRANSACTION; INSERT INTO orders VALUES (31, 4, date('now'), 'pending'); INSERT INTO order_items VALUES (31, 4, 1, 20); UPDATE products SET stock = stock - 1 WHERE id = 4; COMMIT;",
             // Letting SQLite number the order gives 31 as well: the newest order is 30 on both datasets.
             "BEGIN; INSERT INTO orders (customer_id, ordered_at, status) VALUES (4, '2026-03-02', 'pending'); INSERT INTO order_items VALUES (last_insert_rowid(), 4, 1, 20.00); UPDATE products SET stock = stock - 1 WHERE id = 4; COMMIT;",
         ],
         fail: [
+            // The keywords are there, the changes are not between them.
+            "BEGIN; COMMIT; INSERT INTO orders VALUES (31, 4, '2026-03-02', 'pending'); INSERT INTO order_items VALUES (31, 4, 1, 20.00); UPDATE products SET stock = stock - 1 WHERE id = 4;",
+            // Never committed: nothing is saved.
+            "BEGIN; INSERT INTO orders VALUES (31, 4, '2026-03-02', 'pending'); INSERT INTO order_items VALUES (31, 4, 1, 20.00); UPDATE products SET stock = stock - 1 WHERE id = 4;",
             // Right data, but not as one transaction.
             "INSERT INTO orders VALUES (31, 4, '2026-03-02', 'pending'); INSERT INTO order_items VALUES (31, 4, 1, 20.00); UPDATE products SET stock = stock - 1 WHERE id = 4;",
             "BEGIN; INSERT INTO orders VALUES (31, 4, '2026-03-02', 'pending'); INSERT INTO order_items VALUES (31, 4, 1, 20.00); COMMIT;",
@@ -973,6 +991,155 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
             "CREATE TRIGGER t AFTER DELETE ON order_items BEGIN UPDATE products SET stock = stock - OLD.quantity WHERE id = OLD.product_id; END;",
         ],
     },
+    "drop-table": {
+        pass: ["DROP TABLE IF EXISTS products_backup;", "drop table Products_Backup"],
+        fail: [
+            // Emptied, but the table is still there.
+            "DELETE FROM products_backup;",
+            "DROP TABLE products;",
+            "DROP TABLE products_backup; DELETE FROM products;",
+            "ALTER TABLE products_backup RENAME TO old_copy;",
+        ],
+    },
+    "right-join": {
+        pass: [
+            "SELECT c.name, COUNT(r.product_id) AS reviews FROM reviews AS r RIGHT OUTER JOIN customers AS c ON r.customer_id = c.id GROUP BY c.id ORDER BY reviews;",
+        ],
+        fail: [
+            // Right rows, but not the join the level is about.
+            "SELECT c.name, COUNT(r.id) AS reviews FROM customers c LEFT JOIN reviews r ON r.customer_id = c.id GROUP BY c.id;",
+            "SELECT c.name, COUNT(*) AS reviews FROM reviews r RIGHT JOIN customers c ON c.id = r.customer_id GROUP BY c.id;",
+            "SELECT c.name, COUNT(r.id) AS reviews FROM reviews r JOIN customers c ON c.id = r.customer_id GROUP BY c.id;",
+            "SELECT c.name, COUNT(r.id) AS reviews FROM customers c RIGHT JOIN reviews r ON c.id = r.customer_id GROUP BY c.id;",
+            // Two customers of the hidden ledger share a name.
+            "SELECT c.name, COUNT(r.id) AS reviews FROM reviews r RIGHT JOIN customers c ON c.id = r.customer_id GROUP BY c.name;",
+        ],
+    },
+    "full-join": {
+        pass: [
+            "SELECT c.name AS customer, s.name AS employee FROM staff s FULL OUTER JOIN customers c ON c.name = s.name ORDER BY 1;",
+        ],
+        fail: [
+            "SELECT c.name AS customer, s.name AS employee FROM customers c LEFT JOIN staff s ON s.name = c.name;",
+            "SELECT c.name AS customer, s.name AS employee FROM customers c JOIN staff s ON s.name = c.name;",
+            "SELECT c.name AS customer, s.name AS employee FROM customers c FULL JOIN staff s ON s.id = c.id;",
+            "SELECT name AS customer FROM customers UNION SELECT name FROM staff;",
+        ],
+    },
+    "cross-join": {
+        pass: [
+            "SELECT c.name AS console, g.name AS game, ROUND(g.price + c.price, 2) AS bundle_price FROM products g CROSS JOIN products c WHERE g.category = 'Game' AND c.category = 'Console';",
+        ],
+        fail: [
+            "SELECT c.name AS console, g.name AS game, c.price + g.price AS bundle_price FROM products c, products g WHERE c.category = 'Console' AND g.category = 'Game';",
+            "SELECT c.name AS console, g.name AS game, c.price + g.price AS bundle_price FROM products c CROSS JOIN products g WHERE c.category = 'Console' AND g.category <> 'Console';",
+            "SELECT c.name AS console, g.name AS game, c.price AS bundle_price FROM products c CROSS JOIN products g WHERE c.category = 'Console' AND g.category = 'Game';",
+        ],
+    },
+    "integer-division": {
+        pass: [
+            "SELECT name, CAST(stock / 6.0 AS INTEGER) AS full_boxes, stock - 6 * (stock / 6) AS loose FROM products;",
+        ],
+        fail: [
+            "SELECT name, stock / 6.0 AS full_boxes, stock % 6 AS loose FROM products;",
+            "SELECT name, ROUND(stock / 6.0) AS full_boxes, stock % 6 AS loose FROM products;",
+            "SELECT name, stock % 6 AS full_boxes, stock / 6 AS loose FROM products;",
+        ],
+    },
+    cast: {
+        pass: [
+            "SELECT customer_id, ROUND(100 * CAST(SUM(CASE WHEN status = 'shipped' THEN 1 ELSE 0 END) AS REAL) / COUNT(*), 1) AS shipped_percent FROM orders GROUP BY customer_id;",
+            "SELECT customer_id, ROUND(SUM(status = 'shipped') * 100 / CAST(COUNT(*) AS REAL), 1) AS shipped_percent FROM orders GROUP BY customer_id;",
+        ],
+        fail: [
+            // Cast after the whole numbers were already divided.
+            "SELECT customer_id, ROUND(CAST(SUM(status = 'shipped') / COUNT(*) AS REAL) * 100, 1) AS shipped_percent FROM orders GROUP BY customer_id;",
+            "SELECT customer_id, ROUND(SUM(status = 'shipped') / COUNT(*) * 100, 1) AS shipped_percent FROM orders GROUP BY customer_id;",
+            // Right numbers without the keyword the level is about.
+            "SELECT customer_id, ROUND(100.0 * SUM(status = 'shipped') / COUNT(*), 1) AS shipped_percent FROM orders GROUP BY customer_id;",
+        ],
+    },
+    "moving-average": {
+        pass: [
+            "SELECT id, reviewed_at, rating, ROUND(AVG(rating) OVER (ORDER BY reviewed_at, id ROWS 2 PRECEDING), 2) AS recent_avg FROM reviews ORDER BY id;",
+        ],
+        fail: [
+            // No frame: the average of everything so far.
+            "SELECT id, reviewed_at, rating, ROUND(AVG(rating) OVER (ORDER BY reviewed_at, id), 2) AS recent_avg FROM reviews;",
+            "SELECT id, reviewed_at, rating, ROUND(AVG(rating) OVER (ORDER BY reviewed_at, id ROWS 3 PRECEDING), 2) AS recent_avg FROM reviews;",
+            "SELECT id, reviewed_at, rating, ROUND(AVG(rating) OVER (ORDER BY reviewed_at, id ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING), 2) AS recent_avg FROM reviews;",
+            "SELECT id, reviewed_at, rating, ROUND(AVG(rating) OVER (ORDER BY id ROWS 2 PRECEDING), 2) AS recent_avg FROM reviews;",
+        ],
+    },
+    "last-value": {
+        pass: [
+            "SELECT customer_id, id, ordered_at, MIN(ordered_at) OVER (PARTITION BY customer_id) AS first_order, LAST_VALUE(ordered_at) OVER (PARTITION BY customer_id ORDER BY ordered_at ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) AS latest_order FROM orders;",
+        ],
+        fail: [
+            // The default frame ends at the current row, so "latest" is just this order.
+            "SELECT customer_id, id, ordered_at, FIRST_VALUE(ordered_at) OVER (PARTITION BY customer_id ORDER BY ordered_at) AS first_order, LAST_VALUE(ordered_at) OVER (PARTITION BY customer_id ORDER BY ordered_at) AS latest_order FROM orders;",
+            "SELECT customer_id, id, ordered_at, MIN(ordered_at) OVER (PARTITION BY customer_id) AS first_order, MAX(ordered_at) OVER (PARTITION BY customer_id) AS latest_order FROM orders;",
+        ],
+    },
+    "drop-index": {
+        pass: ["DROP INDEX IF EXISTS idx_orders_id;"],
+        fail: [
+            "DROP INDEX idx_orders_customer;",
+            "DROP INDEX idx_orders_id; DROP INDEX idx_orders_customer;",
+            "SELECT name FROM sqlite_schema WHERE type = 'index';",
+        ],
+    },
+    savepoint: {
+        pass: [
+            // The outermost savepoint is the transaction: releasing it saves.
+            "SAVEPOINT all_of_it; INSERT INTO suppliers (name, country) VALUES ('Blue Cartridge', 'Portugal'); SAVEPOINT prices; UPDATE products SET price = price * 2; ROLLBACK TRANSACTION TO SAVEPOINT prices; RELEASE all_of_it;",
+        ],
+        fail: [
+            // Everything thrown away, not just the prices.
+            "BEGIN; INSERT INTO suppliers (name, country) VALUES ('Blue Cartridge', 'Portugal'); SAVEPOINT p; UPDATE products SET price = price * 2; ROLLBACK;",
+            "BEGIN; INSERT INTO suppliers (name, country) VALUES ('Blue Cartridge', 'Portugal'); SAVEPOINT p; UPDATE products SET price = price * 2; COMMIT;",
+            // Never committed, so nothing is saved.
+            "BEGIN; INSERT INTO suppliers (name, country) VALUES ('Blue Cartridge', 'Portugal'); SAVEPOINT p; UPDATE products SET price = price * 2; ROLLBACK TO p;",
+            // The supplier saved on its own, outside the transaction.
+            "INSERT INTO suppliers (name, country) VALUES ('Blue Cartridge', 'Portugal'); BEGIN; SAVEPOINT p; UPDATE products SET price = price * 2; ROLLBACK TO p; COMMIT;",
+            "INSERT INTO suppliers (name, country) VALUES ('Blue Cartridge', 'Portugal');",
+        ],
+    },
+    "normalise-split": {
+        pass: [
+            "CREATE TABLE vendors (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, country TEXT NOT NULL, UNIQUE (name)); INSERT INTO vendors (name, country) SELECT vendor, vendor_country FROM old_sheet GROUP BY vendor;",
+        ],
+        fail: [
+            // Nothing stops the same vendor a second time.
+            "CREATE TABLE vendors (id INTEGER PRIMARY KEY, name TEXT NOT NULL, country TEXT NOT NULL); INSERT INTO vendors (name, country) SELECT DISTINCT vendor, vendor_country FROM old_sheet;",
+            "CREATE TABLE vendors (id INTEGER PRIMARY KEY, name TEXT UNIQUE, country TEXT); INSERT INTO vendors (name, country) SELECT DISTINCT vendor, vendor_country FROM old_sheet;",
+            "CREATE TABLE vendors (name TEXT NOT NULL UNIQUE, country TEXT NOT NULL); INSERT INTO vendors SELECT DISTINCT vendor, vendor_country FROM old_sheet;",
+            // Typed by hand: the hidden shop has other vendors.
+            "CREATE TABLE vendors (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, country TEXT NOT NULL); INSERT INTO vendors (name, country) VALUES ('Pixel Forge', 'Japan'), ('Retro Parts Co', 'USA'), ('Nordic Plastics', 'Sweden'), ('Isar Games', 'Germany');",
+        ],
+    },
+    "normalise-link": {
+        pass: [
+            "CREATE TABLE parts (id INTEGER PRIMARY KEY, name TEXT, price REAL, vendor_id INTEGER, FOREIGN KEY (vendor_id) REFERENCES vendors); INSERT INTO parts (name, price, vendor_id) SELECT item, price, (SELECT id FROM vendors v WHERE v.name = old_sheet.vendor) FROM old_sheet;",
+        ],
+        fail: [
+            // No reference.
+            "CREATE TABLE parts (id INTEGER PRIMARY KEY, name TEXT, price REAL, vendor_id INTEGER); INSERT INTO parts (name, price, vendor_id) SELECT o.item, o.price, v.id FROM old_sheet o JOIN vendors v ON v.name = o.vendor;",
+            // The vendor's name copied along after all.
+            "CREATE TABLE parts (id INTEGER PRIMARY KEY, name TEXT, price REAL, vendor_id INTEGER REFERENCES vendors (id), vendor TEXT); INSERT INTO parts (name, price, vendor_id, vendor) SELECT o.item, o.price, v.id, o.vendor FROM old_sheet o JOIN vendors v ON v.name = o.vendor;",
+            "CREATE TABLE parts (id INTEGER PRIMARY KEY, name TEXT, price REAL, vendor_id INTEGER REFERENCES vendors (id)); INSERT INTO parts (name, price, vendor_id) SELECT item, price, 1 FROM old_sheet;",
+        ],
+    },
+    "drop-view": {
+        pass: [
+            "DROP VIEW IF EXISTS low_stock; CREATE VIEW low_stock (name, stock) AS SELECT name, stock FROM products WHERE stock <= 4;",
+        ],
+        fail: [
+            "DROP VIEW low_stock; CREATE VIEW low_stock AS SELECT name, stock FROM products WHERE stock <= 5;",
+            "DROP VIEW low_stock; CREATE TABLE low_stock AS SELECT name, stock FROM products WHERE stock < 5;",
+            "DROP VIEW low_stock;",
+        ],
+    },
 };
 
 describe("answers given in several runs", () => {
@@ -992,6 +1159,14 @@ describe("answers given in several runs", () => {
             "COMMIT;",
         ],
         rollback: ["BEGIN;", "DELETE FROM order_items;", "SELECT COUNT(*) FROM order_items;", "ROLLBACK;"],
+        savepoint: [
+            "BEGIN;",
+            "INSERT INTO suppliers (name, country) VALUES ('Blue Cartridge', 'Portugal');",
+            "SAVEPOINT prices;",
+            "UPDATE products SET price = price * 2;",
+            "ROLLBACK TO prices;",
+            "COMMIT;",
+        ],
     };
 
     for (const [id, history] of Object.entries(STEP_BY_STEP)) {
