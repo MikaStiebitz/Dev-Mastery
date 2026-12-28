@@ -6,8 +6,8 @@ import type { SeasonId } from "./seasons";
  * does not use it.
  *
  * Every navbar in the repo marks its <header> with `data-mastery-nav`. The trim hangs off that:
- * snow lying on the bar (a background image), and a string of lights below it (two pseudo-elements
- * that pulse against each other). All of it ignores the pointer.
+ * something on the bar itself (snow, blossom, cobwebs) and something strung below it (lights or
+ * pumpkin lanterns that pulse on two pseudo-elements, pennants, leaves). All of it ignores the pointer.
  */
 
 const svg = (markup: string, width: number, height: number): string =>
@@ -57,33 +57,106 @@ function lights(layer: "a" | "b", colors: readonly [string, string], wire: strin
     );
 }
 
+/** A wire sagging between hooks every 40px; `hang(x)` draws what hangs from the bottom of each sag. */
+function garland(wire: string, hang: (x: number, index: number) => string, height: number): string {
+    const sags = [0, 40, 80, 120].map(x => `Q${x + 20} 11 ${x + 40} 1`).join(" ");
+    const hung = [20, 60, 100, 140].map(hang).join("");
+    return svg(`<path d='M0 1 ${sags}' fill='none' stroke='${wire}' stroke-width='1.3'/>${hung}`, 160, height);
+}
+
+/** Halloween's lights are little pumpkin lanterns, on the same two pulsing layers. */
+function lanterns(layer: "a" | "b"): string {
+    const wire = "#4a3a58";
+    const pumpkin = (x: number) =>
+        `<circle cx='${x}' cy='12.5' r='9' fill='#ff8a1f' opacity='.2'/>` +
+        `<rect x='${x - 1}' y='5' width='2' height='3' rx='.8' fill='#6fae3a'/>` +
+        `<ellipse cx='${x - 3}' cy='12.5' rx='4' ry='5' fill='#e96f0c'/>` +
+        `<ellipse cx='${x + 3}' cy='12.5' rx='4' ry='5' fill='#e96f0c'/>` +
+        `<ellipse cx='${x}' cy='12.5' rx='4' ry='5.4' fill='#ff8a1f'/>` +
+        `<path d='M${x - 4} 10l2.8 0l-1.4 2.2zM${x + 4} 10l-2.8 0l1.4 2.2zM${x - 4} 14.2l2 1.4l2-1.1l2 1.1l2-1.4l-1.4 3.1l-5.2 0z' fill='#ffe27a'/>`;
+    const xs = layer === "a" ? [20, 100] : [60, 140];
+    const sags = [0, 40, 80, 120].map(x => `Q${x + 20} 11 ${x + 40} 1`).join(" ");
+    return svg(
+        (layer === "a" ? `<path d='M0 1 ${sags}' fill='none' stroke='${wire}' stroke-width='1.3'/>` : "") +
+            pumpkin(xs[0]!) +
+            pumpkin(xs[1]!),
+        160,
+        20,
+    );
+}
+
+/** Party pennants for summer. */
+function bunting(): string {
+    const colors = ["#ff6b6b", "#ffd23f", "#4cc9f0", "#7ee081"];
+    return garland("#6d6a80", (x, i) => `<path d='M${x - 8} 5.5L${x + 8} 5.5L${x} 19z' fill='${colors[i]}'/>`, 20);
+}
+
+/** Autumn leaves hung up along the wire. */
+function leafString(): string {
+    const colors = ["#ff9a3c", "#e4572e", "#f2c14e", "#c97b2a"];
+    const tilts = [-18, 14, -8, 22];
+    return garland(
+        "#6b5236",
+        (x, i) =>
+            `<g transform='rotate(${tilts[i]} ${x} 6)'><path d='M${x} 6Q${x + 7} 10 ${x} 19Q${x - 7} 10 ${x} 6z' fill='${colors[i]}'/>` +
+            `<path d='M${x} 5.5L${x} 16' stroke='#7a4a1d' stroke-width='.9'/></g>`,
+        20,
+    );
+}
+
+/** A cobweb in a top corner of the bar (`flip` for the right-hand one). */
+function cobweb(flip: boolean): string {
+    const threads =
+        "M0 0L58 4M0 0L48 28M0 0L26 46M0 0L4 56" +
+        "M20 1.4Q15 8 16 10Q9 11 9 16Q4 15 1.4 20" +
+        "M38 2.6Q29 14 31 18Q19 20 18 31Q9 28 2.6 37" +
+        "M55 3.8Q42 20 45 26Q28 30 25 44Q14 40 3.8 53";
+    return svg(
+        `<g ${flip ? "transform='matrix(-1 0 0 1 60 0)'" : ""}><path d='${threads}' fill='none' stroke='#cfc6e6' stroke-width='.8' opacity='.5'/></g>`,
+        60,
+        58,
+    );
+}
+
 interface Trim {
-    cap: string | null;
+    /** Painted on the bar itself. */
+    bar: { image: string; repeat: string; position: string } | null;
     layerA: string | null;
     layerB: string | null;
+    /** Whether the two layers pulse against each other (lights) or hang still. */
+    glow: boolean;
 }
+
+/** Lumps along the whole top edge. */
+const along = (image: string): Trim["bar"] => ({ image, repeat: "repeat-x", position: "0 0" });
 
 const TRIMS: Record<SeasonId, Trim> = {
     christmas: {
-        cap: cap("#f6f9ff", "#aebfe0"),
+        bar: along(cap("#f6f9ff", "#aebfe0")),
         layerA: lights("a", ["#ff4d5e", "#4cc9f0"], "#46604f"),
         layerB: lights("b", ["#ffd23f", "#5be37d"], "#46604f"),
+        glow: true,
     },
     newyear: {
-        cap: cap("#ffd86b", "#b8892a"),
+        bar: along(cap("#ffd86b", "#b8892a")),
         layerA: lights("a", ["#ffd23f", "#fff2c2"], "#6b5a2e"),
         layerB: lights("b", ["#c77dff", "#4cc9f0"], "#6b5a2e"),
+        glow: true,
     },
     halloween: {
-        cap: null,
-        layerA: lights("a", ["#ff8a1f", "#b86bff"], "#4a3a58"),
-        layerB: lights("b", ["#8be04a", "#ff8a1f"], "#4a3a58"),
+        bar: { image: `${cobweb(false)},${cobweb(true)}`, repeat: "no-repeat", position: "left top,right top" },
+        layerA: lanterns("a"),
+        layerB: lanterns("b"),
+        glow: true,
     },
     spring: {
-        cap: cap("#ffc9de", "#e397b6"),
+        bar: along(cap("#ffc9de", "#e397b6")),
         layerA: null,
         layerB: null,
+        glow: false,
     },
+    summer: { bar: null, layerA: bunting(), layerB: null, glow: false },
+    autumn: { bar: null, layerA: leafString(), layerB: null, glow: false },
 };
 
 export const SEASONAL_STYLE_ID = "mastery-seasonal-css";
@@ -120,11 +193,15 @@ export function seasonalCss(): string {
     ];
     for (const [id, trim] of Object.entries(TRIMS) as Array<[SeasonId, Trim]>) {
         const root = `html[data-season-decor="${id}"] [data-mastery-nav]`;
-        if (trim.cap) {
-            rules.push(`${root}{background-image:${trim.cap};background-repeat:repeat-x;background-position:0 0;}`);
+        if (trim.bar) {
+            const { image, repeat, position } = trim.bar;
+            rules.push(
+                `${root}{background-image:${image};background-repeat:${repeat};background-position:${position};}`,
+            );
         }
         const string = (layer: string, animation: string) =>
-            `content:"";position:absolute;inset-inline:0;top:calc(100% + 2px);height:20px;pointer-events:none;background-image:${layer};background-repeat:repeat-x;background-position:0 0;animation:${animation} 3.2s ease-in-out infinite;`;
+            `content:"";position:absolute;inset-inline:0;top:calc(100% + 2px);height:20px;pointer-events:none;background-image:${layer};background-repeat:repeat-x;background-position:0 0;` +
+            (trim.glow ? `animation:${animation} 3.2s ease-in-out infinite;` : "");
         if (trim.layerA) rules.push(`${root}::before{${string(trim.layerA, "mastery-decor-glow-a")}}`);
         if (trim.layerB) {
             rules.push(`${root}::after{${string(trim.layerB, "mastery-decor-glow-b")}}`);
