@@ -39,6 +39,8 @@ const en = {
     "shop.item.dusk.text": "Dusk violet with a teal signature colour.",
     "shop.item.copper.name": "Copper",
     "shop.item.copper.text": "Warm brown and brass, like an old index card box.",
+    "shop.item.graphite.name": "Graphite",
+    "shop.item.graphite.text": "Neutral pencil grey with a highlighter pink signature colour.",
     "shop.item.zebra.name": "Striped results",
     "shop.item.zebra.text": "Every second row of a result table a little lighter, easier to follow across wide tables.",
     "shop.item.wide.name": "Tall editor",
@@ -95,6 +97,8 @@ const de: Record<keyof typeof en, string> = {
     "shop.item.dusk.text": "Abendliches Violett mit türkiser Signalfarbe.",
     "shop.item.copper.name": "Kupfer",
     "shop.item.copper.text": "Warmes Braun und Messing, wie ein alter Karteikasten.",
+    "shop.item.graphite.name": "Graphit",
+    "shop.item.graphite.text": "Neutrales Bleistiftgrau mit Textmarker-Pink als Signalfarbe.",
     "shop.item.zebra.name": "Gestreifte Ergebnisse",
     "shop.item.zebra.text":
         "Jede zweite Zeile einer Ergebnistabelle etwas heller, so folgt das Auge breiten Tabellen leichter.",

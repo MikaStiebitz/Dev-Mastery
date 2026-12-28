@@ -1,5 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ShopEffects } from "~/components/shop/ShopEffects";
@@ -89,6 +91,18 @@ describe("buying", () => {
         expect(theme.ok && theme.state).toMatchObject({ owned: ["dusk"], theme: "dusk" });
         const zebra = purchase(EMPTY_SHOP, 999, "zebra");
         expect(zebra.ok && zebra.state).toMatchObject({ zebra: true, theme: null });
+    });
+
+    it("gives every theme on sale all the colour roles in the stylesheet", () => {
+        const css = readFileSync(path.join(process.cwd(), "src/styles/themes.css"), "utf8");
+        const roles = (id: string) =>
+            [...(css.split(`html[data-sql-theme="${id}"] {`)[1]?.split("}")[0] ?? "").matchAll(/--color-[\w-]+/g)].map(
+                match => match[0],
+            );
+        for (const item of SHOP_ITEMS.filter(entry => entry.kind === "theme")) {
+            expect(roles(item.id), item.id).toEqual(roles("phosphor"));
+        }
+        expect(roles("phosphor").length).toBeGreaterThan(10);
     });
 
     it("only ever ships items with a price and a real kind", () => {

@@ -43,7 +43,13 @@ export const APP_POINTS_PER_LEVEL = 10;
 export const APP_POINTS_THREE_STAR_BONUS = 5;
 
 /** Achievements are rule sets per app; an app without any shows an empty strip. */
-const ACHIEVEMENTS: Readonly<Record<string, (stars: Readonly<Record<string, number>>) => string[]>> = {
+type AchievementsOf = (
+    stars: Readonly<Record<string, number>>,
+    /** When each level was first done, in ms: badges earned before levels were added are kept. */
+    doneAt: Readonly<Record<string, number>>,
+) => string[];
+
+const ACHIEVEMENTS: Readonly<Record<string, AchievementsOf>> = {
     sql: unlockedSqlAchievements,
 };
 
@@ -95,19 +101,32 @@ async function loadProfiles(
         const [users, progress] = await db.batch<Record<string, unknown>>([
             db.prepare(`SELECT id, created_at FROM users WHERE id IN (${marks})`).bind(app, ...chunk),
             db
-                .prepare(`SELECT user_id, level_id, stars FROM app_progress WHERE app = ?1 AND user_id IN (${marks})`)
+                .prepare(
+                    `SELECT user_id, level_id, stars, completed_at
+                       FROM app_progress WHERE app = ?1 AND user_id IN (${marks})`,
+                )
                 .bind(app, ...chunk),
         ]);
         for (const result of [users, progress]) rowsRead += result?.meta?.rows_read ?? 0;
 
         const stars = new Map<number, Record<string, number>>();
+        const times = new Map<number, Record<string, number>>();
         for (const row of (users?.results ?? []) as { id: number; created_at: number }[]) {
             stars.set(row.id, Object.create(null) as Record<string, number>);
+            times.set(row.id, Object.create(null) as Record<string, number>);
             profiles[row.id] = { since: row.created_at, score: 0, levels: 0, achievements: [], bests: {} };
         }
-        for (const row of (progress?.results ?? []) as { user_id: number; level_id: string; stars: number }[]) {
+        const rows = (progress?.results ?? []) as {
+            user_id: number;
+            level_id: string;
+            stars: number;
+            completed_at: number;
+        }[];
+        for (const row of rows) {
             const own = stars.get(row.user_id);
-            if (own) own[row.level_id] = row.stars;
+            if (!own) continue;
+            own[row.level_id] = row.stars;
+            times.get(row.user_id)![row.level_id] = row.completed_at * 1000;
         }
         for (const [id, own] of stars) {
             const profile = profiles[id]!;
@@ -117,7 +136,7 @@ async function loadProfiles(
                 (sum, s) => sum + APP_POINTS_PER_LEVEL + (s === 3 ? APP_POINTS_THREE_STAR_BONUS : 0),
                 0,
             );
-            profile.achievements = achievementsOf(own);
+            profile.achievements = achievementsOf(own, times.get(id)!);
         }
     }
 

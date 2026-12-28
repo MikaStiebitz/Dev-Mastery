@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { SQL_COURSES, SQL_SECOND_WAVE, SQL_STAGES } from "../src/catalogs/sql";
 import worker from "../src/index";
 import { resetLeaderboardCache } from "../src/leaderboard";
 import type { Env } from "../src/types";
@@ -228,6 +229,25 @@ describe.skipIf(sqlite === null)("the SQL leaderboard through the Worker", () =>
             levels: 1,
             achievements: ["first-query", "flawless"],
         });
+    });
+
+    it("keeps a badge earned before the second wave, going by when the levels were done", async () => {
+        const older = (SQL_COURSES.beginner ?? [])
+            .flatMap(stage => SQL_STAGES[stage] ?? [])
+            .filter(id => !SQL_SECOND_WAVE.levels.includes(id));
+        // Written as stored rows: one of the two days is still ahead, and a sync would not take it.
+        const insert = sqlite!.prepare(
+            `INSERT INTO app_progress (user_id, app, level_id, stars, completed_at) VALUES (?1, 'sql', ?2, 1, ?3)`,
+        );
+        const wave = Date.parse(SQL_SECOND_WAVE.since) / 1000;
+        for (const id of older) {
+            insert.run(ada.id, id, wave - 1);
+            insert.run(ben.id, id, wave);
+        }
+
+        const reply = await call("GET", BOARD);
+        expect(reply.body.profiles.ada_board.achievements).toContain("beginner-course");
+        expect(reply.body.profiles.ben_board.achievements).not.toContain("beginner-course");
     });
 
     it("ignores Git's ledger: a Git score does not put anyone on the SQL board", async () => {
