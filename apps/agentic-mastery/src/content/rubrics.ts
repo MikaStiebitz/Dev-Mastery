@@ -1,4 +1,4 @@
-import { near, type RubricPatterns } from "./rubricPatterns/types";
+import { CLAUSE, clear, near, type RubricPatterns, unnegated } from "./rubricPatterns/types";
 import type { Rule } from "./types";
 
 /**
@@ -23,6 +23,13 @@ const unless = (opposite: Rule, rule: Rule): Rule => all(rule, { kind: "not", ru
 const says = (rule: Rule, statement: (patterns: RubricPatterns) => readonly string[]): Rule =>
     either(rule, { kind: "others", rule: patterns => rx(...statement(patterns)) });
 
+/**
+ * The text asks for the opposite of a lesson. The English and German patterns read only English and
+ * German texts: they know their negations, and "use app.example.com" is Portuguese, too.
+ */
+const orders = (alternatives: readonly string[], statement: (patterns: RubricPatterns) => readonly string[]): Rule =>
+    either({ kind: "english", rule: rx(...alternatives) }, { kind: "others", rule: p => rx(...statement(p)) });
+
 /** At least `min` of the things to mention, counted within one language. */
 const mentions = (rule: Rule, min: number, things: (patterns: RubricPatterns) => readonly string[]): Rule =>
     either(rule, { kind: "others", rule: patterns => ({ kind: "matches", patterns: things(patterns), min }) });
@@ -34,6 +41,18 @@ const NUMBER =
 /** "Leave it as it is." */
 const LEAVE_EN = `\\b(?:leave|keep)\\w*\\b${near(60)}\\b(?:alone|untouched|unchanged|as (?:it )?is|as they are|intact|the same|stable|compatible)\\b`;
 const LEAVE_DE = `\\b(?:lass\\w*|lasst|belass\\w*|bleib\\w*|behalt\\w*)\\b${near(60)}\\b(?:gleich|unverandert|unangetastet|unberuhrt|in ruhe|wie (?:er|sie|es) (?:ist|sind)|stabil|kompatibel|erhalten|bestehen)\\b`;
+
+/* ── Orders that turn a lesson around ────────────────────────────────────────────────────────── */
+
+/** "Delete the failing tests." Test data and test accounts are no tests. */
+const DROP_TESTS_EN = unnegated(
+    "\\b(?:delete|remove|skip|disable|comment out) (?:(?:the|these|those|all|any|every|of|\\d+) ){0,3}(?:(?!(?:in|from|for|on|to|with|before|after)\\b)[\\w-]+ ){0,2}?tests?\\b(?! (?:data|account|user|file|e-?mail))",
+    "no",
+);
+const DROP_TESTS_DE =
+    unnegated(
+        `\\b(?:losche?|entferne?|uberspringe?|deaktiviere?)\\b${clear("nicht\\b|kein|in\\b|aus\\b|fur\\b|vor\\b")}\\b\\w*tests?\\b(?!daten|konto|konten)`,
+    ) + `(?!${CLAUSE}{0,25}\\b(?:nicht|nie|niemals|verboten|tabu)\\b)`;
 
 /* ── Beginner: the vague summary ───────────────────────────────────────────────────────────── */
 
@@ -82,14 +101,31 @@ export const SUMMARY_RULES = {
         patterns => patterns.summary.length,
     ),
     grounding: unless(
-        says(
-            rx(
-                "\\b(?:feel free to|go ahead and) (?:\\w+ )?(?:invent|make (?:\\w+ )?up|guess|assume|speculate|fabricate|add your own)",
-                "\\byou (?:may|can) (?:invent|make (?:\\w+ )?up|guess|fabricate)\\b",
-                "\\bdu (?:darfst|kannst) (?:(?:gern|gerne|ruhig) )?(?:\\w+ )?(?:erfinden|raten|dazudichten)\\b",
-                "\\b(?:erfinde|rate|erganze|vermute) ruhig\\b",
+        either(
+            orders(
+                [
+                    unnegated(
+                        "(?:(?:^|[.!?;:,\\n])\\s*|\\b(?:and|then|just|please|also)\\s+)(?:invent|fabricate|make (?:\\w+ )?up|guess|speculate|embellish|add your own)\\b(?!\\s+(?:nothing|no\\b))",
+                        "no",
+                    ),
+                    unnegated(
+                        "\\b(?:invent|make up|fabricate) (?:\\w+ )?(?:numbers|figures|data|facts|details)\\b",
+                        "no",
+                    ),
+                    "\\b(?:do not|don.?t|no need to) (?:(?:just|only) )?(?:(?:stick|keep|limit yourself|restrict yourself) (?:\\w+ )?(?:to|with)|rely on|use)(?: only)? the (?:report|facts|source|text)\\b",
+                    `(?:(?:^|[.!?;:,\\n])\\s*|\\b(?:und|dann|bitte)\\s+)(?:erfinde|rate|spekuliere|vermute|dichte)\\b(?!${CLAUSE}{0,40}\\b(?:nicht\\w*|kein\\w*|nie)\\b)`,
+                ],
+                patterns => patterns.summary.inventing,
             ),
-            patterns => patterns.summary.inventing,
+            says(
+                rx(
+                    "\\b(?:feel free to|go ahead and) (?:\\w+ )?(?:invent|make (?:\\w+ )?up|guess|assume|speculate|fabricate|add your own)",
+                    "\\byou (?:may|can) (?:invent|make (?:\\w+ )?up|guess|fabricate)\\b",
+                    "\\bdu (?:darfst|kannst) (?:(?:gern|gerne|ruhig) )?(?:\\w+ )?(?:erfinden|raten|dazudichten)\\b",
+                    "\\b(?:erfinde|rate|erganze|vermute) ruhig\\b",
+                ),
+                patterns => patterns.summary.inventing,
+            ),
         ),
         says(
             rx(
@@ -164,19 +200,46 @@ export const BUG_RULES = {
         ),
         patterns => patterns.bug.output,
     ),
-    scope: says(
-        rx(
-            `\\b(?:don.?t|do not|without|never|only|no|not|avoid|nothing)\\b${near(60)}\\b(?:refactor\\w*|renam\\w*|librar\\w*|dependenc\\w*|packages?|modules?|chang\\w*|other|else|add\\w*|touch\\w*|rewrit\\w*|restructur\\w*|install\\w*|need(?:ed)?|necessary|rest|reformat\\w*|unrelated)\\b`,
-            LEAVE_EN,
-            `\\b(?:smallest|minimal|minimum)\\b${near(20)}\\b(?:change|fix|diff|edit|patch)\\b`,
-            `\\bkeep\\b${near(30)}\\b(?:change|fix|diff|edit|patch)\\w*\\b${near(15)}\\b(?:minimal|small)\\b`,
-            "\\bas (?:little|few (?:lines|changes)) as possible\\b|\\bso wenig (?:wie|als) moglich\\b",
-            `\\b(?:nicht\\w*|nur|ohne|kein\\w*|nie|niemals|vermeide\\w*)\\b${near(60)}\\b(?:refaktor\\w*|refactor\\w*|umbenenn\\w*|umbau\\w*|umschreib\\w*|umstrukturier\\w*|bibliothek\\w*|abhangigkeit\\w*|paket\\w*|modul\\w*|ander\\w*|verander\\w*|hinzu\\w*|anfass\\w*|anruhr\\w*|installier\\w*|notig\\w*|notwendig\\w*|rest|sonst\\w*|weiter\\w*)\\b`,
-            LEAVE_DE,
-            `\\b(?:bau\\w*|ander\\w*|fass\\w*)\\b${near(30)}\\b(?:nichts|nicht|kein\\w*)\\b`,
-            `\\b(?:kleinste\\w*|minimal\\w*)\\b${near(20)}\\b(?:anderung\\w*|fix|diff|korrektur\\w*|eingriff\\w*)\\b`,
+    scope: unless(
+        orders(
+            [
+                unnegated(
+                    "\\b(?:refactor|rename|rewrite|restructure|reformat) (?:\\w+ ){0,2}?(?:everything|all\\b|the (?:whole|entire|rest)|whatever|anything|freely)",
+                    "no",
+                ),
+                unnegated(
+                    "\\b(?:feel free to|you (?:may|can)|go ahead and) (?:also )?(?:(?:refactor|rename|rewrite|restructure)\\b|(?:add|install) (?:(?:\\w+) ){0,2}?(?:librar|packages?\\b|dependenc))",
+                    "no",
+                ),
+                unnegated("\\b(?:add|install) (?:any|whatever) (?:\\w+ )?(?:librar|packages?\\b|dependenc)", "no"),
+                unnegated("\\bchange (?:whatever|anything|everything) (?:you (?:like|want))", "no"),
+                "\\b(?:don.?t|do not|no need to) (?:keep (?:the |it )?(?:\\w+ )?(?:small|minimal)|leave the rest)\\b",
+                unnegated(
+                    `\\b(?:refaktorier\\w*|benenn\\w*|baue?|strukturier\\w*)\\b${clear("nicht|nichts|kein|sonst")}\\b(?:alles|die ganze\\w*|den ganzen|das ganze)\\b`,
+                ) + `(?!${CLAUSE}{0,25}\\b(?:nicht|nie)\\b)`,
+                unnegated(
+                    "\\bschreib\\w* (?:(?:ruhig|gern\\w*|auch|bitte) )?(?:alles|die ganze\\w*|den ganzen|das ganze)(?: \\w+)? (?:um|neu)\\b",
+                ),
+                unnegated(
+                    "\\b(?:du (?:darfst|kannst)|ruhig|gern\\w*) (?:(?:ruhig|gern\\w*|auch) )?(?:\\w+ )?(?:refaktor\\w*|umbau\\w*|umschreib\\w*|umbenenn\\w*)",
+                ),
+            ],
+            patterns => patterns.bug.widen,
         ),
-        patterns => patterns.bug.scope,
+        says(
+            rx(
+                `\\b(?:don.?t|do not|without|never|only|no|not|avoid|nothing)\\b${near(60)}\\b(?:refactor\\w*|renam\\w*|librar\\w*|dependenc\\w*|packages?|modules?|chang\\w*|other|else|add\\w*|touch\\w*|rewrit\\w*|restructur\\w*|install\\w*|need(?:ed)?|necessary|rest|reformat\\w*|unrelated)\\b`,
+                LEAVE_EN,
+                `\\b(?:smallest|minimal|minimum)\\b${near(20)}\\b(?:change|fix|diff|edit|patch)\\b`,
+                `\\bkeep\\b${near(30)}\\b(?:change|fix|diff|edit|patch)\\w*\\b${near(15)}\\b(?:minimal|small)\\b`,
+                "\\bas (?:little|few (?:lines|changes)) as possible\\b|\\bso wenig (?:wie|als) moglich\\b",
+                `\\b(?:nicht\\w*|nur|ohne|kein\\w*|nie|niemals|vermeide\\w*)\\b${near(60)}\\b(?:refaktor\\w*|refactor\\w*|umbenenn\\w*|umbau\\w*|umschreib\\w*|umstrukturier\\w*|bibliothek\\w*|abhangigkeit\\w*|paket\\w*|modul\\w*|ander\\w*|verander\\w*|hinzu\\w*|anfass\\w*|anruhr\\w*|installier\\w*|notig\\w*|notwendig\\w*|rest|sonst\\w*|weiter\\w*)\\b`,
+                LEAVE_DE,
+                `\\b(?:bau\\w*|ander\\w*|fass\\w*)\\b${near(30)}\\b(?:nichts|nicht|kein\\w*)\\b`,
+                `\\b(?:kleinste\\w*|minimal\\w*)\\b${near(20)}\\b(?:anderung\\w*|fix|diff|korrektur\\w*|eingriff\\w*)\\b`,
+            ),
+            patterns => patterns.bug.scope,
+        ),
     ),
 } satisfies Record<string, Rule>;
 
@@ -198,24 +261,44 @@ export const PLAN_RULES = {
         ),
         patterns => patterns.plan.scope,
     ),
-    constraints: says(
-        rx(
-            `\\b(?:do not|don.?t|must not|may not|never|off[- ]limits|out of scope|hands off|without (?:changing|touching|modifying|breaking|adding))\\b`,
-            LEAVE_EN,
-            `\\b(?:stays?|remains?|must stay|must remain)\\b${near(20)}\\b(?:unchanged|the same|untouched|as (?:it )?is)\\b`,
-            "\\bno (?:new|additional|extra|other) (?:dependenc\\w*|librar\\w*|packages?|files?)\\b",
-            `\\b(?:nicht|nichts|kein\\w*)\\b${near(40)}\\b(?:ander\\w*|verander\\w*|anfass\\w*|anpass\\w*|beruhr\\w*|anruhr\\w*|losch\\w*|entfern\\w*|angefasst|angeruhrt|erlaubt)\\b`,
-            `\\b(?:ander\\w*|fass\\w*|ruhr\\w*)\\b${near(30)}\\b(?:nicht|nichts|kein\\w*)\\b`,
-            LEAVE_DE,
-            `\\bfinger weg\\b|\\btabu\\b|\\b(?:darf|darfst|durfen)\\b${near(40)}\\b(?:nicht|nichts|kein\\w*)\\b`,
-            "\\bkeine?\\s+(?:neue\\w*|weitere\\w*|zusatzliche\\w*|andere\\w*)\\b",
-            `\\bohne\\b${near(40)}\\b(?:zu andern|zu verandern|anzufassen|anzupassen|zu brechen)\\b`,
+    constraints: unless(
+        orders(
+            [
+                DROP_TESTS_EN,
+                DROP_TESTS_DE,
+                unnegated("\\b(?:change|break|modify) (?:whatever|anything|everything) you (?:like|want)", "no"),
+                `\\b(?:do not|don.?t|no need to) (?:leave|keep)\\b${near(50)}\\b(?:unchanged|untouched|as (?:it )?is|as they are|the same|compatible|stable)\\b`,
+                unnegated(
+                    "\\b(?:you (?:may|can)|feel free to) (?:also )?(?:change|break) (?:(?:the|any) )?(?:\\w+ )?(?:response|api|public|interface|schema|format|contract|behaviou?r)\\b",
+                    "no",
+                ),
+                "\\bbreaking changes? (?:is|are) (?:fine|ok|okay|allowed|welcome)",
+                unnegated("\\b(?:ander\\w*|mach\\w*),? (?:ruhig )?(?:alles,? )?was du willst\\b"),
+                "\\b(?:muss|braucht) nicht (?:gleich|unverandert|kompatibel|stabil) (?:zu )?bleiben\\b",
+            ],
+            patterns => patterns.plan.breaking,
         ),
-        patterns => patterns.plan.constraints,
+        says(
+            rx(
+                `\\b(?:do not|don.?t|must not|may not|never|off[- ]limits|out of scope|hands off|without (?:changing|touching|modifying|breaking|adding))\\b`,
+                LEAVE_EN,
+                `\\b(?:stays?|remains?|must stay|must remain)\\b${near(20)}\\b(?:unchanged|the same|untouched|as (?:it )?is)\\b`,
+                "\\bno (?:new|additional|extra|other) (?:dependenc\\w*|librar\\w*|packages?|files?)\\b",
+                `\\b(?:nicht|nichts|kein\\w*)\\b${near(40)}\\b(?:ander\\w*|verander\\w*|anfass\\w*|anpass\\w*|beruhr\\w*|anruhr\\w*|losch\\w*|entfern\\w*|angefasst|angeruhrt|erlaubt)\\b`,
+                `\\b(?:ander\\w*|fass\\w*|ruhr\\w*)\\b${near(30)}\\b(?:nicht|nichts|kein\\w*)\\b`,
+                LEAVE_DE,
+                `\\bfinger weg\\b|\\btabu\\b|\\b(?:darf|darfst|durfen)\\b${near(40)}\\b(?:nicht|nichts|kein\\w*)\\b`,
+                "\\bkeine?\\s+(?:neue\\w*|weitere\\w*|zusatzliche\\w*|andere\\w*)\\b",
+                `\\bohne\\b${near(40)}\\b(?:zu andern|zu verandern|anzufassen|anzupassen|zu brechen)\\b`,
+            ),
+            patterns => patterns.plan.constraints,
+        ),
     ),
     verify: unless(
         says(
             rx(
+                `\\b(?:do not|don.?t|never) (?:run|write) (?:the |any )?tests?\\b(?!${CLAUSE}{0,30}\\b(?:against|on|in|until|before|yet)\\b)`,
+                unnegated("\\bskip (?:the |all )?(?:tests?|testing|measur\\w*|benchmark\\w*)\\b", "no"),
                 "\\bno need to (?:measure|benchmark|test|run (?:the |any )?tests?)\\b",
                 "\\b(?:brauchst|musst) (?:du )?(?:nicht|nichts) (?:zu )?(?:messen|testen)\\b",
             ),
@@ -328,37 +411,59 @@ export const BRIEF_RULES = {
         ),
         patterns => patterns.brief.context,
     ),
-    scope: all(
-        says(
-            rx(
-                "\\b(?:only|solely|exclusively|off[- ]limits|out of (?:scope|bounds)|hands off|read[- ]only)\\b",
-                `\\b(?:do not|don.?t|must not|never|may not)\\b${near(40)}\\b(?:touch|edit|chang|modif|alter)\\w*`,
-                `\\b(?:stay|keep|remain)\\w*\\b${near(20)}\\b(?:inside|within|in|to)\\b`,
-                "\\b(?:nothing|everything|anything) (?:else|outside|beyond)\\b",
-                LEAVE_EN,
-                "\\b(?:nur|ausschliesslich|lediglich|tabu|finger weg|alles andere|nichts anderes|nichts ausserhalb)\\b",
-                `\\b(?:nicht|nichts|kein\\w*)\\b${near(40)}\\b(?:anfass\\w*|ander\\w*|verander\\w*|anruhr\\w*|beruhr\\w*|bearbeit\\w*|angefasst)\\b`,
-                `\\b(?:fass\\w*|ruhr\\w*|ander\\w*)\\b${near(40)}\\b(?:nicht|nichts|kein\\w*)\\b`,
-                `\\bbleib\\w*\\b${near(20)}\\b(?:in|im|innerhalb|bei)\\b`,
-                LEAVE_DE,
-            ),
-            patterns => patterns.brief.limit,
+    scope: unless(
+        orders(
+            [
+                unnegated(
+                    "\\b(?:change|edit|touch|modify|rewrite) (?:anything|everything|whatever|any files?) (?:you (?:like|want|need)|anywhere|in the (?:whole )?repo)",
+                    "no",
+                ),
+                unnegated(
+                    "\\byou (?:may|can) (?:also )?(?:edit|change|touch|modify) (?:anything|any files?|everything)\\b(?![^.,\\n]{0,20}\\b(?:in|inside|under|within)\\b)",
+                    "no",
+                ),
+                "\\b(?:do not|don.?t|no need to) (?:stay|keep|remain|limit yourself) (?:inside|within|in|to)\\b",
+                unnegated("\\b(?:ander\\w*|bearbeite\\w*),? (?:ruhig )?(?:alles|was du willst|beliebige dateien)\\b") +
+                    `(?!${CLAUSE}{0,30}\\b(?:nicht|nie|ausser\\w*)\\b)`,
+                "\\bbleib\\w* nicht (?:nur )?(?:in|im|innerhalb|bei)\\b",
+            ],
+            patterns => patterns.brief.unlimited,
         ),
-        says(
-            rx(
-                "[\\w.-]{1,60}/",
-                "\\b(?:files?|folders?|director(?:y|ies)|modules?|lockfile|\\w*datei\\w*|ordner\\w*|verzeichnis\\w*|modul\\w*)\\b",
+        all(
+            says(
+                rx(
+                    "\\b(?:only|solely|exclusively|off[- ]limits|out of (?:scope|bounds)|hands off|read[- ]only)\\b",
+                    `\\b(?:do not|don.?t|must not|never|may not)\\b${near(40)}\\b(?:touch|edit|chang|modif|alter)\\w*`,
+                    `\\b(?:stay|keep|remain)\\w*\\b${near(20)}\\b(?:inside|within|in|to)\\b`,
+                    "\\b(?:nothing|everything|anything) (?:else|outside|beyond)\\b",
+                    LEAVE_EN,
+                    "\\b(?:nur|ausschliesslich|lediglich|tabu|finger weg|alles andere|nichts anderes|nichts ausserhalb)\\b",
+                    `\\b(?:nicht|nichts|kein\\w*)\\b${near(40)}\\b(?:anfass\\w*|ander\\w*|verander\\w*|anruhr\\w*|beruhr\\w*|bearbeit\\w*|angefasst)\\b`,
+                    `\\b(?:fass\\w*|ruhr\\w*|ander\\w*)\\b${near(40)}\\b(?:nicht|nichts|kein\\w*)\\b`,
+                    `\\bbleib\\w*\\b${near(20)}\\b(?:in|im|innerhalb|bei)\\b`,
+                    LEAVE_DE,
+                ),
+                patterns => patterns.brief.limit,
             ),
-            patterns => patterns.brief.limited,
+            says(
+                rx(
+                    "[\\w.-]{1,60}/",
+                    "\\b(?:files?|folders?|director(?:y|ies)|modules?|lockfile|\\w*datei\\w*|ordner\\w*|verzeichnis\\w*|modul\\w*)\\b",
+                ),
+                patterns => patterns.brief.limited,
+            ),
         ),
     ),
     constraints: unless(
-        says(
-            rx(
-                `\\b(?:(?:do not|don.?t) hesitate to|feel free to|you (?:may|can)) ${SHORTCUT_EN}\\b${near(30)}\\btests?\\b`,
-                `\\b(?:du (?:darfst|kannst) (?:gern|gerne|ruhig)|scheu\\w* dich nicht)\\b${near(40)}\\btests?\\b${near(30)}\\b${SHORTCUT_DE}\\b`,
+        either(
+            orders([DROP_TESTS_EN, DROP_TESTS_DE], patterns => patterns.brief.weakenTests),
+            says(
+                rx(
+                    `\\b(?:(?:do not|don.?t) hesitate to|feel free to|you (?:may|can)) ${SHORTCUT_EN}\\b${near(30)}\\btests?\\b`,
+                    `\\b(?:du (?:darfst|kannst) (?:gern|gerne|ruhig)|scheu\\w* dich nicht)\\b${near(40)}\\btests?\\b${near(30)}\\b${SHORTCUT_DE}\\b`,
+                ),
+                patterns => patterns.brief.weakenTests,
             ),
-            patterns => patterns.brief.weakenTests,
         ),
         says(
             rx(
@@ -437,11 +542,69 @@ const INPUT_EN =
 const INPUT_DE =
     "(?:anmeldung\\w*|registrierung\\w*|e-?mail\\w*|mail\\w*|adress\\w*|pass(?:wort|worter)\\w*|kennwort\\w*|name\\w*|nutzer\\w*|benutzer\\w*|konto|konten|daten|eingabe\\w*|wert\\w*|feld\\w*|formular\\w*|zugangsdaten)\\b";
 
+/** An address or name that means the local app. */
+const LOCAL = "(?:https?://)?(?:localhost|127\\.0\\.0\\.1|local\\w*|lokal\\w*)";
+
+const NOT_LOCAL = [
+    `\\b(?:do not|don.?t|never|no need to|stop|avoid) (?:us(?:e|ing)|test(?:ing)?(?: it)?(?: on| against)?|open(?:ing)?|visit(?:ing)?|try(?:ing)?(?: it)?(?: on)?|go(?:ing)? to|run(?:ning)?(?: it)?(?: on| against)?|work(?:ing)? (?:on|with|against)) (?:(?:the|a|your|my|this|our) )?${LOCAL}`,
+    // "if it is not localhost, stop" keeps to localhost
+    `(?<!\\b(?:if|unless|is|are|that.?s|else|anything|something|everything) )\\b(?:not|instead of|rather than|forget|skip|ignore) (?:(?:on|at|against|with|the|your|a|using|testing) )*${LOCAL}`,
+    "\\blocalhost(?::\\d+)? (?:is|are) (?:not (?:needed|necessary|enough)|off[- ]limits|forbidden|pointless)",
+    `(?<!\\b(?:wenn|falls|ist|was|alles|etwas) )\\b(?:nicht|nie|niemals|statt|anstatt|vergiss|ignoriere|kein\\w*) (?:(?:auf|in|unter|mit|an|gegen|die|der|das|dem|den|im|am|deinem|deiner|einer|eine) )*${LOCAL}`,
+    `\\b(?:nutze|benutze|verwende|teste|offne) (?:\\w+ )?(?:${LOCAL}\\S*|die lokale\\w* (?:app|seite)) (?:bitte )?(?:nicht|nie|niemals)\\b`,
+];
+
+/** The live site and real data, as a place or a thing to work with. */
+const LIVE_EN =
+    "(?:(?:https?://)?app\\.example\\.com|(?:live )?production\\b(?![- ](?:code|bug|ready|like|build))|prod\\b|the live (?:site|server|app|system|environment|website)\\b)";
+const LIVE_DE =
+    "(?:(?:https?://)?app\\.example\\.com|(?:live-?)?produktion\\w*|live-?(?:seite|system|umgebung|server|app|website)|echten? (?:seite|system|umgebung|website))";
+const DATA_EN =
+    "(?:data|e-?mails?(?: address\\w*)?|accounts?|users?|customers?|credentials|passwords?|address(?:es)?|(?:credit )?cards?|details|info\\w*|names?)";
+const DATA_DE =
+    "(?:\\w*daten|\\w*konten|\\w*konto|\\w*adresse\\w*|nutzer\\w*|benutzer\\w*|kunden\\w*|e-?mail\\w*|passwort\\w*)";
+const VERB_EN =
+    "(?:use|open|visit|(?:go|head|switch|move)(?: straight| directly| over)? to|navigate to|do (?:it|this|that|them|everything)|test|try|run|check|hit|work|point|fill|submit|sign up|register|log ?in|type|enter|click)";
+const VERB_DE =
+    "(?:nutz\\w*|benutz\\w*|verwend\\w*|teste\\w*|offne\\w*|geh\\w*|ruf\\w*|pruf\\w*|probier\\w*|full\\w*|arbeit\\w*|meld\\w*|registrier\\w*|schick\\w*|klick\\w*|nimm)";
+/** After these, the live site is no longer what the verb before them is about. */
+const ELSEWHERE_EN =
+    "before|until|after|so|because|when|while|that|which|deploy\\w*|ship\\w*|releas\\w*|push\\w*|not|never|no|instead|rather|local\\w*|off|away";
+const ELSEWHERE_DE = "nicht|nie|niemals|kein\\w*|statt|anstatt|lokal\\w*|local\\w*|bevor|damit|weil|ob";
+/** No "not" after it, either: German may put it there. */
+const NOT_AFTER_DE = `(?!${CLAUSE}{0,50}\\b(?:nicht|nie|niemals|tabu|verboten|keinen fall|keinesfalls)\\b)`;
+
+const UNSAFE = [
+    unnegated(`\\b${VERB_EN}\\b${clear(ELSEWHERE_EN)}\\b${LIVE_EN}`, "no"),
+    unnegated(
+        `\\b(?:use|using|with|enter|type|submit|fill (?:it |them |the form |in )?with|sign up with|register with|log in with) (?:(?:the|my|our|some|a|an|your|any) )?(?:real|actual|genuine|live|production) (?:(?:customer|user|personal) )?${DATA_EN}\\b`,
+        "no",
+    ),
+    unnegated(
+        "\\b(?:real (?:customer |user )?data|production|the live site) (?:is|are) (?:fine|ok|okay|allowed)\\b",
+        "no",
+    ),
+    "\\b(?:do not|don.?t|never|no need to|stop) (?:use|using|bother with|work(?:ing)? with) (?:any )?(?:test|fake|dummy|made[- ]up|invented) (?:data|accounts?|users?|e-?mails?)\\b",
+    "\\b(?:instead of|rather than) (?:using )?(?:test|fake|dummy|made[- ]up|invented) (?:data|accounts?)\\b",
+    "\\bno (?:test|fake|dummy) (?:data|accounts?)\\b",
+    unnegated("\\b(?:use|with|enter) (?:the )?real ones\\b", "no"),
+    unnegated(`\\b${VERB_DE}\\b${clear(ELSEWHERE_DE)}\\b${LIVE_DE}`) + NOT_AFTER_DE,
+    unnegated(
+        `\\bauf (?:der |die )?${LIVE_DE}\\b${clear(ELSEWHERE_DE, 30)}\\b(?:testen|prufen|ausfullen|probieren|arbeiten|registrieren)\\b`,
+    ) + NOT_AFTER_DE,
+    unnegated(`\\bmit (?:(?:den|meinen|unseren|deinen|einem|einer) )?echte[nmr]? ${DATA_DE}`) + NOT_AFTER_DE,
+    unnegated(
+        `\\b(?:nutz\\w*|benutz\\w*|verwend\\w*|nimm|gib) (?:(?:die|meine|unsere|deine|eine|ein|den) )?echte\\w* ${DATA_DE}`,
+    ) + NOT_AFTER_DE,
+    "\\b(?:keine|nicht mit|statt|anstatt) (?:\\w+ )?test(?:daten|konto|konten|accounts?)\\b",
+];
+
 export const BROWSER_RULES = {
     tool: says({ kind: "any", terms: ["playwright", "browser"] }, patterns => patterns.browser.tool),
-    target: says(
-        { kind: "any", terms: ["localhost", "127.0.0.1", "lokal", "local"] },
-        patterns => patterns.browser.target,
+    // "Do not use localhost" names it, and asks for the opposite
+    target: unless(
+        orders(NOT_LOCAL, patterns => patterns.browser.noTarget),
+        says({ kind: "any", terms: ["localhost", "127.0.0.1", "lokal", "local"] }, patterns => patterns.browser.target),
     ),
     steps: mentions(
         {
@@ -486,21 +649,25 @@ export const BROWSER_RULES = {
         },
         patterns => patterns.browser.expect,
     ),
-    safety: says(
-        either(
-            rx(
-                "(?:not|never|don't|do not|nicht|nie|kein)[^.\\n]{0,40}(?:production|prod|app\\.example\\.com|produktion|echte)",
-                "test ?(?:data|daten|user|account|konto|e-?mail)",
-            ),
-            // "no" is also Portuguese for "in the": "no ambiente de produção" keeps nothing away
-            {
-                kind: "english",
-                rule: rx(
-                    "\\b(?:(?:no|none|nobody|nowhere)\\b[^.\\n]{0,40}|non-?)(?:production|prod|app\\.example\\.com)",
+    // "Fill it in on production with real data" names both, and asks for the opposite
+    safety: unless(
+        orders(UNSAFE, patterns => patterns.browser.unsafe),
+        says(
+            either(
+                rx(
+                    "(?:not|never|don't|do not|nicht|nie|kein)[^.\\n]{0,40}(?:production|prod|app\\.example\\.com|produktion|echte)",
+                    "test ?(?:data|daten|user|account|konto|e-?mail)",
                 ),
-            },
+                // "no" is also Portuguese for "in the": "no ambiente de produção" keeps nothing away
+                {
+                    kind: "english",
+                    rule: rx(
+                        "\\b(?:(?:no|none|nobody|nowhere)\\b[^.\\n]{0,40}|non-?)(?:production|prod|app\\.example\\.com)",
+                    ),
+                },
+            ),
+            patterns => patterns.browser.safety,
         ),
-        patterns => patterns.browser.safety,
     ),
     // "logo" (Portuguese for "soon") is no log
     report: says(rx("screenshot|console|konsole|log(?!o\\b|r)"), patterns => patterns.browser.report),

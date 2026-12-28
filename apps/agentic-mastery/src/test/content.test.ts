@@ -219,7 +219,7 @@ describe.each(COURSES.map(course => [course.id, course] as const))("course %s", 
     it("has a permanent id (the first three equal their tier) and a sensible size", () => {
         if (CORE_COURSE_IDS.includes(course.id)) expect(course.id).toBe(course.tier);
         expect(course.levels.length).toBeGreaterThanOrEqual(10);
-        expect(course.levels.length).toBeLessThanOrEqual(16);
+        expect(course.levels.length).toBeLessThanOrEqual(20);
     });
 
     it("has de and en for every string, and no untranslated copies of prose", () => {

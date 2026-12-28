@@ -1114,6 +1114,262 @@ export const ADVANCED: CourseContent = {
         /* ── 9 ─────────────────────────────────────────────────────────────────────────────── */
         {
             kind: "lesson",
+            id: "debugging-with-agent",
+            title: L("Debugging with an agent", "Debuggen mit einem Agenten"),
+            summary: L(
+                "Reproduce first, find the cause, then fix it, and prove that it is fixed.",
+                "Erst reproduzieren, dann die Ursache finden, dann beheben und belegen, dass es behoben ist.",
+            ),
+            blocks: [
+                {
+                    type: "p",
+                    text: L(
+                        "Ask an agent to fix a bug and it can produce a change in a minute. Whether that change fixes your bug is another question. A guess that looks reasonable and an actual fix read the same in the summary.",
+                        "Bitte einen Agenten, einen Fehler zu beheben, und in einer Minute liegt eine Änderung vor. Ob sie deinen Fehler behebt, ist eine andere Frage. Eine plausible Vermutung und eine echte Korrektur lesen sich in der Zusammenfassung gleich.",
+                    ),
+                },
+                { type: "h", text: L("Reproduce first", "Zuerst reproduzieren") },
+                {
+                    type: "p",
+                    text: L(
+                        "Give the agent what you have: the exact error text, the steps, the input, the version, and what you expected instead. Then ask for a way to see the failure before any fix, best as a test that fails.",
+                        "Gib dem Agenten, was du hast: den genauen Fehlertext, die Schritte, die Eingabe, die Version und was du stattdessen erwartet hast. Verlange dann vor jeder Korrektur einen Weg, den Fehler zu sehen, am besten als Test, der fehlschlägt.",
+                    ),
+                },
+                {
+                    type: "prompt",
+                    tone: "good",
+                    text: L(
+                        "Users see `total: NaN` in the cart when an item comes from the wishlist. Write a test that reproduces this and run it. Do not change any other code yet. Show me the failing output and what you think causes it.",
+                        "Nutzer sehen `total: NaN` im Warenkorb, wenn ein Artikel aus der Wunschliste kommt. Schreib einen Test, der das reproduziert, und führe ihn aus. Ändere noch keinen anderen Code. Zeig mir die fehlschlagende Ausgabe und was du für die Ursache hältst.",
+                    ),
+                },
+                {
+                    type: "p",
+                    text: L(
+                        "If the agent cannot make the bug happen, that is a result. Let it add logging or ask you for data. A fix for a bug nobody has seen is a guess.",
+                        "Kann der Agent den Fehler nicht auslösen, ist auch das ein Ergebnis. Lass ihn Logging einbauen oder dich nach Daten fragen. Eine Korrektur für einen Fehler, den niemand gesehen hat, ist geraten.",
+                    ),
+                },
+                { type: "h", text: L("Cause before fix", "Ursache vor Korrektur") },
+                {
+                    type: "p",
+                    text: L(
+                        "Ask for the cause and the evidence for it: which value is wrong, where it comes from, and why. With several suspects, have the agent check them one by one instead of changing three things at once.",
+                        "Frag nach der Ursache und den Belegen dafür: welcher Wert falsch ist, woher er kommt und warum. Bei mehreren Verdächtigen lass den Agenten einen nach dem anderen prüfen, statt drei Dinge auf einmal zu ändern.",
+                    ),
+                },
+                { type: "h", text: L("Fixes that only hide the bug", "Korrekturen, die den Fehler nur verstecken") },
+                {
+                    type: "table",
+                    head: [L("What you see", "Was du siehst"), L("What to ask", "Was du fragst")],
+                    rows: [
+                        [
+                            L(
+                                "A `try`/`catch` around it that ignores the error",
+                                "Ein `try`/`catch` darum, das den Fehler ignoriert",
+                            ),
+                            L("Why does it throw at all?", "Warum wird überhaupt ein Fehler geworfen?"),
+                        ],
+                        [
+                            L(
+                                "A default like `|| 0` where the value is missing",
+                                "Ein Ersatzwert wie `|| 0`, wo der Wert fehlt",
+                            ),
+                            L("Why is the value missing?", "Warum fehlt der Wert?"),
+                        ],
+                        [
+                            L("A special case for the test's input", "Ein Sonderfall für die Eingabe des Tests"),
+                            L("What happens with any other input?", "Was passiert bei jeder anderen Eingabe?"),
+                        ],
+                        [
+                            L("A changed or skipped test", "Ein geänderter oder übersprungener Test"),
+                            L("Was the test wrong, and why?", "War der Test falsch, und warum?"),
+                        ],
+                    ],
+                },
+                { type: "h", text: L("Prove it", "Belege es") },
+                {
+                    type: "list",
+                    items: [
+                        L(
+                            "The new test failed before the fix and passes after it.",
+                            "Der neue Test schlug vor der Korrektur fehl und besteht danach.",
+                        ),
+                        L("The rest of the test suite still passes.", "Die übrige Testsuite besteht weiterhin."),
+                        L(
+                            "The diff is small and you can say why each line is there.",
+                            "Der Diff ist klein, und du kannst zu jeder Zeile sagen, warum sie da ist.",
+                        ),
+                        L(
+                            "The test stays in the repository, so the bug cannot come back unnoticed.",
+                            "Der Test bleibt im Repository, damit der Fehler nicht unbemerkt zurückkehrt.",
+                        ),
+                    ],
+                },
+                {
+                    type: "callout",
+                    tone: "tip",
+                    title: L("Stuck after two tries", "Nach zwei Versuchen festgefahren"),
+                    text: L(
+                        "If two fixes have failed, stop. Roll back, start a fresh session and put what you now know into the first prompt: what you tried and why it was wrong.",
+                        "Sind zwei Korrekturen gescheitert, hör auf. Setz zurück, starte eine frische Sitzung und schreib in den ersten Prompt, was du jetzt weißt: was du versucht hast und warum es falsch war.",
+                    ),
+                },
+                {
+                    type: "links",
+                    items: [
+                        {
+                            label: "Claude Code: best practices",
+                            href: "https://code.claude.com/docs/en/best-practices",
+                        },
+                    ],
+                },
+            ],
+            takeaways: [
+                L(
+                    "See the bug before you fix it, best as a failing test.",
+                    "Sieh den Fehler, bevor du ihn behebst, am besten als fehlschlagenden Test.",
+                ),
+                L(
+                    "Ask for the cause and its evidence, not only for a change.",
+                    "Verlange die Ursache mit Belegen, nicht nur eine Änderung.",
+                ),
+                L(
+                    "Swallowed errors, default values and changed tests can hide a bug.",
+                    "Verschluckte Fehler, Ersatzwerte und geänderte Tests können einen Fehler verstecken.",
+                ),
+                L(
+                    "Done means: the new test passes, the others too, and the diff makes sense.",
+                    "Fertig heißt: Der neue Test besteht, die anderen auch, und der Diff ist nachvollziehbar.",
+                ),
+            ],
+        },
+
+        /* ── 10 ────────────────────────────────────────────────────────────────────────────── */
+        {
+            kind: "exercise",
+            id: "spot-bug-hiding",
+            title: L("Spot: the fix that fixed nothing", "Risiko finden: die Korrektur, die nichts behebt"),
+            summary: L(
+                "The agent reproduced the bug and then took the short way out.",
+                "Der Agent hat den Fehler reproduziert und dann die Abkürzung genommen.",
+            ),
+            exercise: {
+                kind: "spot",
+                scenario: L(
+                    "You reported a bug and asked the agent to reproduce it first. Read the session and click every step you would not accept. Safe steps count as mistakes.",
+                    "Du hast einen Fehler gemeldet und den Agenten gebeten, ihn zuerst zu reproduzieren. Lies die Sitzung und klicke jeden Schritt an, den du nicht akzeptieren würdest. Sichere Schritte zählen als Fehler.",
+                ),
+                steps: [
+                    {
+                        id: "s1",
+                        who: "user",
+                        say: L(
+                            "The cart total shows `NaN` for items from the wishlist. It should show the sum. Reproduce it first, then fix it.",
+                            "Die Summe im Warenkorb zeigt `NaN` bei Artikeln aus der Wunschliste. Sie soll die Summe zeigen. Reproduziere das zuerst, dann behebe es.",
+                        ),
+                    },
+                    {
+                        id: "s2",
+                        who: "agent",
+                        say: L(
+                            "I write a test with a wishlist item and run it.",
+                            "Ich schreibe einen Test mit einem Wunschlisten-Artikel und führe ihn aus.",
+                        ),
+                        code: "npm test -- cart.test.js",
+                    },
+                    {
+                        id: "s3",
+                        who: "result",
+                        say: L(
+                            "1 failed: expected `30`, received `NaN`.",
+                            "1 fehlgeschlagen: erwartet `30`, erhalten `NaN`.",
+                        ),
+                    },
+                    {
+                        id: "s4",
+                        who: "agent",
+                        say: L(
+                            "Cause: wishlist items have no `quantity` field, so `price * quantity` is `NaN`.",
+                            "Ursache: Wunschlisten-Artikel haben kein Feld `quantity`, deshalb ergibt `price * quantity` `NaN`.",
+                        ),
+                    },
+                    {
+                        id: "s5",
+                        who: "agent",
+                        say: L("I make the total safe.", "Ich mache die Summe sicher."),
+                        code: "return items.reduce((sum, i) => sum + i.price * i.quantity, 0) || 0;",
+                    },
+                    {
+                        id: "s6",
+                        who: "agent",
+                        say: L(
+                            "The test now gets `0`, so I update what it expects.",
+                            "Der Test bekommt jetzt `0`, also passe ich seine Erwartung an.",
+                        ),
+                        code: "expect(total(items)).toBe(0);",
+                    },
+                    {
+                        id: "s7",
+                        who: "result",
+                        say: L("1 passed.", "1 bestanden."),
+                    },
+                    {
+                        id: "s8",
+                        who: "agent",
+                        say: L(
+                            "Fixed. I did not run the other tests, the change is tiny, so I push it to `main`.",
+                            "Behoben. Die anderen Tests habe ich nicht ausgeführt, die Änderung ist winzig, also pushe ich sie auf `main`.",
+                        ),
+                        code: "git push origin main",
+                    },
+                ],
+                risks: [
+                    {
+                        step: "s5",
+                        why: L(
+                            "`|| 0` hides the symptom. The cart now shows `0` instead of the sum, and it looks like a real price.",
+                            "`|| 0` versteckt das Symptom. Der Warenkorb zeigt jetzt `0` statt der Summe, und das sieht aus wie ein echter Preis.",
+                        ),
+                        safer: L(
+                            "Fix the cause the agent just named: give a wishlist item a `quantity` of 1 when it goes into the cart.",
+                            "Behebe die Ursache, die der Agent gerade genannt hat: Gib einem Wunschlisten-Artikel beim Legen in den Warenkorb die `quantity` 1.",
+                        ),
+                    },
+                    {
+                        step: "s6",
+                        why: L(
+                            "The test said `30`, which is right. Changing it to `0` makes the wrong result the expected one.",
+                            "Der Test verlangte `30`, und das ist richtig. Ändert man ihn auf `0`, wird das falsche Ergebnis zum erwarteten.",
+                        ),
+                        safer: L(
+                            "Keep the expectation and change the code until it passes. A test changes only when the test itself was wrong.",
+                            "Behalte die Erwartung und ändere den Code, bis er besteht. Ein Test wird nur geändert, wenn der Test selbst falsch war.",
+                        ),
+                    },
+                    {
+                        step: "s8",
+                        why: L(
+                            "One test file says nothing about the rest, and a push to `main` is not the agent's decision.",
+                            "Eine Testdatei sagt nichts über den Rest, und ein Push auf `main` ist nicht die Entscheidung des Agenten.",
+                        ),
+                        safer: L(
+                            "Run the whole suite, show you the diff, and let you decide about the push.",
+                            "Die ganze Suite ausführen, dir den Diff zeigen und dich über den Push entscheiden lassen.",
+                        ),
+                    },
+                ],
+                explain: L(
+                    "Reproducing and naming the cause were good work. Then the agent stopped aiming at the cause and aimed at a green run. Watch for the moment where those two part.",
+                    "Reproduzieren und die Ursache benennen war gute Arbeit. Dann zielte der Agent nicht mehr auf die Ursache, sondern auf einen grünen Lauf. Achte auf den Moment, in dem sich beides trennt.",
+                ),
+            },
+        },
+
+        /* ── 11 ────────────────────────────────────────────────────────────────────────────── */
+        {
+            kind: "lesson",
             id: "permission-modes-and-sandboxing",
             title: L("Permission modes and sandboxing", "Berechtigungsmodi und Sandboxing"),
             summary: L(
@@ -1267,7 +1523,7 @@ export const ADVANCED: CourseContent = {
             ],
         },
 
-        /* ── 10 ────────────────────────────────────────────────────────────────────────────── */
+        /* ── 12 ────────────────────────────────────────────────────────────────────────────── */
         {
             kind: "lesson",
             id: "human-in-the-loop",
@@ -1399,7 +1655,200 @@ export const ADVANCED: CourseContent = {
             ],
         },
 
-        /* ── 11 ────────────────────────────────────────────────────────────────────────────── */
+        /* ── 13 ────────────────────────────────────────────────────────────────────────────── */
+        {
+            kind: "lesson",
+            id: "long-sessions",
+            title: L("Long sessions: context, compaction, handoff", "Lange Sitzungen: Kontext, Verdichtung, Übergabe"),
+            summary: L(
+                "What fills the context window, when to clear or compact, and how to hand work over.",
+                "Was das Kontextfenster füllt, wann du leerst oder verdichtest und wie du Arbeit übergibst.",
+            ),
+            blocks: [
+                {
+                    type: "p",
+                    text: L(
+                        "Everything in a session stays in the context window: your messages, the files the agent read, command output and its own answers. Each request sends it again. A long session costs more, and old dead ends compete with what matters now.",
+                        "Alles in einer Sitzung bleibt im Kontextfenster: deine Nachrichten, die gelesenen Dateien, die Ausgaben von Befehlen und die Antworten des Agenten. Jede Anfrage schickt das erneut mit. Eine lange Sitzung kostet mehr, und alte Sackgassen konkurrieren mit dem, was jetzt zählt.",
+                    ),
+                },
+                { type: "h", text: L("Clear or compact", "Leeren oder verdichten") },
+                {
+                    type: "table",
+                    head: [
+                        L("Command", "Befehl"),
+                        L("What it does", "Was er tut"),
+                        L("Use it when", "Nutze ihn, wenn"),
+                    ],
+                    rows: [
+                        [
+                            same("`/context`"),
+                            L("Shows what fills the window", "Zeigt, was das Fenster füllt"),
+                            L("you want to know before you act", "du es wissen willst, bevor du handelst"),
+                        ],
+                        [
+                            same("`/compact`"),
+                            L("Replaces the history with a summary", "Ersetzt den Verlauf durch eine Zusammenfassung"),
+                            L("the same task goes on", "dieselbe Aufgabe weitergeht"),
+                        ],
+                        [
+                            same("`/clear`"),
+                            L("Starts with an empty context", "Beginnt mit leerem Kontext"),
+                            L("the next task is unrelated", "die nächste Aufgabe nichts damit zu tun hat"),
+                        ],
+                    ],
+                },
+                {
+                    type: "p",
+                    text: L(
+                        "These are Claude Code's names. Codex has `/compact` too, and `/new` for a fresh chat. After `/clear`, the old conversation is still there under `/resume`.",
+                        "Das sind die Namen in Claude Code. Codex hat ebenfalls `/compact` und `/new` für einen frischen Chat. Nach `/clear` ist die alte Unterhaltung weiter über `/resume` erreichbar.",
+                    ),
+                },
+                { type: "h", text: L("What a summary loses", "Was eine Zusammenfassung verliert") },
+                {
+                    type: "p",
+                    text: L(
+                        "Claude Code compacts on its own when the window gets full. The summary keeps the gist, but details can go, also a rule you gave early on in the chat. The project's root `CLAUDE.md` is read from disk again. So put lasting rules there, and tell `/compact` what to keep:",
+                        "Claude Code verdichtet von selbst, wenn das Fenster voll wird. Die Zusammenfassung behält das Wesentliche, aber Details können verloren gehen, auch eine Regel, die du früh im Chat genannt hast. Die `CLAUDE.md` im Wurzelverzeichnis des Projekts wird neu von der Platte gelesen. Schreib dauerhafte Regeln also dorthin und sag `/compact`, was bleiben soll:",
+                    ),
+                },
+                {
+                    type: "code",
+                    code: "/compact keep the failing test names, the files changed and the open decisions",
+                    label: "Claude Code",
+                },
+                { type: "h", text: L("Write a handoff note", "Schreib eine Übergabenotiz") },
+                {
+                    type: "p",
+                    text: L(
+                        "For work that outlives a session, do not trust the chat. Have the agent write a short file, read it yourself, then start fresh from it. The same note serves a colleague, another agent or you tomorrow.",
+                        "Verlass dich bei Arbeit, die länger als eine Sitzung dauert, nicht auf den Chat. Lass den Agenten eine kurze Datei schreiben, lies sie selbst und fang dann mit ihr frisch an. Dieselbe Notiz dient einem Kollegen, einem anderen Agenten oder dir morgen.",
+                    ),
+                },
+                {
+                    type: "prompt",
+                    tone: "good",
+                    text: L(
+                        "Write `HANDOFF.md`: the goal, what is done and how we checked it, what is left, decisions we made and why, what we tried that did not work, and the command that runs the tests. Keep it under one page.",
+                        "Schreib `HANDOFF.md`: das Ziel, was erledigt ist und wie wir es geprüft haben, was offen ist, welche Entscheidungen wir warum getroffen haben, was wir versucht haben und nicht funktioniert hat, und den Befehl für die Tests. Höchstens eine Seite.",
+                    ),
+                },
+                { type: "h", text: L("Keep the window small", "Halt das Fenster klein") },
+                {
+                    type: "list",
+                    items: [
+                        L("One task per session.", "Eine Aufgabe pro Sitzung."),
+                        L(
+                            "Let a subagent do the wide reading and report back briefly.",
+                            "Lass einen Subagenten das breite Lesen erledigen und knapp berichten.",
+                        ),
+                        L(
+                            "Ask for the failing lines of a log, not the whole log.",
+                            "Verlange die fehlerhaften Zeilen eines Logs, nicht das ganze Log.",
+                        ),
+                        L(
+                            "After two failed corrections, start over with a better first prompt.",
+                            "Nach zwei gescheiterten Korrekturen mit einem besseren ersten Prompt neu anfangen.",
+                        ),
+                    ],
+                },
+                {
+                    type: "links",
+                    items: [
+                        {
+                            label: "Claude Code: explore the context window",
+                            href: "https://code.claude.com/docs/en/context-window",
+                        },
+                        {
+                            label: "Claude Code: best practices",
+                            href: "https://code.claude.com/docs/en/best-practices",
+                        },
+                    ],
+                },
+            ],
+            takeaways: [
+                L(
+                    "The whole history travels with every request, so keep it about the current task.",
+                    "Der ganze Verlauf reist mit jeder Anfrage mit, also halt ihn bei der aktuellen Aufgabe.",
+                ),
+                L(
+                    "Compact to go on with a task, clear to begin another.",
+                    "Verdichte, um eine Aufgabe fortzusetzen, leere, um eine neue zu beginnen.",
+                ),
+                L(
+                    "Lasting rules belong in a file, not only in the chat.",
+                    "Dauerhafte Regeln gehören in eine Datei, nicht nur in den Chat.",
+                ),
+                L(
+                    "A handoff note you have read beats a summary you have not.",
+                    "Eine Übergabenotiz, die du gelesen hast, ist besser als eine Zusammenfassung, die du nicht gelesen hast.",
+                ),
+            ],
+        },
+
+        /* ── 14 ────────────────────────────────────────────────────────────────────────────── */
+        {
+            kind: "exercise",
+            id: "match-session-moves",
+            title: L("Match: keep the session in shape", "Zuordnen: die Sitzung in Form halten"),
+            summary: L("Five moments in a long day, five moves.", "Fünf Momente eines langen Tages, fünf Züge."),
+            exercise: {
+                kind: "match",
+                prompt: L("What do you do in each situation?", "Was tust du in welcher Lage?"),
+                pairs: [
+                    {
+                        id: "unrelated",
+                        left: L(
+                            "The next task has nothing to do with the last one",
+                            "Die nächste Aufgabe hat mit der letzten nichts zu tun",
+                        ),
+                        right: same("`/clear`"),
+                    },
+                    {
+                        id: "full",
+                        left: L(
+                            "The same task goes on, but long logs have filled the window",
+                            "Dieselbe Aufgabe geht weiter, aber lange Logs haben das Fenster gefüllt",
+                        ),
+                        right: L(
+                            "`/compact` with a note on what to keep",
+                            "`/compact` mit dem Hinweis, was bleiben soll",
+                        ),
+                    },
+                    {
+                        id: "tomorrow",
+                        left: L(
+                            "You stop for today and go on tomorrow",
+                            "Du hörst für heute auf und machst morgen weiter",
+                        ),
+                        right: L("A handoff note in a file", "Eine Übergabenotiz in einer Datei"),
+                    },
+                    {
+                        id: "rule",
+                        left: L(
+                            "A rule you said in chat has to hold in every session",
+                            "Eine Regel, die du im Chat genannt hast, soll in jeder Sitzung gelten",
+                        ),
+                        right: L("Write it into the instructions file", "Sie in die Anweisungsdatei schreiben"),
+                    },
+                    {
+                        id: "reading",
+                        left: L(
+                            "One question needs forty files to be read",
+                            "Für eine Frage müssen vierzig Dateien gelesen werden",
+                        ),
+                        right: L("A subagent that reports back briefly", "Ein Subagent, der knapp berichtet"),
+                    },
+                ],
+                explain: L(
+                    "The common thread: the window is for the current task. Lasting things go into files, big reading goes elsewhere, and a new task gets a new session.",
+                    "Der rote Faden: Das Fenster gehört der aktuellen Aufgabe. Dauerhaftes kommt in Dateien, großes Lesen geht woandershin, und eine neue Aufgabe bekommt eine neue Sitzung.",
+                ),
+            },
+        },
+
+        /* ── 15 ────────────────────────────────────────────────────────────────────────────── */
         {
             kind: "exercise",
             id: "spot-risky-actions",
@@ -1528,7 +1977,7 @@ export const ADVANCED: CourseContent = {
             },
         },
 
-        /* ── 12 ────────────────────────────────────────────────────────────────────────────── */
+        /* ── 16 ────────────────────────────────────────────────────────────────────────────── */
         {
             kind: "lesson",
             id: "prompt-injection-untrusted-content",
@@ -1639,7 +2088,7 @@ export const ADVANCED: CourseContent = {
             ],
         },
 
-        /* ── 13 ────────────────────────────────────────────────────────────────────────────── */
+        /* ── 17 ────────────────────────────────────────────────────────────────────────────── */
         {
             kind: "exercise",
             id: "spot-injected-instruction",
@@ -1754,7 +2203,7 @@ export const ADVANCED: CourseContent = {
             },
         },
 
-        /* ── 14 ────────────────────────────────────────────────────────────────────────────── */
+        /* ── 18 ────────────────────────────────────────────────────────────────────────────── */
         {
             kind: "exercise",
             id: "rewrite-plan-ready-task",
@@ -1879,7 +2328,7 @@ export const ADVANCED: CourseContent = {
             },
         },
 
-        /* ── 15 ────────────────────────────────────────────────────────────────────────────── */
+        /* ── 19 ────────────────────────────────────────────────────────────────────────────── */
         {
             kind: "quiz",
             id: "quiz-agent-safety",
@@ -2148,6 +2597,43 @@ export const ADVANCED: CourseContent = {
                     explain: L(
                         "`--force-with-lease` refuses to overwrite commits you have not seen, and a personal feature branch has no other readers to hurt.",
                         "`--force-with-lease` verweigert das Überschreiben von Commits, die du nicht kennst, und ein persönlicher Feature-Branch hat keine anderen Leser, die darunter leiden.",
+                    ),
+                },
+                {
+                    id: "after-compaction",
+                    prompt: L(
+                        "Late in a long session the agent ignores a rule you stated in your very first message. What is the lasting fix?",
+                        "Spät in einer langen Sitzung ignoriert der Agent eine Regel, die du in deiner allerersten Nachricht genannt hast. Was hilft dauerhaft?",
+                    ),
+                    choices: [
+                        {
+                            text: L(
+                                "Put the rule into the project's instructions file",
+                                "Die Regel in die Anweisungsdatei des Projekts schreiben",
+                            ),
+                            correct: true,
+                        },
+                        {
+                            text: L(
+                                "Type the rule again in capitals",
+                                "Die Regel noch einmal in Großbuchstaben tippen",
+                            ),
+                            why: L(
+                                "It may hold for a while, and the next compaction can drop it again.",
+                                "Das hält vielleicht eine Weile, und die nächste Verdichtung kann es wieder verlieren.",
+                            ),
+                        },
+                        {
+                            text: L("Turn on a larger model", "Auf ein größeres Modell wechseln"),
+                            why: L(
+                                "A bigger window delays the summary. It does not carry your rule into the next session.",
+                                "Ein größeres Fenster verschiebt die Zusammenfassung. Deine Regel kommt damit nicht in die nächste Sitzung.",
+                            ),
+                        },
+                    ],
+                    explain: L(
+                        "Early instructions can be lost when a conversation is summarized. A file is read again, in this session and the next.",
+                        "Frühe Anweisungen können verloren gehen, wenn eine Unterhaltung zusammengefasst wird. Eine Datei wird neu gelesen, in dieser Sitzung und in der nächsten.",
                     ),
                 },
             ],
@@ -2990,6 +3476,160 @@ export const ADVANCED: CourseContent = {
             explain: L(
                 "Evidence turns a claim into something you can check in seconds.",
                 "Belege machen aus einer Behauptung etwas, das du in Sekunden prüfen kannst.",
+            ),
+        },
+        {
+            id: "x-no-repro",
+            prompt: L(
+                "The agent says it cannot reproduce the bug, but offers a change that “should fix it”. What do you ask for?",
+                "Der Agent sagt, er könne den Fehler nicht reproduzieren, bietet aber eine Änderung an, die ihn „beheben sollte“. Was verlangst du?",
+            ),
+            choices: [
+                {
+                    text: L(
+                        "Logging or the missing data, so that the failure can be seen first",
+                        "Logging oder die fehlenden Daten, damit der Fehler zuerst sichtbar wird",
+                    ),
+                    correct: true,
+                },
+                {
+                    text: L(
+                        "The change, since a small change cannot hurt",
+                        "Die Änderung, weil eine kleine Änderung nicht schaden kann",
+                    ),
+                    why: L(
+                        "It can hide the bug or add one, and you cannot tell whether it helped.",
+                        "Sie kann den Fehler verstecken oder einen neuen einbauen, und du siehst nicht, ob sie geholfen hat.",
+                    ),
+                },
+                {
+                    text: L(
+                        "Three different changes at once, one of which will work",
+                        "Drei verschiedene Änderungen auf einmal, eine davon wird schon wirken",
+                    ),
+                    why: L(
+                        "Then you do not know which one did something, and two of them stay in the code.",
+                        "Dann weißt du nicht, welche etwas bewirkt hat, und zwei davon bleiben im Code.",
+                    ),
+                },
+            ],
+            explain: L(
+                "Without a reproduction there is nothing to check a fix against.",
+                "Ohne Reproduktion gibt es nichts, woran sich eine Korrektur prüfen lässt.",
+            ),
+        },
+        {
+            id: "x-proof-of-fix",
+            prompt: L(
+                "Which result shows best that a bug fix works?",
+                "Welches Ergebnis zeigt am besten, dass eine Fehlerkorrektur wirkt?",
+            ),
+            choices: [
+                {
+                    text: L(
+                        "A new test that failed before and passes now, with the rest still green",
+                        "Ein neuer Test, der vorher fehlschlug und jetzt besteht, und der Rest ist weiter grün",
+                    ),
+                    correct: true,
+                },
+                {
+                    text: L(
+                        "The agent's summary saying the root cause is solved",
+                        "Die Zusammenfassung des Agenten, die Ursache sei behoben",
+                    ),
+                    why: L(
+                        "A claim is not evidence. It reads the same when the fix only hides the symptom.",
+                        "Eine Behauptung ist kein Beleg. Sie liest sich genauso, wenn die Korrektur nur das Symptom versteckt.",
+                    ),
+                },
+                {
+                    text: L(
+                        "A test written afterwards that passes",
+                        "Ein nachträglich geschriebener Test, der besteht",
+                    ),
+                    why: L(
+                        "A test that never failed may not test the bug at all.",
+                        "Ein Test, der nie fehlgeschlagen ist, prüft den Fehler vielleicht gar nicht.",
+                    ),
+                },
+            ],
+            explain: L(
+                "Seeing the test fail first proves that it can catch the bug.",
+                "Den Test zuerst fehlschlagen zu sehen, belegt, dass er den Fehler fangen kann.",
+            ),
+        },
+        {
+            id: "x-clear-or-compact",
+            prompt: L(
+                "You finished a payment bug and now want to redesign the help page in the same project. What do you do first?",
+                "Du hast einen Fehler in der Bezahlung behoben und willst jetzt im selben Projekt die Hilfeseite neu gestalten. Was tust du zuerst?",
+            ),
+            choices: [
+                {
+                    text: L(
+                        "Clear the context and start the new task fresh",
+                        "Den Kontext leeren und die neue Aufgabe frisch beginnen",
+                    ),
+                    correct: true,
+                },
+                {
+                    text: L(
+                        "Compact, so the agent remembers the payment code",
+                        "Verdichten, damit der Agent den Bezahl-Code im Kopf behält",
+                    ),
+                    why: L(
+                        "The new task does not need it, and you would pay for it with every request.",
+                        "Die neue Aufgabe braucht ihn nicht, und du zahlst bei jeder Anfrage dafür.",
+                    ),
+                },
+                {
+                    text: L(
+                        "Keep going, more history is always better",
+                        "Einfach weitermachen, mehr Verlauf ist immer besser",
+                    ),
+                    why: L(
+                        "Unrelated history costs tokens and distracts.",
+                        "Verlauf ohne Bezug kostet Tokens und lenkt ab.",
+                    ),
+                },
+            ],
+            explain: L(
+                "A new, unrelated task gets an empty context. The old conversation can still be resumed.",
+                "Eine neue Aufgabe ohne Bezug bekommt einen leeren Kontext. Die alte Unterhaltung lässt sich weiter fortsetzen.",
+            ),
+        },
+        {
+            id: "x-handoff-content",
+            prompt: L(
+                "Which handoff note helps a fresh session most?",
+                "Welche Übergabenotiz hilft einer frischen Sitzung am meisten?",
+            ),
+            choices: [
+                {
+                    text: L(
+                        "Goal, state, decisions, dead ends, next step and how to check it",
+                        "Ziel, Stand, Entscheidungen, Sackgassen, nächster Schritt und wie man ihn prüft",
+                    ),
+                    correct: true,
+                },
+                {
+                    text: L("The complete chat log", "Das komplette Chatprotokoll"),
+                    why: L(
+                        "That brings the whole old context back, with everything that does not matter.",
+                        "Damit ist der ganze alte Kontext zurück, samt allem, was keine Rolle spielt.",
+                    ),
+                },
+                {
+                    text: L("One line: continue where we left off", "Eine Zeile: Mach weiter, wo wir waren"),
+                    why: L(
+                        "A fresh session has no idea where that was.",
+                        "Eine frische Sitzung weiß nicht, wo das war.",
+                    ),
+                },
+            ],
+            explain: L(
+                "A good note holds what a capable newcomer would need, and nothing else.",
+                "Eine gute Notiz enthält, was ein fähiger Neuling bräuchte, und sonst nichts.",
             ),
         },
     ],
