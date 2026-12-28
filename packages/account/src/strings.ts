@@ -1,4 +1,6 @@
 import { fillTemplate } from "@mastery/i18n/fillTemplate";
+
+import { OAUTH_PROVIDER_NAMES, type OAuthProvider } from "./billing";
 import { catalogString } from "@mastery/i18n/text";
 
 /**
@@ -101,8 +103,9 @@ export const accountStringsEn = {
     "error.password.required": "Enter your password.",
     "error.password.too_short": "Your password needs at least 8 characters.",
     "error.password.too_long": "That password is too long (at most 256 characters).",
-    googleSignIn: "Continue with Google",
-    orDivider: "or",
+    providerSignIn: "Continue with {provider}",
+    providersLabel: "Sign in with another account",
+    orDivider: "or with a username",
     forgotPassword: "Forgot your password?",
     resetTitle: "Reset your password",
     resetHint: "Enter the email you confirmed in your account. We send a link that works for one hour.",
@@ -119,11 +122,15 @@ export const accountStringsEn = {
     emailRemove: "Remove email",
     emailSent: "We sent a confirmation link to {email}.",
     currentPassword: "Current password",
-    googleSection: "Google",
-    googleLinked: "Linked. You can sign in with Google.",
-    googleLink: "Link Google account",
-    googleUnlink: "Unlink Google",
-    googleLinkedNotice: "Google is now linked to your account.",
+    providersSection: "Ways to sign in",
+    providerLinked: "Linked",
+    providerNotLinked: "Not linked",
+    providerLink: "Link",
+    providerUnlink: "Unlink",
+    providerLinkLabel: "Link {provider}",
+    providerUnlinkLabel: "Unlink {provider}",
+    providerLinkedNotice: "{provider} is now linked to your account.",
+    signInArtCaption: "One save, wherever you sign in.",
     purchasesSection: "Purchases",
     restorePurchases: "Restore purchases",
     restored: "Restored purchases: {count}.",
@@ -150,6 +157,11 @@ export const accountStringsEn = {
     proSection: "Dev Mastery Pro",
     proActive: "Pro is active on this account. Thank you!",
     proInactive: "Pro unlocks the pro levels, skins and a supporter badge in every app.",
+    supportProCosts: "The domains, servers and new levels cost money, and one developer pays for them.",
+    supportProNudge:
+        "{count} levels solved, nice! The domains, servers and new levels cost money, and one developer pays for them.",
+    supportProText: "The best way to support this: you get something back for it.",
+    supportOrDonate: "Or just donate",
     proSeeOffer: "See what Pro includes",
     proSkins: "Skins",
     proSkinDefault: "App look",
@@ -195,11 +207,12 @@ export const accountStringsEn = {
     wallSee: "See it",
     wallBadName: "Please choose another name.",
     wallFailed: "That didn't work. Try again later, or add your name on devmastery.org.",
-    "error.email_in_use": "Another account already uses this address.",
-    "error.google_in_use": "This Google account already belongs to another Dev Mastery account.",
-    "error.cancelled": "Google sign-in was cancelled.",
-    "error.google_failed": "Google sign-in did not work. Please try again.",
-    "error.google_unavailable": "Google sign-in is not available yet.",
+    "error.email_in_use":
+        "Another account already uses this address. Sign in to it the way you did before, then link this one there.",
+    "error.provider_in_use": "This {provider} account already belongs to another Dev Mastery account.",
+    "error.cancelled": "Sign-in was cancelled.",
+    "error.provider_failed": "Sign-in with {provider} did not work. Please try again.",
+    "error.provider_unavailable": "Sign-in with {provider} is not available yet.",
     "error.expired": "That sign-in took too long. Please try again.",
     "error.invalid_email": "That does not look like an email address.",
     "error.mail_limit": "Too many mails in one hour. Please try again later.",
@@ -314,8 +327,9 @@ export const accountStringsDe: AccountStrings = {
     "error.password.required": "Gib dein Passwort ein.",
     "error.password.too_short": "Dein Passwort braucht mindestens 8 Zeichen.",
     "error.password.too_long": "Dieses Passwort ist zu lang (höchstens 256 Zeichen).",
-    googleSignIn: "Weiter mit Google",
-    orDivider: "oder",
+    providerSignIn: "Weiter mit {provider}",
+    providersLabel: "Mit einem anderen Konto anmelden",
+    orDivider: "oder mit Benutzername",
     forgotPassword: "Passwort vergessen?",
     resetTitle: "Passwort zurücksetzen",
     resetHint:
@@ -333,11 +347,15 @@ export const accountStringsDe: AccountStrings = {
     emailRemove: "E-Mail entfernen",
     emailSent: "Wir haben einen Bestätigungslink an {email} geschickt.",
     currentPassword: "Aktuelles Passwort",
-    googleSection: "Google",
-    googleLinked: "Verknüpft. Du kannst dich mit Google anmelden.",
-    googleLink: "Google-Konto verknüpfen",
-    googleUnlink: "Google trennen",
-    googleLinkedNotice: "Google ist jetzt mit deinem Konto verknüpft.",
+    providersSection: "Anmeldewege",
+    providerLinked: "Verknüpft",
+    providerNotLinked: "Nicht verknüpft",
+    providerLink: "Verknüpfen",
+    providerUnlink: "Trennen",
+    providerLinkLabel: "{provider} verknüpfen",
+    providerUnlinkLabel: "{provider} trennen",
+    providerLinkedNotice: "{provider} ist jetzt mit deinem Konto verknüpft.",
+    signInArtCaption: "Ein Spielstand, egal wie du dich anmeldest.",
     purchasesSection: "Käufe",
     restorePurchases: "Käufe wiederherstellen",
     restored: "Wiederhergestellte Käufe: {count}.",
@@ -364,6 +382,11 @@ export const accountStringsDe: AccountStrings = {
     proSection: "Dev Mastery Pro",
     proActive: "Pro ist in diesem Konto aktiv. Danke dir!",
     proInactive: "Pro schaltet die Pro-Level, Skins und ein Supporter-Abzeichen in jeder App frei.",
+    supportProCosts: "Domains, Server und neue Level kosten Geld, und ein einzelner Entwickler bezahlt sie.",
+    supportProNudge:
+        "{count} Level gelöst, stark! Domains, Server und neue Level kosten Geld, und ein einzelner Entwickler bezahlt sie.",
+    supportProText: "So unterstützt du am besten: Du bekommst etwas dafür.",
+    supportOrDonate: "Oder einfach spenden",
     proSeeOffer: "Ansehen, was Pro enthält",
     proSkins: "Skins",
     proSkinDefault: "App-Look",
@@ -410,11 +433,12 @@ export const accountStringsDe: AccountStrings = {
     wallSee: "Ansehen",
     wallBadName: "Nimm bitte einen anderen Namen.",
     wallFailed: "Das hat nicht geklappt. Versuch es später noch mal oder trag dich auf devmastery.org ein.",
-    "error.email_in_use": "Ein anderes Konto nutzt diese Adresse schon.",
-    "error.google_in_use": "Dieses Google-Konto gehört schon zu einem anderen Dev-Mastery-Konto.",
-    "error.cancelled": "Die Anmeldung mit Google wurde abgebrochen.",
-    "error.google_failed": "Die Anmeldung mit Google hat nicht geklappt. Bitte versuch es nochmal.",
-    "error.google_unavailable": "Die Anmeldung mit Google ist noch nicht verfügbar.",
+    "error.email_in_use":
+        "Ein anderes Konto nutzt diese Adresse schon. Melde dich dort an wie bisher und verknüpfe diesen Weg dann.",
+    "error.provider_in_use": "Dieses {provider}-Konto gehört schon zu einem anderen Dev-Mastery-Konto.",
+    "error.cancelled": "Die Anmeldung wurde abgebrochen.",
+    "error.provider_failed": "Die Anmeldung mit {provider} hat nicht geklappt. Bitte versuch es nochmal.",
+    "error.provider_unavailable": "Die Anmeldung mit {provider} ist noch nicht verfügbar.",
     "error.expired": "Die Anmeldung hat zu lange gedauert. Bitte versuch es nochmal.",
     "error.invalid_email": "Das sieht nicht nach einer E-Mail-Adresse aus.",
     "error.mail_limit": "Zu viele Mails in einer Stunde. Bitte versuch es später nochmal.",
@@ -461,6 +485,12 @@ function isKey(key: string): key is AccountStringKey {
 
 /** Turns an API error code (and the reason some carry) into something a person can act on. */
 export function describeAccountError(t: AccountTranslate, code: string, reason?: string): string {
+    // "github_in_use", "apple_failed", …: one sentence per problem, with the provider's name in it.
+    const oauth = /^(google|github|apple)_(in_use|failed|unavailable)$/.exec(code);
+    if (oauth) {
+        const provider = OAUTH_PROVIDER_NAMES[oauth[1] as OAuthProvider];
+        return t(`error.provider_${oauth[2]}` as AccountStringKey, { provider });
+    }
     if (code === "invalid_username" && reason) {
         const key = `error.username.${reason}`;
         if (isKey(key)) return t(key);

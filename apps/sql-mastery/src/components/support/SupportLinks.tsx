@@ -6,7 +6,16 @@ import { Coffee, Github } from "lucide-react";
 import { useI18n } from "~/contexts/LanguageContext";
 
 /** The two places to sponsor, as the arcade buttons Git Mastery's dialog uses. */
-export function SupportLinks({ onFollow, className = "" }: { onFollow?: () => void; className?: string }) {
+export function SupportLinks({
+    onFollow,
+    className = "",
+    quiet = false,
+}: {
+    onFollow?: () => void;
+    className?: string;
+    /** Below the Pro offer: donating is the second choice, so neither button is the gold one. */
+    quiet?: boolean;
+}) {
     const { t } = useI18n();
     return (
         <div className={`flex flex-col gap-3 sm:flex-row ${className}`}>
@@ -15,7 +24,7 @@ export function SupportLinks({ onFollow, className = "" }: { onFollow?: () => vo
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={onFollow}
-                className="btn-arcade btn-arcade-gold btn-arcade-sm flex-1">
+                className={`btn-arcade btn-arcade-sm flex-1 ${quiet ? "btn-arcade-night" : "btn-arcade-gold"}`}>
                 <Github className="h-4 w-4" aria-hidden="true" />
                 {t("support.github")}
             </a>

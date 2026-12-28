@@ -5,8 +5,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import {
     createBillingClient,
     currentReturnTo,
+    oauthBind,
     takeReturnSignal,
     type BillingClient,
+    type OAuthProvider,
     type ReturnSignal,
 } from "./billing";
 import { normalizeBaseUrl, type ApiResult, type AuthSuccess } from "./client";
@@ -15,12 +17,12 @@ import { HallOfFameCard } from "./ui/HallOfFameAsk";
 import { ProSkinEffect } from "./ui/ProSkinEffect";
 
 /**
- * The account routes every app shares, whoever keeps the session: email, password reset, Google
- * sign-in, buying Pro and the Pro skins.
+ * The account routes every app shares, whoever keeps the session: email, password reset, sign-in
+ * with Google, GitHub or Apple, buying Pro and the Pro skins.
  *
  * `<AuthProvider>` (every level app) provides this from its engine. Git Mastery and the hub keep
  * their sessions their own way and wrap their pages in `<AccountServicesProvider>` instead, so the
- * same Google button, "forgot password", email section and Pro section work there too.
+ * same provider buttons, "forgot password", email section and Pro section work there too.
  */
 
 export interface AccountServices {
@@ -36,13 +38,14 @@ export interface AccountServices {
     /** Run a call with the session's token; a rejected token signs out. */
     authed<T>(call: (token: string) => Promise<ApiResult<T>>): Promise<ApiResult<T>>;
     /**
-     * What the Worker said when it sent the browser back here (Google, Checkout), read once on load.
-     * A Google sign-in code is already exchanged by the time this is set; it shows up as `login`.
+     * What the Worker said when it sent the browser back here (a provider, Checkout), read once on
+     * load. A sign-in or link code is already exchanged by the time this is set; it shows up as
+     * `login` or `linked`.
      */
     returnSignal: ReturnSignal;
     clearReturnSignal(): void;
-    /** Send the browser to Google. With `link`, adds Google to the signed-in account instead. */
-    signInWithGoogle(options?: { link?: boolean }): Promise<ApiResult<{ url: string }>>;
+    /** Send the browser to a provider. With `link`, adds it to the signed-in account instead. */
+    signInWith(provider: OAuthProvider, options?: { link?: boolean }): Promise<ApiResult<{ url: string }>>;
 }
 
 const ServicesContext = createContext<AccountServices | null>(null);
@@ -63,9 +66,9 @@ export function AccountServicesContext({ value, children }: { value: AccountServ
 }
 
 /**
- * Coming back from Google or Checkout: the fragment is read once and taken off the address. A
- * Google sign-in hands over a one-time code, traded here for a session like a password sign-in,
- * and given to `accept`.
+ * Coming back from a provider or Checkout: the fragment is read once and taken off the address. A
+ * sign-in hands over a one-time code, traded here for a session like a password sign-in, and given to
+ * `accept`; a link code is traded for the link itself.
  */
 export function useReturnSignal(
     enabled: boolean,
@@ -80,23 +83,29 @@ export function useReturnSignal(
         if (!enabled) return;
         const signal = takeReturnSignal();
         if (!signal) return;
-        if (signal.kind !== "login") {
+        if (signal.kind !== "login" && signal.kind !== "link") {
             setReturnSignal(signal);
             return;
         }
         let live = true;
-        void billing.exchangeGoogleCode(signal.code).then(result => {
-            if (!live) return;
-            if (result.ok) {
-                acceptRef.current(result);
-                setReturnSignal(signal);
-            } else {
-                setReturnSignal({
-                    kind: "auth-error",
-                    code: result.code === "invalid_token" ? "expired" : result.code,
-                });
-            }
+        const failed = (code: string): ReturnSignal => ({
+            kind: "auth-error",
+            code: code === "invalid_token" ? "expired" : code,
         });
+        if (signal.kind === "link") {
+            void billing.linkOAuthCode(signal.code, oauthBind()).then(result => {
+                if (!live) return;
+                setReturnSignal(result.ok ? { kind: "linked", provider: result.linked } : failed(result.code));
+            });
+        } else {
+            void billing.exchangeOAuthCode(signal.code, oauthBind()).then(result => {
+                if (!live) return;
+                if (result.ok) {
+                    acceptRef.current(result);
+                    setReturnSignal(signal);
+                } else setReturnSignal(failed(result.code));
+            });
+        }
         return () => {
             live = false;
         };
@@ -106,16 +115,14 @@ export function useReturnSignal(
     return { returnSignal, clearReturnSignal };
 }
 
-/** "Continue with Google": the start call, then off to Google. */
-export function useGoogleStart(
-    billing: BillingClient,
-    authed: AccountServices["authed"],
-): AccountServices["signInWithGoogle"] {
+/** "Continue with …": the start call, then off to the provider. */
+export function useOAuthStart(billing: BillingClient, authed: AccountServices["authed"]): AccountServices["signInWith"] {
     return useCallback(
-        async (options?: { link?: boolean }) => {
+        async (provider: OAuthProvider, options?: { link?: boolean }) => {
+            const bind = oauthBind();
             const start = options?.link
-                ? await authed(token => billing.startGoogle(currentReturnTo(), { link: true, token }))
-                : await billing.startGoogle(currentReturnTo());
+                ? await authed(token => billing.startOAuth(provider, currentReturnTo(), { bind, link: true, token }))
+                : await billing.startOAuth(provider, currentReturnTo(), { bind });
             if (start.ok) window.location.assign(start.url);
             return start;
         },
@@ -129,7 +136,7 @@ export interface AccountServicesProviderProps {
     language: string;
     /** The session the app keeps, or null when signed out. */
     session: { token: string; username: string } | null;
-    /** A Google sign-in came back with a session: store it the app's way. */
+    /** A provider sign-in came back with a session: store it the app's way. */
     onSession(session: AuthSuccess): void;
     /** The Worker refused the token: forget the session. */
     onExpired?(): void;
@@ -173,7 +180,7 @@ export function AccountServicesProvider({
     );
     const authed = appAuthed ?? ownAuthed;
     const { returnSignal, clearReturnSignal } = useReturnSignal(enabled, billing, onSession);
-    const signInWithGoogle = useGoogleStart(billing, authed);
+    const signInWith = useOAuthStart(billing, authed);
     const username = session?.username ?? null;
 
     const value = useMemo<AccountServices>(
@@ -187,9 +194,9 @@ export function AccountServicesProvider({
             authed,
             returnSignal,
             clearReturnSignal,
-            signInWithGoogle,
+            signInWith,
         }),
-        [enabled, username, language, t, billing, authed, returnSignal, clearReturnSignal, signInWithGoogle],
+        [enabled, username, language, t, billing, authed, returnSignal, clearReturnSignal, signInWith],
     );
     return (
         <AccountServicesContext value={value}>

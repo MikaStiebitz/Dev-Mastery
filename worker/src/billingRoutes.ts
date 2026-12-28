@@ -18,7 +18,7 @@
 import { type Authed } from "./authCore";
 import { hasAccess, offerFor, parseSku, publicCatalog, skuId } from "./billing";
 import { proThanksMail, requestLanguage, sendMail, type MailLanguage } from "./mail";
-import { safeReturnTo } from "./googleAuth";
+import { safeReturnTo } from "./oauth";
 import { errorResponse, json, nowSeconds, readJson } from "./http";
 import { billingGate } from "./ratelimit";
 import {

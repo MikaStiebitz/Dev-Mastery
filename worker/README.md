@@ -640,13 +640,29 @@ records), keep `EMAIL_FROM` on that domain. Email Sending works on the Workers F
 quota shows in the dashboard). Without the `send_email` binding the routes answer
 `email_unavailable`.
 
-**Google** (`src/googleAuth.ts`). Authorization code flow with PKCE, state and nonce, run by the
-Worker for every app; the app gets a two-minute one-time code in the URL fragment and posts it to
-`/v1/auth/google/exchange` for a normal session. An address match never signs into an existing
-account: linking happens from a signed-in account. Setup: a Google Cloud OAuth client (type "Web
-application") with the redirect URI `https://api.devmastery.org/v1/auth/google/callback` (and
-`http://localhost:8787/v1/auth/google/callback` for `wrangler dev`), its id in `GOOGLE_CLIENT_ID`
-(a var, it is public) and `npx wrangler secret put GOOGLE_CLIENT_SECRET`.
+**Sign in with Google, GitHub or Apple** (`src/oauth.ts`, what differs per provider in
+`src/oauthProviders.ts`). Authorization code flow run by the Worker for every app, with state, PKCE
+(Google, GitHub) and a nonce (Google, Apple). The app gets a two-minute one-time code in the URL
+fragment and posts it to `/v1/auth/oauth/exchange` for a normal session, together with a random value
+it keeps in its own storage (`bind`), so a sign-in or link started in one browser cannot be finished
+in another. An address match never signs into an existing account: linking happens from a signed-in
+account. Only the provider's account id and a verified address are stored; usernames are made up
+(`learner` and digits). Google's id lives in `users.google_sub`, GitHub's and Apple's in
+`oauth_identities` (migration `0018`). `GET /v1/auth/providers` tells the apps which buttons to show:
+a provider appears once its variables and its secret are set, GitHub and Apple also only once `0018`
+is applied.
+
+| Provider | Set up at | Vars in `wrangler.jsonc` | Secret | Callback (all under `https://api.devmastery.org`) |
+| -------- | --------- | ------------------------ | ------ | ------------------------------------------------- |
+| Google | Google Cloud, OAuth client "Web application" | `GOOGLE_CLIENT_ID` | `GOOGLE_CLIENT_SECRET` | `/v1/auth/google/callback` |
+| GitHub | github.com/settings/developers, OAuth app | `GITHUB_CLIENT_ID` | `GITHUB_CLIENT_SECRET` | `/v1/auth/github/callback` |
+| Apple | Apple Developer: App ID, Services ID, key | `APPLE_CLIENT_ID` (the Services ID), `APPLE_TEAM_ID`, `APPLE_KEY_ID` | `APPLE_PRIVATE_KEY` (the whole `.p8` file) | `/v1/auth/apple/callback` |
+
+`npx wrangler secret put <NAME>` sets a secret. The GitHub and Apple secrets are not in
+`secrets.required`, so a deploy without them works and only hides the button; for `wrangler dev` add
+them to `secrets.required` locally or pass them with `--var`. Mail to Apple's private relay addresses
+needs `devmastery.org` and `no-reply@devmastery.org` registered as email sources in the Apple
+developer account.
 
 **Buying** (`src/billing.ts`, `src/billingRoutes.ts`, `src/stripe.ts`). Stripe Checkout with inline
 prices from `src/billing.ts`, one-time payments, Managed Payments (Stripe as merchant of record) when
@@ -663,7 +679,7 @@ answers `billing_unavailable`, and sandbox webhook events (`livemode: false`) ar
 Stripe's test card cannot buy real Pro. While the shop is closed, the apps lock nothing: the Pro
 locks switch on only once the catalog says `enabled: true`.
 
-All three new secrets are listed under `secrets.required` in `wrangler.jsonc`, so `wrangler dev`
+The Google and Stripe secrets are listed under `secrets.required` in `wrangler.jsonc`, so `wrangler dev`
 reads them from `.dev.vars` and `wrangler deploy` refuses to run until each is set. Set them before
 the first deploy of this code.
 

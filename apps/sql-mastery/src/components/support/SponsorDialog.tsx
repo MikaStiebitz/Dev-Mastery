@@ -1,5 +1,6 @@
 "use client";
 
+import { ProSupportOffer, useProSupport } from "@mastery/account/ProSupport";
 import type { RedeemResult } from "@mastery/supporter/store";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@mastery/ui/dialog";
 import { Coffee, Heart, Palette, Server, Sparkles, Terminal, Unlock } from "lucide-react";
@@ -111,6 +112,7 @@ function RedeemForm() {
 function SponsorContent() {
     const { t } = useI18n();
     const supporter = useSupporter();
+    const proOffer = useProSupport();
 
     if (supporter) {
         return (
@@ -161,19 +163,23 @@ function SponsorContent() {
                     <Heart className="h-7 w-7 fill-current" />
                 </span>
                 <DialogTitle>{t("support.title")}</DialogTitle>
-                <DialogDescription className="text-base">{t("support.lead")}</DialogDescription>
+                <DialogDescription className="text-base">{proOffer?.costs ?? t("support.lead")}</DialogDescription>
             </DialogHeader>
-            <div className="mt-5">
-                <Reasons
-                    compact
-                    items={[
-                        { icon: Server, label: t("support.hosting") },
-                        { icon: Sparkles, label: t("support.development") },
-                        { icon: Unlock, label: t("support.openSource") },
-                    ]}
-                />
-            </div>
-            <SupportLinks className="mt-6" />
+            {proOffer ? (
+                <ProSupportOffer className="mt-5" />
+            ) : (
+                <div className="mt-5">
+                    <Reasons
+                        compact
+                        items={[
+                            { icon: Server, label: t("support.hosting") },
+                            { icon: Sparkles, label: t("support.development") },
+                            { icon: Unlock, label: t("support.openSource") },
+                        ]}
+                    />
+                </div>
+            )}
+            <SupportLinks className={proOffer ? "mt-3" : "mt-6"} quiet={proOffer !== null} />
             {supporterCodesConfigured() && <RedeemForm />}
             <p className="text-gm-ink-dim mt-4 flex items-center justify-center gap-2 text-center text-xs">
                 <Coffee className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

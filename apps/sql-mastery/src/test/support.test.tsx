@@ -1,4 +1,6 @@
 import "@testing-library/jest-dom/vitest";
+import { AccountServicesProvider } from "@mastery/account/services";
+import { resetShopOpenForTests } from "@mastery/account/shopOpen";
 import * as code from "@mastery/supporter/code";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -251,5 +253,47 @@ describe("the texts", () => {
         for (const key of Object.keys(en).filter(key => key.startsWith("support."))) {
             expect(de[key as keyof typeof en], key).toBeTruthy();
         }
+    });
+});
+
+describe("Pro comes before donating", () => {
+    /** The dialog inside an account layer whose Worker does or does not sell Pro. */
+    const openWithShop = (enabled: boolean) => {
+        resetShopOpenForTests();
+        const catalog = { enabled, currency: "eur", pro: { sku: "pro", amount: 500 } };
+        const fetch = vi.fn(async () => new Response(JSON.stringify(catalog), { status: 200 }));
+        render(
+            <LanguageProvider>
+                <AccountServicesProvider
+                    baseUrl="https://api.example.test"
+                    language="en"
+                    session={null}
+                    onSession={() => undefined}
+                    fetch={fetch}>
+                    <SupportRoot>
+                        <SupportButton />
+                    </SupportRoot>
+                </AccountServicesProvider>
+            </LanguageProvider>,
+        );
+        fireEvent.click(screen.getByRole("button", { name: t("support.nav") }));
+        return fetch;
+    };
+
+    it("offers Pro above the donation links while Pro is on sale", async () => {
+        openWithShop(true);
+        const pro = await screen.findByRole("link", { name: "Get Pro" });
+        const sponsor = screen.getByRole("link", { name: t("support.github") });
+        expect(pro).toHaveAttribute("href", "https://devmastery.org/pro");
+        expect(pro.compareDocumentPosition(sponsor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("stays the plain donation ask while Pro is not on sale", async () => {
+        const fetch = openWithShop(false);
+        await act(async () => {
+            await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+        });
+        expect(screen.getByRole("link", { name: t("support.github") })).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Get Pro" })).not.toBeInTheDocument();
     });
 });

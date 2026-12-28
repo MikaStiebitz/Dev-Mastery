@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { PRO_SKU, covers, hasAccess, offerFor, parseSku, publicCatalog, skuId } from "../src/billing";
-import { pkceChallenge, readIdToken, usernameCandidates } from "../src/googleAuth";
+import { pkceChallenge, usernameCandidates } from "../src/oauth";
+import { readIdToken } from "../src/oauthProviders";
 import {
     accountDeletedMail,
     emailChangedMail,
@@ -174,7 +175,6 @@ describe("Google ID tokens", () => {
         expect(readIdToken(token(base), clientId, "n0nce", now)).toEqual({
             sub: "1234567890",
             email: "ada@example.org",
-            name: "Ada",
         });
     });
 
@@ -191,7 +191,7 @@ describe("Google ID tokens", () => {
         expect(readIdToken(token({ ...base, email_verified: false }), clientId, "n0nce", now)?.email).toBeNull();
     });
 
-    it("never derives a username from the Google name or address", () => {
+    it("never derives a username from the provider's name or address", () => {
         const names = usernameCandidates(() => 0.5);
         expect(names[0]).toBe("learner");
         expect(names[1]).toBe("learner5500");

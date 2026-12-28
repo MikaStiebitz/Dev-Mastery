@@ -1,5 +1,6 @@
 "use client";
 
+import { ProSupportOffer, useProSupport } from "@mastery/account/ProSupport";
 import { afterClick, afterShown, isNudgeDue, LATE_COPY_FROM } from "@mastery/supporter/nudge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@mastery/ui/dialog";
 import { usePathname } from "next/navigation";
@@ -46,6 +47,7 @@ function SupportNudge() {
     const progress = useSavedProgress();
     const supporter = useSupporter();
     const state = useNudgeState();
+    const proOffer = useProSupport();
     const [open, setOpen] = useState(false);
 
     const enabled = pathname === "/";
@@ -87,15 +89,29 @@ function SupportNudge() {
                     <HeartBadge />
                     <DialogTitle>{t("support.nudge.title")}</DialogTitle>
                     <DialogDescription className="text-base">
-                        {t(completedLevels >= LATE_COPY_FROM ? "support.nudge.body.late" : "support.nudge.body.early", {
-                            count: completedLevels,
-                        })}
+                        {proOffer?.nudge(completedLevels) ??
+                            t(
+                                completedLevels >= LATE_COPY_FROM
+                                    ? "support.nudge.body.late"
+                                    : "support.nudge.body.early",
+                                { count: completedLevels },
+                            )}
                     </DialogDescription>
                 </DialogHeader>
-                <div className="mt-5">
-                    <SupportReasons />
-                </div>
-                <SupportLinks className="mt-6" onFollow={followed} />
+                {proOffer ? (
+                    <ProSupportOffer
+                        className="mt-5"
+                        onFollow={() => {
+                            followed();
+                            close();
+                        }}
+                    />
+                ) : (
+                    <div className="mt-5">
+                        <SupportReasons />
+                    </div>
+                )}
+                <SupportLinks className={proOffer ? "mt-3" : "mt-6"} quiet={proOffer !== null} onFollow={followed} />
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                     <button type="button" onClick={close} className="btn-arcade btn-arcade-night btn-arcade-sm flex-1">
                         {t("support.nudge.later")}

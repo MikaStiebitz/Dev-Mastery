@@ -250,12 +250,12 @@ export function ProSkinPicker({
     const name = (skin: (typeof PRO_SKINS)[number]) => localize(skin.name, language);
 
     return (
-        <div className="space-y-2">
+        <div className="@container space-y-2">
             <p className="text-gm-ink flex items-center gap-2 text-sm font-semibold">
                 <Palette className="h-4 w-4" aria-hidden="true" />
                 {t("proSkins")}
             </p>
-            <div role="radiogroup" aria-label={t("proSkins")} className="flex flex-wrap gap-2">
+            <div role="radiogroup" aria-label={t("proSkins")} className="grid grid-cols-3 gap-2 @lg:grid-cols-6">
                 <SkinButton
                     label={t("proSkinDefault")}
                     selected={selected === null}
@@ -303,7 +303,7 @@ function SkinButton({
             disabled={disabled}
             onClick={onSelect}
             className={cn(
-                "border-gm-line bg-gm-deep text-gm-ink-soft pro-lift flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
+                "border-gm-line bg-gm-deep text-gm-ink-soft pro-lift flex min-h-16 min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border px-1.5 py-2.5 text-center text-xs leading-tight font-medium break-words transition-colors",
                 "focus-visible:outline-gm-cyan hover:border-gm-ink-dim focus-visible:outline-2 focus-visible:outline-offset-2",
                 "disabled:cursor-not-allowed disabled:opacity-50",
                 selected && "border-gm-cyan text-gm-ink shadow-[0_0_0_1px_var(--color-gm-cyan)]",
