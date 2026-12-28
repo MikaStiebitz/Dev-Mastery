@@ -18,7 +18,7 @@ export function Home() {
     return (
         <>
             <Hero />
-            <StillWorthIt app="math" language={language} className="container mx-auto px-4 pt-2 pb-8" />
+            <StillWorthIt app="math" language={language} href="#courses" className="container mx-auto px-4 pt-2 pb-8" />
             <div className="container mx-auto px-4 pb-12">
                 <PlacementCard store={progressStore} language={language} levelHref={levelPath} Link={Link} />
                 <QuizDialogButton

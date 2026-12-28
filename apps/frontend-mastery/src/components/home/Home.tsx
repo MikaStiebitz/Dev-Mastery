@@ -113,7 +113,7 @@ export function Home() {
                 </figure>
             </section>
 
-            <StillWorthIt app="frontend" language={language} className="container mx-auto px-4 pb-6" />
+            <StillWorthIt app="frontend" language={language} href="#courses" className="container mx-auto px-4 pb-6" />
 
             {fresh && (
                 <section className="container mx-auto px-4 pb-6">

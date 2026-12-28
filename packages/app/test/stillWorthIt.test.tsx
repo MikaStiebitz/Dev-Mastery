@@ -1,33 +1,82 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LIVE_APPS } from "../src/registry";
-import { buildYear, currentYear, STILL_WORTH_IT } from "../src/stillWorthIt";
+import { buildYear, currentYear, hubQuestion, STILL_WORTH_IT } from "../src/stillWorthIt";
 import { StillWorthIt } from "../src/ui/StillWorthIt";
+import { STILL_WORTH_IT_PICTURES } from "../src/ui/StillWorthItScenes";
 
 afterEach(() => vi.useRealTimers());
 
+/** Lets the agent finish typing, or the fix run: without an IntersectionObserver a scene starts at once. */
+const wait = () => act(() => vi.advanceTimersByTime(5000));
+
+const button = (name: string) => screen.getByRole("button", { name });
+
 describe("StillWorthIt", () => {
-    it("has a question and an answer for the hub and every live app", () => {
-        for (const id of ["hub", ...LIVE_APPS.map(app => app.id)]) {
-            const text = STILL_WORTH_IT[id];
-            expect(text, id).toBeDefined();
-            expect(text!.question(2027).en, id).toContain("2027");
-            expect(text!.question(2027).de, id).toContain("2027");
+    it("has a scene and a picture for every live app", () => {
+        for (const { id } of LIVE_APPS) {
+            const scene = STILL_WORTH_IT[id];
+            expect(scene, id).toBeDefined();
+            expect(STILL_WORTH_IT_PICTURES[id], id).toBeDefined();
+            expect(scene!.question(2027).en, id).toContain("2027");
+            expect(scene!.question(2027).de, id).toContain("2027");
+            expect(
+                scene!.choices.filter(choice => choice.right),
+                id,
+            ).toHaveLength(1);
         }
+        expect(hubQuestion(2027).en).toContain("2027");
+    });
+
+    it("says yes once the visitor has picked the right move", () => {
+        vi.useFakeTimers({ now: new Date(2026, 11, 29) });
+        render(<StillWorthIt app="git" language="en" href="#path" />);
+        wait();
+        expect(screen.getByRole("status").textContent).toBe("3 commits gone");
+        expect(screen.queryByRole("link")).toBeNull();
+
+        fireEvent.click(button("git push --force"));
+        expect(screen.getByRole("status").textContent).toBe("Not that one");
+        expect(button("git push --force")).toBeDisabled();
+
+        fireEvent.click(button("git reflog"));
+        wait();
+        expect(screen.getByRole("status").textContent).toBe("All backYes.");
+        expect(screen.getByRole("link", { name: "Play now" })).toHaveAttribute("href", "#path");
+
+        fireEvent.click(button("Again"));
+        wait();
+        expect(screen.getByRole("status").textContent).toBe("3 commits gone");
     });
 
     it("asks about the year the visitor is in", () => {
         vi.useFakeTimers({ now: new Date(2027, 0, 1, 0, 1) });
-        render(<StillWorthIt app="git" language="en" />);
+        render(<StillWorthIt app="git" language="en" href="#path" />);
         expect(screen.getByRole("heading").textContent).toBe("Learning Git yourself in 2027: still a thing?");
     });
 
     it("speaks German", () => {
         vi.useFakeTimers({ now: new Date(2026, 11, 29) });
-        render(<StillWorthIt app="sql" language="de" />);
-        expect(screen.getByRole("heading").textContent).toBe("2026 noch selbst SQL lernen: lohnt sich das?");
-        expect(screen.getByText("Ja.")).toBeInTheDocument();
+        render(<StillWorthIt app="agentic" language="de" href="#course" />);
+        wait();
+        fireEvent.click(button("Ablehnen"));
+        wait();
+        expect(screen.getByRole("status").textContent).toBe("Der Test ist zurückJa.");
+    });
+
+    it("lets the hub visitor play through the apps", () => {
+        vi.useFakeTimers({ now: new Date(2026, 11, 29) });
+        render(<StillWorthIt app="hub" language="en" href="#games" />);
+        expect(screen.getByRole("heading").textContent).toBe("Learning to code yourself in 2026: still a thing?");
+
+        fireEvent.click(button("SQL Mastery"));
+        expect(button("SQL Mastery")).toHaveAttribute("aria-pressed", "true");
+        fireEvent.click(button("WHERE EXISTS (…)"));
+        wait();
+        fireEvent.click(button("Next one"));
+        const next = LIVE_APPS[LIVE_APPS.findIndex(app => app.id === "sql") + 1]!;
+        expect(button(next.name)).toHaveAttribute("aria-pressed", "true");
     });
 
     it("never goes back before the year it was built in", () => {
@@ -36,8 +85,8 @@ describe("StillWorthIt", () => {
         expect(buildYear("2028")).toBe(2028);
     });
 
-    it("stays away for an app without a text", () => {
-        const { container } = render(<StillWorthIt app="react" language="en" />);
+    it("stays away for an app without a scene", () => {
+        const { container } = render(<StillWorthIt app="react" language="en" href="#" />);
         expect(container).toBeEmptyDOMElement();
     });
 });

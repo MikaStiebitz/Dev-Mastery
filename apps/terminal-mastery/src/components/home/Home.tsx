@@ -82,7 +82,12 @@ export function Home() {
                 </figure>
             </section>
 
-            <StillWorthIt app="terminal" language={language} className="container mx-auto px-4 pt-2 pb-8" />
+            <StillWorthIt
+                app="terminal"
+                language={language}
+                href="#courses"
+                className="container mx-auto px-4 pt-2 pb-8"
+            />
 
             <div className="container mx-auto px-4">
                 <PlacementCard store={progressStore} language={language} levelHref={levelPath} Link={Link} />

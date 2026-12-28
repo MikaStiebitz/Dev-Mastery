@@ -135,7 +135,12 @@ export function Home() {
                     <Ticker className="font-display text-gm-void text-lg sm:text-2xl" />
                 </div>
 
-                <StillWorthIt app="sql" language={language} className="container mx-auto px-4 pt-16 sm:pt-20" />
+                <StillWorthIt
+                    app="sql"
+                    language={language}
+                    href="#course"
+                    className="container mx-auto px-4 pt-16 sm:pt-20"
+                />
 
                 {/* ── Player HUD ───────────────────────────────────────────── */}
                 {/* One result row on a wide screen (labels as the header row); on a phone a list of

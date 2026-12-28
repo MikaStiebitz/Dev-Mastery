@@ -36,7 +36,12 @@ export function HomePage() {
                 apps={overview.apps}
             />
             <Ticker />
-            <StillWorthIt app="hub" language={language} className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 lg:pt-12" />
+            <StillWorthIt
+                app="hub"
+                language={language}
+                href="#games"
+                className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 lg:pt-12"
+            />
             <PlayerBand overview={overview} />
             <InEveryGame />
             <ProSection />

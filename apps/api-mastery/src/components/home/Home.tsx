@@ -120,7 +120,12 @@ export function Home() {
                     </div>
                 </section>
 
-                <StillWorthIt app="api" language={language} className="container mx-auto px-4 pb-16 lg:pb-20" />
+                <StillWorthIt
+                    app="api"
+                    language={language}
+                    href="#course"
+                    className="container mx-auto px-4 pb-16 lg:pb-20"
+                />
 
                 <section
                     id="course"

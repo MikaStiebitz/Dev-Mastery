@@ -99,6 +99,108 @@
     }
 }
 
+/* The "still a thing?" scenes (@mastery/app/StillWorthIt). Only used behind `motion-safe:`. */
+@keyframes swi-type {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+    to {
+        clip-path: inset(0 0 0 0);
+    }
+}
+
+@keyframes swi-pop {
+    from {
+        transform: scale(0.6);
+        opacity: 0;
+    }
+}
+
+@keyframes swi-stamp {
+    from {
+        transform: scale(2.6) rotate(-24deg);
+        opacity: 0;
+    }
+}
+
+@keyframes swi-nope {
+    25% {
+        transform: translateX(-6px);
+    }
+    75% {
+        transform: translateX(6px);
+    }
+}
+
+@keyframes swi-shake {
+    25% {
+        transform: translate(-2px, 1px) rotate(-4deg);
+    }
+    75% {
+        transform: translate(2px, -1px) rotate(4deg);
+    }
+}
+
+@keyframes swi-wobble {
+    0%,
+    100% {
+        transform: rotate(-17deg);
+    }
+    50% {
+        transform: rotate(15deg);
+    }
+}
+
+@keyframes swi-settle {
+    0% {
+        transform: rotate(-15deg);
+    }
+    25% {
+        transform: rotate(8deg);
+    }
+    50% {
+        transform: rotate(-4deg);
+    }
+    75% {
+        transform: rotate(1.5deg);
+    }
+    100% {
+        transform: rotate(0deg);
+    }
+}
+
+/* A packet from the laptop to the server, and one that the router drops. */
+@keyframes swi-packet {
+    0% {
+        transform: translateX(0);
+        opacity: 0;
+    }
+    10%,
+    90% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateX(204px);
+        opacity: 0;
+    }
+}
+
+@keyframes swi-blocked {
+    0% {
+        transform: translateX(0);
+        opacity: 0;
+    }
+    15%,
+    60% {
+        opacity: 1;
+    }
+    75%,
+    100% {
+        transform: translateX(72px);
+        opacity: 0;
+    }
+}
+
 /* Chunky, pressable arcade buttons: a solid bottom "edge" that the face sinks into on
    press. Colour comes from --btn-face / --btn-edge / --btn-ink set per variant. */
 @utility btn-arcade {
