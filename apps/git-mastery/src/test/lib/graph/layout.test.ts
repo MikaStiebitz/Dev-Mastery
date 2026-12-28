@@ -1320,7 +1320,8 @@ describe("layoutGraph", () => {
         const reversed = <T>(record: Record<string, T>): Record<string, T> =>
             Object.fromEntries(Object.entries(record).reverse());
 
-        it("keeps every promise of the layout, step after step", () => {
+        // 1200 real engine steps: close to the 5 s default, and over it on a busy CI runner.
+        it("keeps every promise of the layout, step after step", { timeout: 30_000 }, () => {
             const seen: Record<string, number> = {};
             for (let seed = 1; seed <= 30; seed++) {
                 for (const { op, before, after } of randomWalk(seed, 40)) {
