@@ -6,7 +6,7 @@ import type { SeasonId } from "./seasons";
  * does not use it.
  *
  * Every navbar in the repo marks its <header> with `data-mastery-nav`. The trim hangs off that:
- * something on the bar itself (snow, blossom, cobwebs) and something strung below it (lights or
+ * something on the bar itself (snow, cobwebs) and something strung below it (lights or
  * pumpkin lanterns that pulse on two pseudo-elements, pennants, leaves). All of it ignores the pointer.
  */
 
@@ -15,7 +15,7 @@ const svg = (markup: string, width: number, height: number): string =>
         `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}' viewBox='0 0 ${width} ${height}'>${markup}</svg>`,
     )}")`;
 
-/** Lumps of a colour along the top edge of the bar: snow, blossom, gold dust. */
+/** Lumps of a colour along the top edge of the bar: snow. */
 function cap(fill: string, shade: string): string {
     const lumps: Array<[number, number]> = [
         [10, 4],
@@ -104,6 +104,22 @@ function leafString(): string {
     );
 }
 
+/** Spring blossoms hung up along the wire. */
+function blossoms(): string {
+    const colors = ["#ffc2d9", "#fff0f5", "#ffadc7", "#ffd6e7"];
+    return garland(
+        "#5f7a52",
+        (x, i) =>
+            [0, 72, 144, 216, 288]
+                .map(
+                    turn =>
+                        `<ellipse cx='${x}' cy='8.6' rx='2.4' ry='3.6' fill='${colors[i]}' transform='rotate(${turn} ${x} 12)'/>`,
+                )
+                .join("") + `<circle cx='${x}' cy='12' r='2' fill='#ffd23f'/>`,
+        20,
+    );
+}
+
 /** A cobweb in a top corner of the bar (`flip` for the right-hand one). */
 function cobweb(flip: boolean): string {
     const threads =
@@ -138,7 +154,7 @@ const TRIMS: Record<SeasonId, Trim> = {
         glow: true,
     },
     newyear: {
-        bar: along(cap("#ffd86b", "#b8892a")),
+        bar: null,
         layerA: lights("a", ["#ffd23f", "#fff2c2"], "#6b5a2e"),
         layerB: lights("b", ["#c77dff", "#4cc9f0"], "#6b5a2e"),
         glow: true,
@@ -149,12 +165,7 @@ const TRIMS: Record<SeasonId, Trim> = {
         layerB: lanterns("b"),
         glow: true,
     },
-    spring: {
-        bar: along(cap("#ffc9de", "#e397b6")),
-        layerA: null,
-        layerB: null,
-        glow: false,
-    },
+    spring: { bar: null, layerA: blossoms(), layerB: null, glow: false },
     summer: { bar: null, layerA: bunting(), layerB: null, glow: false },
     autumn: { bar: null, layerA: leafString(), layerB: null, glow: false },
 };
