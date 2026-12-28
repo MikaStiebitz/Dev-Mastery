@@ -20,6 +20,15 @@ export interface Job {
     cmd: string;
 }
 
+/** What a pager shows. */
+export interface PagerRequest {
+    /** The status line: the file name, or the man page. */
+    title: string;
+    text: string;
+    /** `less -N`: with line numbers. */
+    numbers: boolean;
+}
+
 /** What every shell of one session shares: the filesystem, the processes, the history. */
 export interface World {
     vfs: import("./vfs").Vfs;
@@ -34,6 +43,8 @@ export interface World {
     lastBackground: number;
     /** Set by `nano`: the file the page should open in its editor. */
     editorRequest: string | null;
+    /** Set by `less` and `man`: the text the page should show in its pager. */
+    pagerRequest: PagerRequest | null;
     /** Set by `clear`. */
     clearRequested: boolean;
     /** Set when a command met a real option this practice shell does not have: that is no mistake of the learner's. */

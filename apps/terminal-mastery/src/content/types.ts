@@ -71,6 +71,8 @@ export interface Level {
     fs: HomeFs;
     cwd?: string;
     procs?: readonly ProcSpec[];
+    /** Groups the learner is in, besides `user` and `sudo`. */
+    groups?: readonly string[];
     goal?: Goal;
     /** Command names the winning command line has to use (so the level teaches what it is about). */
     mustUse?: readonly string[];

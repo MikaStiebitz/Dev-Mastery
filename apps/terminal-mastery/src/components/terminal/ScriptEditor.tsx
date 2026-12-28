@@ -8,7 +8,7 @@ import { useState, type KeyboardEvent } from "react";
 import { RichText } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
 
-import { shortcutLetter } from "./TerminalView";
+import { shortcutLetter } from "./shortcuts";
 
 /**
  * `nano` in the page: a plain text area in a dialog. Tab inserts four spaces, Ctrl+S (or ⌘S) saves.

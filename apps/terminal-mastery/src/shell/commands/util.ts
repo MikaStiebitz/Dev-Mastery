@@ -137,6 +137,12 @@ const REAL_OPTIONS: Readonly<Record<string, { short: string; long?: readonly str
     pkill: { short: "cefFghinoOPstuUvx" },
     free: { short: "bghklmstvw" },
     id: { short: "aGgnruzZ" },
+    less: { short: "abBcCdDeEfFgGhiIjJkKLmMnNoOpPqQrRsStTuUVwWxXyzZ" },
+    gzip: { short: "acdfhklLnNqrStvV123456789", long: ["test", "suffix", "synchronous", "rsyncable"] },
+    gunzip: { short: "acfhklLnNqrStvV", long: ["test", "suffix"] },
+    zcat: { short: "fhlLnqrStvV", long: ["test"] },
+    chown: { short: "cfhHLPRv", long: ["reference", "from", "no-dereference", "dereference", "preserve-root"] },
+    chgrp: { short: "cfhHLPRv", long: ["reference", "no-dereference", "dereference", "preserve-root"] },
 };
 
 /** A real option this practice shell does not have: say so plainly. It costs the learner nothing. */

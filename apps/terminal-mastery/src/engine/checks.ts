@@ -41,6 +41,15 @@ export function mode(session: Session, path: string): number | null {
     return node ? node.mode & 0o7777 : null;
 }
 
+/** Who owns the file, or null when the path is missing. */
+export function owner(session: Session, path: string): string | null {
+    return session.vfs.lookup(abs(path))?.owner ?? null;
+}
+
+export function group(session: Session, path: string): string | null {
+    return session.vfs.lookup(abs(path))?.group ?? null;
+}
+
 export function names(session: Session, path: string): string[] {
     try {
         return session.vfs.readDir(abs(path));

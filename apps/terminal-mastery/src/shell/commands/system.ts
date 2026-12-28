@@ -5,8 +5,9 @@ import { L, m, same } from "@mastery/i18n/text";
 import { findInPath } from "../builtins";
 import { COMMAND_DOCS, findDoc } from "../../content/commandDocs";
 import type { NativeCommand, World } from "../types";
+import { FsError, LEARNER, ROOT, USERS, groupId, type Identity } from "../vfs";
 import { say } from "../words";
-import { optionError, parseOpts, readInputs } from "./util";
+import { optionError, parseOpts } from "./util";
 
 const ps: NativeCommand = ctx => {
     // `--sort=-%cpu` (also `--sort -%mem`, `k -pcpu`): the busiest process first.
@@ -283,6 +284,12 @@ const bash: NativeCommand = ctx => {
     return ctx.shell.runFile(file, rest, ctx.io, options);
 };
 
+/** Shows a text the way `less` does: a pager on a screen, the text as it is into a pipe or a file. */
+function page(ctx: Parameters<NativeCommand>[0], title: string, text: string, numbers = false) {
+    if (ctx.io.tty) ctx.shell.world.pagerRequest = { title, text, numbers };
+    else ctx.io.out(text);
+}
+
 const man: NativeCommand = ctx => {
     const name = ctx.args.find(arg => !arg.startsWith("-"));
     if (!name) {
@@ -296,7 +303,7 @@ const man: NativeCommand = ctx => {
     }
     const { world } = ctx.shell;
     const upper = doc.name.toUpperCase();
-    let text = `${upper}(1)                       User Commands                       ${upper}(1)\n\nNAME\n       ${doc.name} - ${say(world, doc.summary)}\n\nSYNOPSIS\n       ${doc.synopsis}\n`;
+    let text = `${upper}(1)      User Commands      ${upper}(1)\n\nNAME\n       ${doc.name} - ${say(world, doc.summary)}\n\nSYNOPSIS\n       ${doc.synopsis}\n`;
     if (doc.options.length > 0) {
         text += "\nOPTIONS\n";
         for (const [flag, description] of doc.options) text += `       ${flag}\n              ${say(world, description)}\n`;
@@ -305,12 +312,7 @@ const man: NativeCommand = ctx => {
         text += "\nEXAMPLES\n";
         for (const [command, description] of doc.examples) text += `       ${command}\n              ${say(world, description)}\n`;
     }
-    const note = L(
-        "(Press q to leave a real man page. This short version is printed in full.)",
-        "(Eine echte Man-Page verlässt du mit q. Diese Kurzfassung steht hier vollständig.)",
-    );
-    text += `\n${say(world, note)}\n`;
-    ctx.io.out(text);
+    page(ctx, `Manual page ${doc.name}(1)`, text);
     return 0;
 };
 
@@ -326,20 +328,128 @@ export function helpFor(name: string, world: World): string | null {
     return text;
 }
 
-/** `less` and `more` page through a file on a real terminal; here the text is printed in full. */
-const pager: NativeCommand = ctx => {
-    const names = ctx.args.filter(arg => arg === "-" || !arg.startsWith("-"));
+/** The files a pager was given, or stdin; null after an error that was already reported. */
+function pagerInput(ctx: Parameters<NativeCommand>[0], names: readonly string[]): { title: string; text: string; status: number } | null {
     if (names.length === 0 && ctx.io.stdin === "") {
-        ctx.io.err(`Missing filename ("${ctx.name} --help" for help)\n`);
+        ctx.io.err(ctx.name === "less" ? 'Missing filename ("less --help" for help)\n' : "more: bad usage\nTry 'more --help' for more information.\n");
+        return null;
+    }
+    let text = "";
+    let status = 0;
+    const shown: string[] = [];
+    for (const name of names.length === 0 ? ["-"] : names) {
+        if (name !== "-" && ctx.shell.vfs.isDir(ctx.shell.resolve(name))) {
+            ctx.io.err(`${name} is a directory\n`);
+            status = 1;
+            continue;
+        }
+        try {
+            text += name === "-" ? ctx.io.stdin : ctx.shell.vfs.readFile(ctx.shell.resolve(name));
+            shown.push(name === "-" ? "(standard input)" : name);
+        } catch (error) {
+            if (!(error instanceof FsError)) throw error;
+            ctx.io.err(`${name}: ${error.message}\n`);
+            status = 1;
+        }
+    }
+    return shown.length === 0 ? null : { title: shown.join(", "), text, status };
+}
+
+const less: NativeCommand = ctx => {
+    const parsed = parseOpts("less", ctx.args, {
+        flags: "NnSRFXiIMmg",
+        long: { "LINE-NUMBERS": "N", "chop-long-lines": "S", "RAW-CONTROL-CHARS": "R", "quit-if-one-screen": "F", "no-init": "X", "ignore-case": "i" },
+    });
+    if (parsed.error) return optionError(ctx, parsed);
+    const input = pagerInput(ctx, parsed.operands);
+    if (!input) return 1;
+    page(ctx, input.title, input.text, parsed.flags.has("N"));
+    return input.status;
+};
+
+/** `more` leaves the screen as it is at the end of a file; the terminal here scrolls, so it prints it all. */
+const more: NativeCommand = ctx => {
+    const input = pagerInput(ctx, ctx.args.filter(arg => arg === "-" || !arg.startsWith("-")));
+    if (!input) return 1;
+    ctx.io.out(input.text);
+    return input.status;
+};
+
+/** Shell builtins that are no programs of their own, so `sudo` cannot start them. */
+const NOT_PROGRAMS = new Set(["alias", "bg", "cd", "command", "declare", "eval", "exec", "exit", "export", "fg", "history", "jobs", "let", "local", "read", "set", "shift", "shopt", "source", "trap", "type", "ulimit", "umask", "unalias", "unset", "wait", "."]);
+
+/**
+ * `sudo command`: runs one command as another user, root unless `-u` names someone else. A real sudo
+ * asks for your password first; here you have just typed it.
+ */
+const sudo: NativeCommand = ctx => {
+    const { world } = ctx.shell;
+    const args = [...ctx.args];
+    let user = "root";
+    let listing = false;
+    const usage = () => {
+        ctx.io.err("usage: sudo -h | -K | -k | -V\nusage: sudo -v [-u user]\nusage: sudo -l\nusage: sudo [-u user] [VAR=value] command [arg ...]\n");
+        return 1;
+    };
+    const unsupported = (what: string) => {
+        world.notSimulated = true;
+        const shown = same(`'${what}'`);
+        const note = L(
+            m`${shown} would open a root shell, which this practice shell does not have. Put ${same("sudo")} in front of the one command that needs it.`,
+            m`${shown} würde eine Root-Shell öffnen, die es in dieser Übungs-Shell nicht gibt. Setze ${same("sudo")} vor den einen Befehl, der es braucht.`,
+        );
+        ctx.io.err(`sudo: ${say(world, note)}\n`);
+        return 1;
+    };
+    while (args[0]?.startsWith("-")) {
+        const flag = args.shift()!;
+        if (flag === "--") break;
+        if (flag === "-u" || flag === "--user") user = args.shift() ?? "";
+        else if (flag.startsWith("--user=")) user = flag.slice(7);
+        else if (flag === "-l" || flag === "--list") listing = true;
+        else if (flag === "-V" || flag === "--version") {
+            ctx.io.out("Sudo version 1.9.15p5\n");
+            return 0;
+        } else if (flag === "-i" || flag === "-s" || flag === "--login" || flag === "--shell") return unsupported(`sudo ${flag}`);
+        else if (flag === "-k" || flag === "-K" || flag === "-v") {
+            if (args.length === 0) return 0;
+        } else if (!["-n", "-E", "-H", "--preserve-env"].includes(flag)) return usage();
+    }
+    if (listing) {
+        ctx.io.out("User user may run the following commands on mastery:\n    (ALL : ALL) ALL\n");
+        return 0;
+    }
+    const assignments: [string, string][] = [];
+    for (let match; (match = /^([A-Za-z_][A-Za-z0-9_]*)=([\s\S]*)$/.exec(args[0] ?? "")); args.shift()) assignments.push([match[1]!, match[2]!]);
+    const [command] = args;
+    if (command === undefined) return usage();
+    if (!(user in USERS)) {
+        ctx.io.err(`sudo: unknown user ${user}\n`);
         return 1;
     }
-    let failed = false;
-    const inputs = readInputs(ctx, names, ctx.name, (name, message) => {
-        failed = true;
-        return `${name}: ${message}`;
-    });
-    for (const input of inputs ?? []) ctx.io.out(input.text);
-    return failed ? 1 : 0;
+    if (command === "su") return unsupported("sudo su");
+    if (NOT_PROGRAMS.has(command)) {
+        ctx.io.err(`sudo: ${command}: command not found\nsudo: "${command}" is a shell built-in command, it cannot be run directly.\nsudo: the -s option may be used to run a privileged shell.\n`);
+        return 1;
+    }
+    // A new program: it sees exported variables only, and none of this shell's functions or aliases.
+    const child = ctx.shell.spawn();
+    child.interactive = ctx.shell.interactive;
+    for (const [name, value] of [["USER", user], ["LOGNAME", user], ["SUDO_USER", "user"], ...assignments] as [string, string][]) {
+        child.vars.set(name, value);
+        child.exported.add(name);
+    }
+    const vfs = ctx.shell.vfs;
+    const before = vfs.identity;
+    vfs.identity = user === "user" ? before : user === "root" ? ROOT : { name: user, group: user, groups: [user] };
+    try {
+        return child.dispatch(args, {
+            ...ctx.io,
+            err: text => ctx.io.err(text.replace(/^bash: (?=.*: command not found)/, "sudo: ")),
+        });
+    } finally {
+        vfs.identity = before;
+    }
 };
 
 const top: NativeCommand = ctx => {
@@ -353,6 +463,17 @@ const top: NativeCommand = ctx => {
     return 0;
 };
 
+/** The account `id` and `groups` are asked about: the one acting, or a named one. */
+function account(ctx: Parameters<NativeCommand>[0], name: string | undefined): Identity | null {
+    const acting = ctx.shell.vfs.identity;
+    if (name === undefined || name === acting.name) return acting;
+    if (name === "user") return { ...LEARNER, groups: [...LEARNER.groups] };
+    if (name === "root") return ROOT;
+    if (name in USERS) return { name, group: name, groups: [name] };
+    ctx.io.err(`${ctx.name}: ‘${name}’: no such user\n`);
+    return null;
+}
+
 export const SYSTEM_COMMANDS: Record<string, NativeCommand> = {
     ps,
     pgrep,
@@ -365,24 +486,37 @@ export const SYSTEM_COMMANDS: Record<string, NativeCommand> = {
     bash,
     sh: bash,
     man,
-    less: pager,
-    more: pager,
+    less,
+    more,
     top,
-    whoami: ctx => (ctx.io.out("user\n"), 0),
+    sudo,
+    whoami: ctx => (ctx.io.out(`${ctx.shell.vfs.identity.name}\n`), 0),
     id: ctx => {
         const parsed = parseOpts("id", ctx.args, { flags: "ugGnr", long: { user: "u", group: "g", groups: "G", name: "n", real: "r" } });
         if (parsed.error) return optionError(ctx, parsed);
+        const who = account(ctx, parsed.operands[0]);
+        if (!who) return 1;
         const named = parsed.flags.has("n");
-        if (parsed.flags.has("u")) ctx.io.out(named ? "user\n" : "1000\n");
-        else if (parsed.flags.has("g")) ctx.io.out(named ? "user\n" : "1000\n");
-        else if (parsed.flags.has("G")) ctx.io.out(named ? "user sudo\n" : "1000 27\n");
+        const uid = USERS[who.name] ?? 1000;
+        const gid = groupId(who.group, who);
+        if (parsed.flags.has("u")) ctx.io.out(named ? `${who.name}\n` : `${uid}\n`);
+        else if (parsed.flags.has("g")) ctx.io.out(named ? `${who.group}\n` : `${gid}\n`);
+        else if (parsed.flags.has("G")) ctx.io.out(`${who.groups.map(group => (named ? group : groupId(group, who))).join(" ")}\n`);
         else if (named) {
             ctx.io.err("id: cannot print only names or real IDs in default format\n");
             return 1;
-        } else ctx.io.out("uid=1000(user) gid=1000(user) groups=1000(user),27(sudo)\n");
+        } else {
+            ctx.io.out(`uid=${uid}(${who.name}) gid=${gid}(${who.group}) groups=${who.groups.map(group => `${groupId(group, who)}(${group})`).join(",")}\n`);
+        }
         return 0;
     },
-    groups: ctx => (ctx.io.out("user sudo\n"), 0),
+    groups: ctx => {
+        const name = ctx.args.find(arg => !arg.startsWith("-"));
+        const who = account(ctx, name);
+        if (!who) return 1;
+        ctx.io.out(`${name ? `${name} : ` : ""}${who.groups.join(" ")}\n`);
+        return 0;
+    },
     hostname: ctx => (ctx.io.out("mastery\n"), 0),
     uname: ctx => {
         const all = ctx.args.includes("-a");

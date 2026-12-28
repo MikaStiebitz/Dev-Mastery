@@ -1,4 +1,5 @@
 import type { NativeCommand } from "../types";
+import { ARCHIVE_COMMANDS } from "./archive";
 import { AWK_COMMANDS } from "./awk";
 import { FILE_COMMANDS } from "./files";
 import { SYSTEM_COMMANDS } from "./system";
@@ -10,4 +11,5 @@ export const NATIVE_COMMANDS: Record<string, NativeCommand> = {
     ...TEXT_COMMANDS,
     ...AWK_COMMANDS,
     ...SYSTEM_COMMANDS,
+    ...ARCHIVE_COMMANDS,
 };

@@ -4,13 +4,16 @@
  * clock that only moves when a command touches something, so every listing is the same on every run.
  */
 
-export type FsErrorKind = "ENOENT" | "ENOTDIR" | "EISDIR" | "EACCES" | "EEXIST" | "ENOTEMPTY" | "EINVAL" | "ELOOP";
+import { byteSize } from "./archive";
+
+export type FsErrorKind = "ENOENT" | "ENOTDIR" | "EISDIR" | "EACCES" | "EPERM" | "EEXIST" | "ENOTEMPTY" | "EINVAL" | "ELOOP";
 
 const MESSAGES: Record<FsErrorKind, string> = {
     ENOENT: "No such file or directory",
     ENOTDIR: "Not a directory",
     EISDIR: "Is a directory",
     EACCES: "Permission denied",
+    EPERM: "Operation not permitted",
     EEXIST: "File exists",
     ENOTEMPTY: "Directory not empty",
     EINVAL: "Invalid argument",
@@ -49,12 +52,24 @@ export interface LinkNode extends Meta {
 }
 export type Node = FileNode | DirNode | LinkNode;
 
-/** The learner. Root may do anything; `user` only what the mode bits allow. */
+/** Who is acting. Root may do anything; `user` only what the mode bits allow. */
 export interface Identity {
     name: string;
     group: string;
+    /** Every group, the primary one first (`id`, `groups`). */
+    groups: readonly string[];
 }
-export const LEARNER: Identity = { name: "user", group: "user" };
+export const LEARNER: Identity = { name: "user", group: "user", groups: ["user", "sudo"] };
+export const ROOT: Identity = { name: "root", group: "root", groups: ["root"] };
+
+/** The accounts and groups the machine knows. A level may put the learner into further groups (from 1001 on). */
+export const USERS: Readonly<Record<string, number>> = { root: 0, "www-data": 33, user: 1000 };
+export const GROUPS: Readonly<Record<string, number>> = { root: 0, adm: 4, sudo: 27, "www-data": 33, shadow: 42, user: 1000 };
+
+export function groupId(name: string, identity: Identity): number {
+    const extra = identity.groups.filter(group => !(group in GROUPS));
+    return GROUPS[name] ?? 1001 + Math.max(0, extra.indexOf(name));
+}
 
 /** 2026-12-07 09:00 UTC: "now" at the start of every level. */
 export const EPOCH = Date.UTC(2026, 11, 7, 9, 0, 0);
@@ -89,9 +104,10 @@ export function joinPath(base: string, name: string): string {
     return base === "/" ? `/${name}` : `${base}/${name}`;
 }
 
-function bit(node: Meta, who: Identity, mask: 4 | 2 | 1): boolean {
-    if (who.name === "root") return true;
-    const shift = node.owner === who.name ? 6 : node.group === who.group ? 3 : 0;
+function bit(node: Node, who: Identity, mask: 4 | 2 | 1): boolean {
+    // Root reads and writes anything, but runs a file only when somebody may run it.
+    if (who.name === "root") return mask !== 1 || node.type !== "file" || (node.mode & 0o111) !== 0;
+    const shift = node.owner === who.name ? 6 : who.groups.includes(node.group) ? 3 : 0;
     return ((node.mode >> shift) & mask) !== 0;
 }
 
@@ -219,7 +235,7 @@ export class Vfs {
     }
 
     size(node: Node): number {
-        if (node.type === "file") return new TextEncoder().encode(node.content).length;
+        if (node.type === "file") return byteSize(node.content);
         if (node.type === "link") return node.target.length;
         return 4096;
     }
@@ -312,6 +328,25 @@ export class Vfs {
         };
     }
 
+    /** A hard link: a second name for the very same file. */
+    link(node: Node, path: string): void {
+        if (this.lookup(path, false)) throw new FsError("EEXIST", path);
+        const parent = this.parentForWrite(path);
+        parent.children[basename(path)] = node;
+        parent.mtime = this.tick();
+    }
+
+    /** How many names a file has. */
+    linkCount(node: Node): number {
+        let count = 0;
+        const go = (entry: Node) => {
+            if (entry === node) count += 1;
+            if (entry.type === "dir") Object.values(entry.children).forEach(go);
+        };
+        go(this.root);
+        return count;
+    }
+
     /** Removes a file or link; with `recursive` a directory and everything in it. */
     remove(path: string, recursive = false): void {
         const absolute = normalizePath(path);
@@ -373,7 +408,7 @@ export class Vfs {
 
     chmod(path: string, mode: number): void {
         const node = this.need(path);
-        if (this.identity.name !== "root" && node.owner !== this.identity.name) throw new FsError("EACCES", path);
+        if (this.identity.name !== "root" && node.owner !== this.identity.name) throw new FsError("EPERM", path);
         node.mode = mode & 0o7777;
         node.mtime = this.tick();
     }
@@ -549,9 +584,9 @@ export function buildVfs(spec: FsSpec = {}): Vfs {
 /** The commands that exist as programs in /usr/bin; the rest are shell builtins. */
 export const EXTERNAL_COMMANDS: readonly string[] = [
     "awk", "basename", "bash", "cat", "chgrp", "chmod", "chown", "cp", "cut", "date", "df", "diff", "dirname",
-    "du", "egrep", "env", "expr", "fgrep", "file", "find", "free", "gawk", "grep", "groups", "head",
+    "du", "egrep", "env", "expr", "fgrep", "file", "find", "free", "gawk", "grep", "groups", "gunzip", "gzip", "head",
     "hostname", "id", "kill", "killall", "less", "ln", "ls", "man", "mawk", "mkdir", "mktemp", "more", "mv", "nano", "nl",
     "pgrep", "pkill", "printenv", "printf", "ps", "readlink", "realpath", "rev", "rm", "rmdir", "sed", "seq",
-    "sh", "sleep", "sort", "stat", "tac", "tail", "tee", "test", "top", "touch", "tr", "tree", "uname",
-    "uniq", "uptime", "vi", "vim", "wc", "which", "whoami", "xargs", "yes",
+    "sh", "sleep", "sort", "stat", "sudo", "tac", "tail", "tar", "tee", "test", "top", "touch", "tr", "tree", "uname",
+    "uniq", "uptime", "vi", "vim", "wc", "which", "whoami", "xargs", "yes", "zcat",
 ];

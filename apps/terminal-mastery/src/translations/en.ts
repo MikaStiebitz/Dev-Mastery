@@ -99,6 +99,11 @@ export const en = {
     "quiz.wrong": "Not quite.",
 
     "terminal.label": "Terminal",
+    "pager.search": "Search",
+    "pager.next": "Next match",
+    "pager.up": "Page up",
+    "pager.down": "Page down",
+    "pager.close": "Close (q)",
     "editor.title": "Editing {file}",
     "editor.area": "File content",
     "editor.save": "Save",

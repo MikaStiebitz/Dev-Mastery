@@ -1,4 +1,6 @@
-import { exists, mode, names, text } from "~/engine/checks";
+import { exists, group, isLink, linkTarget, mode, names, owner, text } from "~/engine/checks";
+import { gunzipData, tarball, unpackTar } from "~/shell/archive";
+import { EPOCH, normalizePath } from "~/shell/vfs";
 import { loc, same, type HomeFs, type Level } from "../types";
 
 const LOG = [
@@ -28,6 +30,30 @@ const SRC: HomeFs = {
     "src/data/big.dat": "x".repeat(2400),
     "src/data/small.dat": "tiny",
 };
+
+const ACCESS_LOG = "GET /index.html 200\n".repeat(30);
+
+const PROJECT: Readonly<Record<string, string>> = {
+    "project/README.md": "# Project\nHow to run it.\n",
+    "project/src/main.py": "print('start')\n",
+    "project/data/list.csv": "id,name\n1,ana\n2,ben\n",
+};
+
+const BACKUP: Readonly<Record<string, string>> = {
+    "notes/todo.txt": "water the plants\n",
+    "notes/ideas.md": "# Ideas\n",
+    "contacts.csv": "name,phone\nana,555-1234\n",
+};
+
+/** What `project.tar.gz` holds, as paths without a leading "./"; null when there is no such archive. */
+const packed = (content: string | null) => {
+    const data = content === null ? null : gunzipData(content)?.data;
+    const entries = data ? unpackTar(data) : null;
+    return entries && new Map(entries.map(entry => [entry.path.replace(/^(\.\/)+/, ""), entry.content]));
+};
+
+/** `/var/www/site/uploads` and everything in it. */
+const UPLOADS = ["", "/logo.png", "/old", "/old/banner.png"].map(path => `/var/www/site/uploads${path}`);
 
 export const ADVANCED: readonly Level[] = [
     {
@@ -515,6 +541,196 @@ export const ADVANCED: readonly Level[] = [
         hints: [loc("`diff FILE1 FILE2`", "`diff DATEI1 DATEI2`")],
     },
     {
+        id: "symlink",
+        kind: "challenge",
+        title: loc("A shortcut to the new version", "Eine Verknüpfung zur neuen Version"),
+        story: loc(
+            "A program always reads from `current`. The new version lies in `releases/v2`, and nothing should have to be copied.",
+            "Ein Programm liest immer aus `current`. Die neue Version liegt in `releases/v2`, und nichts soll kopiert werden müssen.",
+        ),
+        task: loc(
+            "Create a symbolic link called `current` that points to the folder `releases/v2`.",
+            "Lege einen symbolischen Link namens `current` an, der auf den Ordner `releases/v2` zeigt.",
+        ),
+        concept: loc(
+            "`ln -s TARGET NAME` creates a symbolic link: a tiny entry that holds only the path to another file or folder. `ls -l` shows it as `NAME -> TARGET`. Opening the link opens the target, and removing the link leaves the target alone. A relative TARGET is read from the folder the link is in.",
+            "`ln -s ZIEL NAME` legt einen symbolischen Link an: einen winzigen Eintrag, der nur den Pfad zu einer anderen Datei oder einem Ordner enthält. `ls -l` zeigt ihn als `NAME -> ZIEL`. Wer den Link öffnet, öffnet das Ziel, und den Link zu löschen lässt das Ziel stehen. Ein relatives ZIEL wird von dem Ordner aus gelesen, in dem der Link liegt.",
+        ),
+        fs: { "releases/v1/app.conf": "version=1\n", "releases/v2/app.conf": "version=2\n" },
+        goal: {
+            kind: "state",
+            check: s => isLink(s, "current") && normalizePath(linkTarget(s, "current") ?? "", "/home/user") === "/home/user/releases/v2",
+            solution: ["ln -s releases/v2 current"],
+        },
+        mustUse: ["ln"],
+        notes: [
+            {
+                when: s => exists(s, "releases/v2/current"),
+                say: loc(
+                    "The two names are the other way round: the target comes first, then the name of the link. Press “Reset the folder” and try again.",
+                    "Die beiden Namen stehen verkehrt herum: Zuerst kommt das Ziel, dann der Name des Links. Drücke „Ordner zurücksetzen“ und versuche es noch einmal.",
+                ),
+            },
+            {
+                when: s => exists(s, "current") && !isLink(s, "current"),
+                say: loc(
+                    "`current` is a file or folder of its own, not a link. Remove it and use `ln -s`.",
+                    "`current` ist eine eigene Datei oder ein eigener Ordner, kein Link. Entferne es und nimm `ln -s`.",
+                ),
+            },
+            {
+                when: s => isLink(s, "current") && normalizePath(linkTarget(s, "current") ?? "", "/home/user") !== "/home/user/releases/v2",
+                say: loc(
+                    "`current` is a link, but it does not lead to `releases/v2`. Look with `ls -l`, remove the link with `rm current` and create it again.",
+                    "`current` ist ein Link, führt aber nicht zu `releases/v2`. Sieh mit `ls -l` nach, entferne den Link mit `rm current` und lege ihn neu an.",
+                ),
+            },
+        ],
+        hints: [loc("First the target, then the name of the link.", "Erst das Ziel, dann der Name des Links."), loc("`ln -s releases/v2 current`", "`ln -s releases/v2 current`")],
+    },
+    {
+        id: "gzip-file",
+        kind: "challenge",
+        title: loc("Make it smaller", "Kleiner machen"),
+        story: loc(
+            "`access.log` says almost the same thing on every line. Text like that compresses very well.",
+            "In `access.log` steht in jeder Zeile fast dasselbe. Solcher Text lässt sich sehr gut komprimieren.",
+        ),
+        task: loc(
+            "Compress `access.log` with `gzip` into `access.log.gz`, and keep the original file too.",
+            "Komprimiere `access.log` mit `gzip` zu `access.log.gz` und behalte dabei auch die ursprüngliche Datei.",
+        ),
+        concept: loc(
+            "`gzip FILE` compresses one file into `FILE.gz` and removes the original; with `-k` (keep) it stays. `gunzip FILE.gz` unpacks it again, `zcat FILE.gz` prints the content without unpacking. `ls -l` shows how much smaller it got.",
+            "`gzip DATEI` komprimiert eine einzelne Datei zu `DATEI.gz` und entfernt das Original; mit `-k` (keep, behalten) bleibt es. `gunzip DATEI.gz` entpackt sie wieder, `zcat DATEI.gz` gibt den Inhalt aus, ohne zu entpacken. `ls -l` zeigt, wie viel kleiner sie geworden ist.",
+        ),
+        fs: { "access.log": ACCESS_LOG },
+        goal: {
+            kind: "state",
+            check: s => text(s, "access.log") === ACCESS_LOG && gunzipData(text(s, "access.log.gz") ?? "")?.data === ACCESS_LOG,
+            solution: ["gzip -k access.log"],
+        },
+        mustUse: ["gzip"],
+        notes: [
+            {
+                when: s => !exists(s, "access.log") && exists(s, "access.log.gz"),
+                say: loc(
+                    "The original is gone: plain `gzip` replaces the file. Bring it back with `gunzip access.log.gz` and try again with `-k`.",
+                    "Das Original ist weg: `gzip` allein ersetzt die Datei. Hol es mit `gunzip access.log.gz` zurück und versuche es noch einmal mit `-k`.",
+                ),
+            },
+        ],
+        hints: [loc("`-k` stands for “keep”.", "`-k` steht für „keep“, also behalten."), loc("`gzip -k access.log`", "`gzip -k access.log`")],
+    },
+    {
+        id: "tar-create",
+        kind: "challenge",
+        title: loc("One file for a whole folder", "Eine Datei für einen ganzen Ordner"),
+        story: loc(
+            "You want to send the folder `project` to a colleague, as a single small file.",
+            "Du willst den Ordner `project` jemandem im Team schicken, als eine einzige kleine Datei.",
+        ),
+        task: loc(
+            "Pack the folder `project` into a compressed archive called `project.tar.gz`.",
+            "Packe den Ordner `project` in ein komprimiertes Archiv namens `project.tar.gz`.",
+        ),
+        concept: loc(
+            "`tar` packs many files into one archive. `-c` creates it, `-z` compresses it with gzip and `-f NAME` names the archive file, so `f` comes last among the letters: `tar -czf photos.tar.gz photos`. `tar -tzf NAME` lists what is inside.",
+            "`tar` packt viele Dateien in ein Archiv. `-c` erzeugt es, `-z` komprimiert es mit gzip und `-f NAME` nennt die Archivdatei, deshalb steht `f` bei den Buchstaben zuletzt: `tar -czf photos.tar.gz photos`. `tar -tzf NAME` listet auf, was darin ist.",
+        ),
+        fs: PROJECT,
+        goal: {
+            kind: "state",
+            check: s => {
+                const files = packed(text(s, "project.tar.gz"));
+                return !!files && Object.entries(PROJECT).every(([path, content]) => files.get(path) === content);
+            },
+            solution: ["tar -czf project.tar.gz project"],
+        },
+        mustUse: ["tar"],
+        notes: [
+            {
+                when: s => unpackTar(text(s, "project.tar.gz") ?? "") !== null,
+                say: loc(
+                    "`project.tar.gz` is packed but not compressed: `-z` is missing.",
+                    "`project.tar.gz` ist gepackt, aber nicht komprimiert: `-z` fehlt.",
+                ),
+            },
+            {
+                when: s => {
+                    const files = packed(text(s, "project.tar.gz"));
+                    return !!files && !Object.keys(PROJECT).every(path => files.has(path));
+                },
+                say: loc(
+                    "The archive does not hold the folder `project` with everything in it. Stay where you are and name the folder itself: `project`.",
+                    "Das Archiv enthält nicht den Ordner `project` mit allem darin. Bleib, wo du bist, und nenne den Ordner selbst: `project`.",
+                ),
+            },
+        ],
+        hints: [loc("Three letters: create, gzip, file.", "Drei Buchstaben: create, gzip, file."), loc("`tar -czf project.tar.gz project`", "`tar -czf project.tar.gz project`")],
+    },
+    {
+        id: "tar-extract",
+        kind: "challenge",
+        title: loc("Look before you unpack", "Erst hineinschauen, dann auspacken"),
+        story: loc(
+            "You were sent `backup.tar.gz`. You do not want its files poured all over your folder without knowing what they are.",
+            "Du hast `backup.tar.gz` bekommen. Du willst nicht, dass sich die Dateien über deinen Ordner verteilen, ohne dass du weißt, was es ist.",
+        ),
+        task: loc(
+            "First list what is in `backup.tar.gz` with `tar`, then unpack it into the folder `restore`.",
+            "Liste zuerst mit `tar` auf, was in `backup.tar.gz` steckt, und entpacke es dann in den Ordner `restore`.",
+        ),
+        concept: loc(
+            "`tar -tzf NAME` lists an archive without unpacking it (`t` as in table of contents). With `-x` instead of `-t` it extracts. The files land in the current folder unless `-C DIR` names another one, which has to exist already.",
+            "`tar -tzf NAME` listet ein Archiv auf, ohne es zu entpacken (`t` wie table of contents, Inhaltsverzeichnis). Mit `-x` statt `-t` wird entpackt. Die Dateien landen im aktuellen Ordner, außer `-C ORDNER` nennt einen anderen, den es schon geben muss.",
+        ),
+        fs: { "backup.tar.gz": tarball(BACKUP, EPOCH - 86_400_000), "restore/": "" },
+        goal: {
+            kind: "state",
+            check: s =>
+                Object.entries(BACKUP).every(([path, content]) => text(s, `restore/${path}`) === content) &&
+                s.world.history.some(line => /(^|[;&|])\s*tar\s+(-?\w*t\w*|.*\s-\w*t\w*|.*--list)/.test(line)),
+            solution: ["tar -tzf backup.tar.gz", "tar -xzf backup.tar.gz -C restore"],
+        },
+        mustUse: ["tar"],
+        notes: [
+            {
+                when: s => exists(s, "contacts.csv"),
+                say: loc(
+                    "The files landed in the current folder. `-C restore` unpacks them into `restore`.",
+                    "Die Dateien sind im aktuellen Ordner gelandet. `-C restore` entpackt sie nach `restore`.",
+                ),
+            },
+            {
+                when: s => exists(s, "restore/contacts.csv"),
+                say: loc(
+                    "The files are in `restore`. The task also asks you to look into the archive: `tar -tzf backup.tar.gz`.",
+                    "Die Dateien liegen in `restore`. Die Aufgabe will auch, dass du ins Archiv schaust: `tar -tzf backup.tar.gz`.",
+                ),
+            },
+        ],
+        hints: [
+            loc("`-t` lists, `-x` extracts, `-C` says where to.", "`-t` listet auf, `-x` entpackt, `-C` sagt, wohin."),
+            loc("`tar -tzf backup.tar.gz`, then `tar -xzf backup.tar.gz -C restore`", "`tar -tzf backup.tar.gz`, dann `tar -xzf backup.tar.gz -C restore`"),
+        ],
+    },
+    {
+        id: "chmod-numeric",
+        kind: "challenge",
+        title: loc("Lock it down", "Zuschließen"),
+        story: loc("`secret.txt` holds a password and everybody can read it right now.", "`secret.txt` enthält ein Passwort, und im Moment kann es jeder lesen."),
+        task: loc("Make `secret.txt` readable and writable by you only (mode 600).", "Mache `secret.txt` nur für dich les- und schreibbar (Modus 600)."),
+        concept: loc(
+            "`chmod MODE FILE` changes permissions. `ls -l` shows them as letters: `r` read, `w` write, `x` execute, `-` not allowed. With numbers, add 4 (read), 2 (write), 1 (execute) per group: owner, group, others. 600 = `rw-------`.",
+            "`chmod MODUS DATEI` ändert Rechte. `ls -l` zeigt sie als Buchstaben: `r` lesen, `w` schreiben, `x` ausführen, `-` nicht erlaubt. Mit Zahlen addierst du pro Gruppe 4 (lesen), 2 (schreiben), 1 (ausführen): Besitzer, Gruppe, Andere. 600 = `rw-------`.",
+        ),
+        fs: { "secret.txt": { content: "hunter2\n", mode: 0o644 } },
+        goal: { kind: "state", check: s => mode(s, "secret.txt") === 0o600, solution: ["chmod 600 secret.txt"] },
+        mustUse: ["chmod"],
+        hints: [loc("Owner 6, group 0, others 0.", "Besitzer 6, Gruppe 0, Andere 0."), loc("`chmod 600 secret.txt`", "`chmod 600 secret.txt`")],
+    },
+    {
         id: "permissions-read",
         kind: "quiz",
         title: loc("Reading permissions", "Rechte lesen"),
@@ -556,21 +772,6 @@ export const ADVANCED: readonly Level[] = [
                 explain: same("7 = rwx, 5 = r-x, 5 = r-x."),
             },
         ],
-    },
-    {
-        id: "chmod-numeric",
-        kind: "challenge",
-        title: loc("Lock it down", "Zuschließen"),
-        story: loc("`secret.txt` holds a password and everybody can read it right now.", "`secret.txt` enthält ein Passwort, und im Moment kann es jeder lesen."),
-        task: loc("Make `secret.txt` readable and writable by you only (mode 600).", "Mache `secret.txt` nur für dich les- und schreibbar (Modus 600)."),
-        concept: loc(
-            "`chmod MODE FILE` changes permissions. With numbers, add 4 (read), 2 (write), 1 (execute) per group: owner, group, others. 600 = `rw-------`.",
-            "`chmod MODUS DATEI` ändert Rechte. Mit Zahlen addierst du pro Gruppe 4 (lesen), 2 (schreiben), 1 (ausführen): Besitzer, Gruppe, Andere. 600 = `rw-------`.",
-        ),
-        fs: { "secret.txt": { content: "hunter2\n", mode: 0o644 } },
-        goal: { kind: "state", check: s => mode(s, "secret.txt") === 0o600, solution: ["chmod 600 secret.txt"] },
-        mustUse: ["chmod"],
-        hints: [loc("Owner 6, group 0, others 0.", "Besitzer 6, Gruppe 0, Andere 0."), loc("`chmod 600 secret.txt`", "`chmod 600 secret.txt`")],
     },
     {
         id: "chmod-symbolic",
@@ -642,6 +843,106 @@ export const ADVANCED: readonly Level[] = [
         hints: [
             loc("Try `cat report.txt` first and read the message.", "Probiere zuerst `cat report.txt` und lies die Meldung."),
             loc("`chmod u+r report.txt`, then `cat report.txt`", "`chmod u+r report.txt`, dann `cat report.txt`"),
+        ],
+    },
+    {
+        id: "group-share",
+        kind: "challenge",
+        title: loc("Share it with the team", "Mit dem Team teilen"),
+        story: loc(
+            "`plan.md` is yours. The team `devs` should edit it with you, and nobody else needs to see it.",
+            "`plan.md` gehört dir. Das Team `devs` soll mit dir daran arbeiten, und sonst muss es niemand sehen.",
+        ),
+        task: loc(
+            "Give `plan.md` to the group `devs`, let the group write to it and take every right away from others.",
+            "Übergib `plan.md` an die Gruppe `devs`, erlaube der Gruppe das Schreiben und nimm den Anderen alle Rechte.",
+        ),
+        concept: loc(
+            "Every file has an owner and a group; the middle three letters in `ls -l` are the group's rights. `groups` shows which groups you are in. `chgrp GROUP FILE` moves a file into another group: you may do that with your own files, into your own groups. Then set the rights, for example `chmod g+w,o= FILE`, where `o=` leaves others nothing.",
+            "Jede Datei hat einen Besitzer und eine Gruppe; die mittleren drei Buchstaben in `ls -l` sind die Rechte der Gruppe. `groups` zeigt, in welchen Gruppen du bist. `chgrp GRUPPE DATEI` steckt eine Datei in eine andere Gruppe: Das darfst du mit deinen eigenen Dateien, in deine eigenen Gruppen. Dann setzt du die Rechte, zum Beispiel `chmod g+w,o= DATEI`, wobei `o=` den Anderen nichts lässt.",
+        ),
+        fs: { "plan.md": { content: "# Release plan\n- freeze on Friday\n", mode: 0o644 } },
+        groups: ["devs"],
+        goal: {
+            kind: "state",
+            check: s => owner(s, "plan.md") === "user" && group(s, "plan.md") === "devs" && mode(s, "plan.md") === 0o660,
+            solution: ["chgrp devs plan.md", "chmod 660 plan.md"],
+        },
+        notes: [
+            {
+                when: s => group(s, "plan.md") === "devs" && mode(s, "plan.md") !== 0o660 && mode(s, "plan.md") !== 0o644,
+                say: loc(
+                    "The group is right. The rights should end up as `rw-rw----` (660). Check with `ls -l`.",
+                    "Die Gruppe stimmt. Am Ende sollen die Rechte `rw-rw----` (660) sein. Prüfe mit `ls -l`.",
+                ),
+            },
+            {
+                when: s => group(s, "plan.md") !== "devs" && mode(s, "plan.md") !== 0o644,
+                say: loc(
+                    "`plan.md` still belongs to the group `user`, so the team gains nothing yet. `chgrp devs plan.md` hands it over.",
+                    "`plan.md` gehört noch zur Gruppe `user`, das Team hat also noch nichts davon. `chgrp devs plan.md` übergibt die Datei.",
+                ),
+            },
+        ],
+        hints: [loc("First the group, then the rights.", "Erst die Gruppe, dann die Rechte."), loc("`chgrp devs plan.md`, then `chmod 660 plan.md`", "`chgrp devs plan.md`, dann `chmod 660 plan.md`")],
+    },
+    {
+        id: "sudo-chown",
+        kind: "challenge",
+        title: loc("Act as root, just once", "Einmal als root handeln"),
+        story: loc(
+            "The web server runs as the user `www-data` and has to save pictures into `/var/www/site/uploads`. The folder belongs to root, so every upload fails.",
+            "Der Webserver läuft als Benutzer `www-data` und soll Bilder in `/var/www/site/uploads` speichern. Der Ordner gehört root, deshalb scheitert jeder Upload.",
+        ),
+        task: loc(
+            "Make `www-data` the owner and the group of `/var/www/site/uploads` and of everything in it. The rest of the site stays with root.",
+            "Mache `www-data` zum Besitzer und zur Gruppe von `/var/www/site/uploads` und allem darin. Der Rest der Website bleibt bei root.",
+        ),
+        concept: loc(
+            "Only root, the administrator account, may give files to another user. `sudo COMMAND` runs one command as root; a real system asks for your password first and shows nothing while you type it. `chown USER:GROUP FILE` sets owner and group, `-R` includes everything inside a folder. Use `sudo` only for the command that needs it.",
+            "Nur root, das Administratorkonto, darf Dateien an andere Benutzer übergeben. `sudo BEFEHL` führt einen einzelnen Befehl als root aus; ein echtes System fragt vorher nach deinem Passwort und zeigt beim Tippen nichts an. `chown BENUTZER:GRUPPE DATEI` setzt Besitzer und Gruppe, `-R` nimmt alles in einem Ordner mit. Nutze `sudo` nur für den Befehl, der es braucht.",
+        ),
+        fs: {
+            "/var/www/site/index.html": "<h1>Shop</h1>\n",
+            "/var/www/site/uploads/logo.png": "PNG-DATA",
+            "/var/www/site/uploads/old/banner.png": "PNG-DATA",
+        },
+        goal: {
+            kind: "state",
+            check: s =>
+                UPLOADS.every(path => owner(s, path) === "www-data" && group(s, path) === "www-data") &&
+                ["/var/www", "/var/www/site", "/var/www/site/index.html"].every(path => owner(s, path) === "root"),
+            solution: ["sudo chown -R www-data:www-data /var/www/site/uploads"],
+        },
+        mustUse: ["sudo", "chown"],
+        // Trying it without `sudo` is how one learns why it is needed.
+        expectedErrors: [/^chown\b/],
+        notes: [
+            {
+                when: s => ["/var/www", "/var/www/site", "/var/www/site/index.html"].some(path => owner(s, path) !== "root"),
+                say: loc(
+                    "More than `uploads` changed hands. The rest of the site should stay with root. Press “Reset the folder” and name only `uploads`.",
+                    "Mehr als `uploads` hat den Besitzer gewechselt. Der Rest der Website soll bei root bleiben. Drücke „Ordner zurücksetzen“ und nenne nur `uploads`.",
+                ),
+            },
+            {
+                when: s => owner(s, "/var/www/site/uploads") === "www-data" && UPLOADS.some(path => owner(s, path) !== "www-data"),
+                say: loc(
+                    "The folder is done, but what lies inside still belongs to root. `-R` takes it along.",
+                    "Der Ordner ist erledigt, aber sein Inhalt gehört noch root. `-R` nimmt ihn mit.",
+                ),
+            },
+            {
+                when: s => ((mode(s, "/var/www/site/uploads") ?? 0) & 0o002) !== 0,
+                say: loc(
+                    "Now every user on the machine may write into `uploads`. Change the owner instead of opening the folder to everyone.",
+                    "Jetzt darf jeder Benutzer des Rechners in `uploads` schreiben. Ändere lieber den Besitzer, statt den Ordner für alle zu öffnen.",
+                ),
+            },
+        ],
+        hints: [
+            loc("Try `chown` without `sudo` first and read what it says.", "Probiere `chown` erst ohne `sudo` und lies die Meldung."),
+            loc("`sudo chown -R www-data:www-data /var/www/site/uploads`", "`sudo chown -R www-data:www-data /var/www/site/uploads`"),
         ],
     },
     {

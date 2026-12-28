@@ -7,6 +7,11 @@ import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Key
 import { useI18n } from "~/contexts/LanguageContext";
 import type { RunResult, Session } from "~/shell/session";
 
+import { Pager } from "./Pager";
+import { shortcutLetter } from "./shortcuts";
+
+export { shortcutLetter };
+
 type Entry =
     | { k: "cmd"; path: string; text: string }
     | { k: "out"; stream: "out" | "err"; text: string }
@@ -51,14 +56,6 @@ export function plainTyping(text: string): string {
 }
 
 /**
- * The letter of a shortcut such as Ctrl+L. On a Persian or Hindi keyboard layout the key reports its own
- * letter, so there its place on the keyboard counts.
- */
-export function shortcutLetter(event: { key: string; code: string }): string {
-    return (/^[a-z]$/i.test(event.key) ? event.key : event.code.replace(/^Key/, "")).toLowerCase();
-}
-
-/**
  * The terminal: a prompt that is a real text field, with history on the arrow keys and completion on
  * Tab. All commands run in the in-memory Session; nothing here touches the visitor's machine.
  */
@@ -67,6 +64,8 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
     const [entries, setEntries] = useState<Entry[]>(() => [{ k: "note" }]);
     const [value, setValue] = useState("");
     const [path, setPath] = useState(() => session.prompt().path);
+    /** The text `less` or `man` is showing; the screen is behind it until `q`. */
+    const [pager, setPager] = useState<RunResult["pager"]>(null);
     const historyIndex = useRef<number | null>(null);
     const draft = useRef("");
     const inputRef = useRef<HTMLInputElement>(null);
@@ -75,7 +74,13 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
     useEffect(() => {
         const screen = screenRef.current;
         if (screen) screen.scrollTop = screen.scrollHeight;
-    }, [entries]);
+    }, [entries, pager]);
+
+    function closePager() {
+        setPager(null);
+        // The prompt is hidden until the pager is gone.
+        requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+    }
 
     useEffect(() => {
         if (autoFocus) inputRef.current?.focus();
@@ -94,6 +99,7 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
             setEntries(current => (result.clear ? [] : [...current, ...added]));
             setPath(session.prompt().path);
             historyIndex.current = null;
+            setPager(result.pager);
             if (result.editor) onEdit?.(result.editor);
             onRun?.(result);
         },
@@ -163,7 +169,7 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
             className={`gm-inset flex min-h-0 flex-col overflow-hidden [font-family:var(--font-code)] text-[0.8125rem] leading-6 ${className}`}
             onClick={() => {
                 // A click puts the cursor in the prompt, unless the learner is marking output to copy it.
-                if (window.getSelection()?.toString()) return;
+                if (pager || window.getSelection()?.toString()) return;
                 inputRef.current?.focus({ preventScroll: true });
             }}>
             <div className="flex items-center gap-1.5 border-b-2 border-gm-line px-3 py-2" aria-hidden="true">
@@ -172,7 +178,8 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
                 <span className="bg-gm-lime h-2.5 w-2.5 rounded-full" />
                 <span className="text-gm-ink-dim ms-2 text-xs">user@mastery: {path}</span>
             </div>
-            <div ref={screenRef} className="gm-scroll min-h-0 flex-1 overflow-y-auto px-3 py-2">
+            {pager ? <Pager key={`${pager.title}:${entries.length}`} request={pager} onClose={closePager} /> : null}
+            <div ref={screenRef} className="gm-scroll min-h-0 flex-1 overflow-y-auto px-3 py-2" hidden={pager !== null}>
                 {entries.map((entry, index) => {
                     if (entry.k === "note") {
                         return welcome ? (

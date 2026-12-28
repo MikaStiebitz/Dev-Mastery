@@ -167,8 +167,46 @@ export const COMMAND_DOCS: CommandDoc[] = [
         group: "files",
         synopsis: "ln [-s] TARGET LINK_NAME",
         summary: l("make links between files", "legt Verknüpfungen an"),
-        options: [["-s", l("symbolic link (a shortcut by name)", "symbolischer Link (Verknüpfung per Name)")]],
+        options: [
+            ["-s", l("symbolic link (a shortcut by name)", "symbolischer Link (Verknüpfung per Name)")],
+            ["-f", l("replace an existing link", "einen vorhandenen Link ersetzen")],
+            ["-n", l("replace a link to a folder instead of going into it", "einen Link auf einen Ordner ersetzen, statt hineinzugehen")],
+        ],
         examples: [["ln -s /var/log logs", l("a shortcut named logs", "eine Verknüpfung namens logs")]],
+    },
+    {
+        name: "tar",
+        group: "files",
+        synopsis: "tar -c|-t|-x [-z] [-v] -f ARCHIVE [-C DIR] [FILE]...",
+        summary: l("pack many files into one archive and back", "packt viele Dateien in ein Archiv und wieder aus"),
+        options: [
+            ["-c", l("create an archive", "ein Archiv erzeugen")],
+            ["-t", l("list what is inside", "den Inhalt auflisten")],
+            ["-x", l("extract the files", "die Dateien entpacken")],
+            ["-z", l("compress with gzip", "mit gzip komprimieren")],
+            ["-f FILE", l("the archive file", "die Archivdatei")],
+            ["-v", l("name every file on the way", "jede Datei dabei nennen")],
+            ["-C DIR", l("work in this folder", "in diesem Ordner arbeiten")],
+        ],
+        examples: [
+            ["tar -czf site.tar.gz site", l("pack a folder", "einen Ordner packen")],
+            ["tar -xzf site.tar.gz -C backup", l("unpack into backup", "nach backup entpacken")],
+        ],
+    },
+    {
+        name: "gzip",
+        group: "files",
+        synopsis: "gzip [-dkc] FILE...",
+        summary: l("compress or unpack single files", "komprimiert oder entpackt einzelne Dateien"),
+        options: [
+            ["-k", l("keep the original file", "die ursprüngliche Datei behalten")],
+            ["-d", l("unpack (the same as gunzip)", "entpacken (wie gunzip)")],
+            ["-c", l("write to standard output", "auf die Standardausgabe schreiben")],
+        ],
+        examples: [
+            ["gzip -k access.log", l("compress, keep the original", "komprimieren, Original behalten")],
+            ["zcat access.log.gz", l("read without unpacking", "lesen, ohne zu entpacken")],
+        ],
     },
     {
         name: "stat",
@@ -212,6 +250,19 @@ export const COMMAND_DOCS: CommandDoc[] = [
         summary: l("strip the last part from a path", "entfernt den letzten Teil eines Pfads"),
         options: [],
         examples: [["dirname /a/b/c.txt", l("prints /a/b", "gibt /a/b aus")]],
+    },
+    {
+        name: "less",
+        group: "text",
+        synopsis: "less [OPTION]... [FILE]...",
+        summary: l("read a long text one screen at a time", "liest einen langen Text Bildschirm für Bildschirm"),
+        options: [
+            ["-N", l("show line numbers", "Zeilennummern zeigen")],
+            ["Space / b", l("a page down / up", "eine Seite vor / zurück")],
+            ["/TEXT", l("search; n jumps to the next hit", "suchen; n springt zum nächsten Treffer")],
+            ["q", l("quit", "beenden")],
+        ],
+        examples: [["less /var/log/syslog", l("read a log", "ein Log lesen")]],
     },
     {
         name: "head",
@@ -423,6 +474,46 @@ export const COMMAND_DOCS: CommandDoc[] = [
         ],
     },
     {
+        name: "chown",
+        group: "permissions",
+        synopsis: "chown [-R] OWNER[:GROUP] FILE...",
+        summary: l("change the owner and group of a file", "ändert Besitzer und Gruppe einer Datei"),
+        options: [["-R", l("also everything inside", "auch alles darin")]],
+        examples: [["sudo chown -R www-data:www-data uploads", l("hand a folder to the web server", "einen Ordner an den Webserver übergeben")]],
+    },
+    {
+        name: "chgrp",
+        group: "permissions",
+        synopsis: "chgrp [-R] GROUP FILE...",
+        summary: l("change the group of a file", "ändert die Gruppe einer Datei"),
+        options: [["-R", l("also everything inside", "auch alles darin")]],
+        examples: [["chgrp devs plan.md", l("share a file with a team", "eine Datei mit einem Team teilen")]],
+    },
+    {
+        name: "sudo",
+        group: "permissions",
+        synopsis: "sudo [-u USER] COMMAND [ARG]...",
+        summary: l("run one command as root or another user", "führt einen Befehl als root oder als anderer Benutzer aus"),
+        options: [["-u USER", l("run as this user instead of root", "als dieser Benutzer statt als root ausführen")]],
+        examples: [["sudo cat /etc/shadow", l("read a file only root may read", "eine Datei lesen, die nur root lesen darf")]],
+    },
+    {
+        name: "groups",
+        group: "permissions",
+        synopsis: "groups [USER]",
+        summary: l("print the groups a user is in", "zeigt die Gruppen eines Benutzers"),
+        options: [],
+        examples: [["groups", l("your groups", "deine Gruppen")]],
+    },
+    {
+        name: "id",
+        group: "permissions",
+        synopsis: "id [USER]",
+        summary: l("print the user and group numbers", "zeigt Benutzer- und Gruppennummern"),
+        options: [["-un", l("only the user name", "nur den Benutzernamen")]],
+        examples: [["id www-data", l("who is the web server?", "wer ist der Webserver?")]],
+    },
+    {
         name: "umask",
         group: "permissions",
         synopsis: "umask [MODE]",
@@ -621,7 +712,7 @@ export function matchesDoc(doc: CommandDoc, query: string, language: string): bo
 
 /** The entry for a command name, or null. */
 export function findDoc(name: string): CommandDoc | null {
-    const aliases: Record<string, string> = { "[": "test", "[[": "test", ".": "source", egrep: "grep", fgrep: "grep", sh: "bash", vi: "nano", vim: "nano", gawk: "awk" };
+    const aliases: Record<string, string> = { gunzip: "gzip", zcat: "gzip", "[": "test", "[[": "test", ".": "source", egrep: "grep", fgrep: "grep", sh: "bash", vi: "nano", vim: "nano", gawk: "awk" };
     const key = aliases[name] ?? name;
     return COMMAND_DOCS.find(doc => doc.name === key) ?? null;
 }

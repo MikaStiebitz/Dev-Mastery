@@ -108,6 +108,47 @@ export const PRO: readonly Level[] = [
         hints: [loc("Match on the command line with `-f`.", "Mit `-f` wird die ganze Kommandozeile durchsucht."), loc("`pkill -f worker.py`", "`pkill -f worker.py`")],
     },
     {
+        id: "background-job",
+        kind: "challenge",
+        title: loc("Run it in the background", "Im Hintergrund laufen lassen"),
+        story: loc("A long task blocks your prompt.", "Eine lange Aufgabe blockiert deine Eingabezeile."),
+        task: loc("Start `sleep 300` as a background job, so the prompt comes back at once.", "Starte `sleep 300` als Hintergrundjob, sodass die Eingabezeile sofort zurückkommt."),
+        concept: loc(
+            "A trailing `&` starts the command in the background. `jobs` lists your background jobs, `fg %1` brings job 1 to the front.",
+            "Ein `&` am Ende startet den Befehl im Hintergrund. `jobs` listet deine Hintergrundjobs auf, `fg %1` holt Job 1 nach vorn.",
+        ),
+        fs: {},
+        goal: { kind: "state", check: s => s.world.jobs.some(job => /sleep 300/.test(job.cmd)), solution: ["sleep 300 &"] },
+        hints: [loc("Put `&` at the end of the line.", "Setze `&` ans Zeilenende."), loc("`sleep 300 &`", "`sleep 300 &`")],
+    },
+    {
+        id: "jobs-stop",
+        kind: "challenge",
+        title: loc("Manage your jobs", "Jobs verwalten"),
+        story: loc("You started something in the background and now want it gone.", "Du hast etwas im Hintergrund gestartet und willst es wieder los sein."),
+        task: loc(
+            "Start `sleep 500` in the background, check it with `jobs`, then stop it with `kill %1`.",
+            "Starte `sleep 500` im Hintergrund, prüfe es mit `jobs` und beende es dann mit `kill %1`.",
+        ),
+        concept: loc(
+            "A job has a small number in the shell: `%1`, `%2`, … `kill %1` signals job 1 without looking up its PID.",
+            "Ein Job hat in der Shell eine kleine Nummer: `%1`, `%2`, … `kill %1` schickt Job 1 ein Signal, ohne dass du die PID nachschlagen musst.",
+        ),
+        fs: {},
+        goal: {
+            kind: "state",
+            check: s =>
+                s.world.history.some(line => /sleep 500\s*&/.test(line)) &&
+                s.world.history.some(line => /(^|[;&|])\s*jobs\b/.test(line)) &&
+                // `kill %1`, or another way to name the job: `%%`, `%+`, `%sleep`.
+                s.world.history.some(line => /\bkill\b.*%/.test(line)) &&
+                s.world.jobs.length === 0 &&
+                !s.world.procs.some(p => p.cmd.includes("sleep 500")),
+            solution: ["sleep 500 &", "jobs", "kill %1"],
+        },
+        hints: [loc("Three steps in a row.", "Drei Schritte nacheinander."), loc("`sleep 500 &`, `jobs`, `kill %1`", "`sleep 500 &`, `jobs`, `kill %1`")],
+    },
+    {
         id: "signals-quiz",
         kind: "quiz",
         title: loc("Signals and processes", "Signale und Prozesse"),
@@ -153,47 +194,6 @@ export const PRO: readonly Level[] = [
                 explain: loc("`||` is the opposite: run the second one only after a failure.", "`||` ist das Gegenteil: den zweiten nur nach einem Fehler ausführen."),
             },
         ],
-    },
-    {
-        id: "background-job",
-        kind: "challenge",
-        title: loc("Run it in the background", "Im Hintergrund laufen lassen"),
-        story: loc("A long task blocks your prompt.", "Eine lange Aufgabe blockiert deine Eingabezeile."),
-        task: loc("Start `sleep 300` as a background job, so the prompt comes back at once.", "Starte `sleep 300` als Hintergrundjob, sodass die Eingabezeile sofort zurückkommt."),
-        concept: loc(
-            "A trailing `&` starts the command in the background. `jobs` lists your background jobs, `fg %1` brings job 1 to the front.",
-            "Ein `&` am Ende startet den Befehl im Hintergrund. `jobs` listet deine Hintergrundjobs auf, `fg %1` holt Job 1 nach vorn.",
-        ),
-        fs: {},
-        goal: { kind: "state", check: s => s.world.jobs.some(job => /sleep 300/.test(job.cmd)), solution: ["sleep 300 &"] },
-        hints: [loc("Put `&` at the end of the line.", "Setze `&` ans Zeilenende."), loc("`sleep 300 &`", "`sleep 300 &`")],
-    },
-    {
-        id: "jobs-stop",
-        kind: "challenge",
-        title: loc("Manage your jobs", "Jobs verwalten"),
-        story: loc("You started something in the background and now want it gone.", "Du hast etwas im Hintergrund gestartet und willst es wieder los sein."),
-        task: loc(
-            "Start `sleep 500` in the background, check it with `jobs`, then stop it with `kill %1`.",
-            "Starte `sleep 500` im Hintergrund, prüfe es mit `jobs` und beende es dann mit `kill %1`.",
-        ),
-        concept: loc(
-            "A job has a small number in the shell: `%1`, `%2`, … `kill %1` signals job 1 without looking up its PID.",
-            "Ein Job hat in der Shell eine kleine Nummer: `%1`, `%2`, … `kill %1` schickt Job 1 ein Signal, ohne dass du die PID nachschlagen musst.",
-        ),
-        fs: {},
-        goal: {
-            kind: "state",
-            check: s =>
-                s.world.history.some(line => /sleep 500\s*&/.test(line)) &&
-                s.world.history.some(line => /(^|[;&|])\s*jobs\b/.test(line)) &&
-                // `kill %1`, or another way to name the job: `%%`, `%+`, `%sleep`.
-                s.world.history.some(line => /\bkill\b.*%/.test(line)) &&
-                s.world.jobs.length === 0 &&
-                !s.world.procs.some(p => p.cmd.includes("sleep 500")),
-            solution: ["sleep 500 &", "jobs", "kill %1"],
-        },
-        hints: [loc("Three steps in a row.", "Drei Schritte nacheinander."), loc("`sleep 500 &`, `jobs`, `kill %1`", "`sleep 500 &`, `jobs`, `kill %1`")],
     },
     {
         id: "env-export",

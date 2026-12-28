@@ -26,7 +26,7 @@ import {
     type WordPart,
 } from "./parse";
 import type { IO, Job, Proc, World } from "./types";
-import { FsError, basename, buildVfs, compareNames, normalizePath, type FsSpec, type Vfs } from "./vfs";
+import { FsError, GROUPS, LEARNER, basename, buildVfs, compareNames, groupId, normalizePath, type FsSpec, type Vfs } from "./vfs";
 
 import { ExitSignal, LoopSignal, ReturnSignal, ShellFault } from "./signals";
 import { say } from "./words";
@@ -84,14 +84,25 @@ function defaultProcs(extra: readonly ProcSpec[] = []): Proc[] {
 
 export interface SessionSpec {
     files?: FsSpec;
+    /** Groups the learner is in, besides `user` and `sudo`. */
+    groups?: readonly string[];
     cwd?: string;
     env?: Readonly<Record<string, string>>;
     procs?: readonly ProcSpec[];
 }
 
 export function createWorld(spec: SessionSpec = {}): World {
+    const identity = { ...LEARNER, groups: [...LEARNER.groups, ...(spec.groups ?? [])] };
+    const groupFile = [...new Set([...Object.keys(GROUPS), ...identity.groups])]
+        .map(name => [name, groupId(name, identity)] as const)
+        .sort((a, b) => a[1] - b[1])
+        // The primary group of an account lists no members.
+        .map(([name, id]) => `${name}:x:${id}:${name !== identity.group && identity.groups.includes(name) ? identity.name : ""}\n`)
+        .join("");
+    const vfs = buildVfs({ "/etc/group": groupFile, ...spec.files });
+    vfs.identity = identity;
     return {
-        vfs: buildVfs(spec.files ?? {}),
+        vfs,
         procs: defaultProcs(spec.procs),
         jobs: [],
         history: [],
@@ -100,6 +111,7 @@ export function createWorld(spec: SessionSpec = {}): World {
         steps: 0,
         lastBackground: 0,
         editorRequest: null,
+        pagerRequest: null,
         clearRequested: false,
         notSimulated: false,
         language: "en",

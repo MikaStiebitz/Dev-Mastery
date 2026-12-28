@@ -190,9 +190,6 @@ describe("scripts and permissions", () => {
         expect(run("cat /etc/shadow").stderr).toBe("cat: /etc/shadow: Permission denied\n");
         expect(run("cat /root/.bashrc").stderr).toBe("cat: /root/.bashrc: Permission denied\n");
     });
-    it("sudo is explained, not performed", () => {
-        expect(run("sudo ls").status).not.toBe(0);
-    });
 });
 
 describe("processes", () => {
@@ -227,7 +224,10 @@ describe("misc", () => {
         expect(s.complete("gre").line).toBe("grep ");
     });
     it("man and --help", () => {
-        expect(out("man grep")).toContain("print lines that match a pattern");
+        // On a screen `man` opens the pager, into a pipe it prints.
+        expect(run("man grep").pager).toMatchObject({ title: "Manual page grep(1)" });
+        expect(run("man grep").stdout).toBe("");
+        expect(out("man grep | cat")).toContain("print lines that match a pattern");
         expect(out("grep --help")).toContain("Usage: grep");
     });
     it("man, --help and the simulator's own notes speak the learner's language, the rest is a real Linux", () => {
@@ -236,7 +236,7 @@ describe("misc", () => {
             session.world.language = language;
             return session.exec(line);
         };
-        expect(inLanguage("de", "man grep").stdout).toContain("       grep - gibt Zeilen aus, die auf ein Muster passen\n\nSYNOPSIS\n");
+        expect(inLanguage("de", "man grep").pager?.text).toContain("       grep - gibt Zeilen aus, die auf ein Muster passen\n\nSYNOPSIS\n");
         expect(inLanguage("de", "grep --help").stdout).toMatch(/^Usage: grep .*\ngibt Zeilen aus/);
         expect(inLanguage("de", "ls -Q").stderr).toBe("ls: Das echte ls kennt -Q, diese Übungs-Shell aber nicht. 'ls --help' zeigt, was hier geht.\n");
         expect(inLanguage("de", "cat nothing.txt").stderr).toBe("cat: nothing.txt: No such file or directory\n");
@@ -407,8 +407,10 @@ describe("matches a real bash and coreutils", () => {
         expect(out("awk '$1 > \"b\"' notes.txt")).toBe("beta\ngamma\nbeta\n");
         expect(run("awk '{print}' nope.txt").stderr).toBe('awk: cannot open "nope.txt" (No such file or directory)\n');
     });
-    it("less and more print the file, ps can sort", () => {
-        expect(out("less notes.txt")).toBe("alpha\nbeta\ngamma\nbeta\n");
+    it("less opens a pager and more prints the file, ps can sort", () => {
+        expect(run("less notes.txt").pager).toEqual({ title: "notes.txt", text: "alpha\nbeta\ngamma\nbeta\n", numbers: false });
+        expect(run("less -N notes.txt").pager?.numbers).toBe(true);
+        expect(out("more notes.txt")).toBe("alpha\nbeta\ngamma\nbeta\n");
         const s = new Session({ files: FILES, procs: [{ pid: 2210, cmd: "python3 server.py", cpu: 3.2 }, { pid: 2305, cmd: "node worker.js", cpu: 41.7 }] });
         expect(s.exec("ps aux --sort=-%cpu | sed -n 2p").stdout).toContain("node worker.js");
     });
@@ -456,5 +458,156 @@ describe("tab completion", () => {
     it("marks folders below ~ with a slash", () => {
         expect(session().complete("cd ~/proj").line).toBe("cd ~/projects/");
         expect(session().complete("ls projects/a").line).toBe("ls projects/app/");
+    });
+});
+
+/** What the real tools print (GNU coreutils 9.4, tar 1.35, gzip 1.12, sudo 1.9.15), line by line. */
+describe("less, links, archives, owners and sudo", () => {
+    const WORLD = {
+        "/home/user/project/a.txt": "aaaaaaaaaa\naaaaaaaaaa\n",
+        "/home/user/project/src/b.txt": "b\n",
+        "/home/user/log": "hello hello hello hello\n".repeat(5),
+    };
+    const session = () => new Session({ files: WORLD, groups: ["devs"] });
+    /** Runs the lines and returns the result of the last one. */
+    const after = (...lines: string[]) => {
+        const s = session();
+        let last = s.exec("true");
+        for (const line of lines) last = s.exec(line);
+        return { s, ...last };
+    };
+
+    it("less: a pager on the screen, plain text in a pipe", () => {
+        expect(after("less log | wc -l").stdout).toBe("5\n");
+        expect(after("cat log | less").pager?.title).toBe("(standard input)");
+        expect(after("less nofile").stderr).toBe("nofile: No such file or directory\n");
+        expect(after("less project").stderr).toBe("project is a directory\n");
+        expect(after("less").status).toBe(1);
+        expect(after("less log", "true").pager).toBeNull();
+    });
+
+    it("ln -s", () => {
+        const made = after("ln -s project p", "ls -l p");
+        expect(made.stdout).toMatch(/^lrwxrwxrwx 1 user user 7 .* p -> project\n$/);
+        expect(after("ln -s project p", "ls p").stdout).toBe("a.txt  src\n");
+        expect(after("ln -s project p", "ls -F").stdout).toContain("p@");
+        expect(after("ln -s project p", "ln -s log p", "ls -1 project").stdout).toBe("a.txt\nlog\nsrc\n");
+        expect(after("ln -s project p", "ln -sfnv log p", "readlink p").stdout).toBe("log\n");
+        expect(after("ln -s log l", "ln -s log l").stderr).toBe("ln: failed to create symbolic link 'l': File exists\n");
+        expect(after("ln -s nowhere d", "file d").stdout).toBe("d: broken symbolic link to nowhere\n");
+        expect(after("ln -s nowhere d", "cat d").stderr).toBe("cat: d: No such file or directory\n");
+        expect(after("ln project p").stderr).toBe("ln: project: hard link not allowed for directory\n");
+        // A hard link is the same file under a second name.
+        expect(after("ln log hard", "echo more >> hard", "tail -n 1 log").stdout).toBe("more\n");
+        expect(after("ln log hard", "ls -l log").stdout).toMatch(/^-rw-r--r-- 2 /);
+        expect(after("ln -s log l", "rm l", "ls log").stdout).toBe("log\n");
+        expect(after("ln -s project p", "rm -r p/").stderr).toBe("rm: cannot remove 'p/': Not a directory\n");
+    });
+
+    it("tar creates, lists and extracts", () => {
+        expect(after("tar -czf p.tar.gz project", "tar -tf p.tar.gz").stdout).toBe("project/\nproject/a.txt\nproject/src/\nproject/src/b.txt\n");
+        expect(after("tar czf p.tar.gz project", "tar tzf p.tar.gz project/src").stdout).toBe("project/src/\nproject/src/b.txt\n");
+        expect(after("tar -cvf p.tar project").stdout).toBe("project/\nproject/a.txt\nproject/src/\nproject/src/b.txt\n");
+        expect(after("tar -cf p.tar project", "tar -tvf p.tar").stdout.split("\n")[1]).toMatch(/^-rw-r--r-- user\/user {8}22 \d{4}-\d\d-\d\d \d\d:\d\d project\/a\.txt$/);
+        expect(after("tar -cf p.tar project", "ls -l p.tar").stdout).toMatch(/ 10240 /);
+        expect(after("tar -cf p.tar project", "file p.tar").stdout).toBe("p.tar: POSIX tar archive (GNU)\n");
+        expect(after("tar -czf p.tar.gz project", "rm -r project", "tar -xzf p.tar.gz", "cat project/src/b.txt").stdout).toBe("b\n");
+        expect(after("tar -czf p.tar.gz project", "mkdir out", "tar -xf p.tar.gz -C out", "ls out/project").stdout).toBe("a.txt  src\n");
+        expect(after("tar -cf s.tar -C project .", "tar -tf s.tar").stdout).toBe("./\n./a.txt\n./src/\n./src/b.txt\n");
+        expect(after("tar -czf - project | tar -tzf -").stdout).toContain("project/a.txt");
+    });
+
+    it.each([
+        ["tar p.tar", "tar: invalid option -- '.'\n", 64],
+        ["tar -f p.tar", "tar: You must specify one of the '-Acdtrux', '--delete' or '--test-label' options\n", 2],
+        ["tar -cf e.tar", "tar: Cowardly refusing to create an empty archive\n", 2],
+        ["tar -c project", "tar: Refusing to write archive contents to terminal (missing -f option?)\n", 2],
+        ["tar -cf x.tar nofile", "tar: nofile: Cannot stat: No such file or directory\ntar: Exiting with failure status due to previous errors\n", 2],
+        ["tar -tf missing.tar", "tar: missing.tar: Cannot open: No such file or directory\ntar: Error is not recoverable: exiting now\n", 2],
+        ["tar -tf log", "tar: This does not look like a tar archive\ntar: Exiting with failure status due to previous errors\n", 2],
+        ["tar -cf p.tar project; tar -xf p.tar -C nodir", "tar: nodir: Cannot open: No such file or directory\ntar: Error is not recoverable: exiting now\n", 2],
+        ["tar -cf p.tar project; tar -xf p.tar nothing", "tar: nothing: Not found in archive\ntar: Exiting with failure status due to previous errors\n", 2],
+        ["tar -cfz p.tar.gz project", "tar: p.tar.gz: Cannot stat: No such file or directory\ntar: Exiting with failure status due to previous errors\n", 2],
+    ])("%s complains like GNU tar", (line, message, status) => {
+        const result = after(line);
+        expect(result.stderr.startsWith(message), result.stderr).toBe(true);
+        expect(result.status).toBe(status);
+    });
+
+    it("gzip, gunzip and zcat", () => {
+        expect(after("gzip log", "ls -1").stdout).toBe("log.gz\nproject\n");
+        expect(after("gzip -k log", "ls -1").stdout).toBe("log\nlog.gz\nproject\n");
+        expect(after("gzip -c log > copy.gz", "zcat copy.gz | head -n 1").stdout).toBe("hello hello hello hello\n");
+        expect(after("gzip log", "gunzip log.gz", "cat log").stdout).toBe("hello hello hello hello\n".repeat(5));
+        expect(after("gzip log", "gzip -d log", "ls -1").stdout).toBe("log\nproject\n");
+        // The real gzip makes 38 bytes of these 120.
+        const size = Number(after("gzip -k log", "wc -c < log.gz").stdout);
+        expect(size).toBeGreaterThan(25);
+        expect(size).toBeLessThan(60);
+        expect(after("gzip -k log", "file log.gz").stdout).toBe('log.gz: gzip compressed data, was "log", from Unix, original size modulo 2^32 120\n');
+        expect(after("gzip -k log", "gzip -l log.gz").stdout).toMatch(/^ {9}compressed {8}uncompressed {2}ratio uncompressed_name\n {17}\d\d {17}120 {2}\d\d\.\d% log\n$/);
+        expect(after("gzip -v log").stderr).toMatch(/^log:\t \d\d\.\d% -- replaced with log\.gz\n$/);
+    });
+
+    it.each([
+        ["gzip -k log; gzip -k log", "gzip: log.gz already exists;\tnot overwritten\n", 2],
+        ["gzip -k log; gunzip log.gz", "gzip: log already exists;\tnot overwritten\n", 2],
+        ["gzip project", "gzip: project is a directory -- ignored\n", 2],
+        ["gzip nofile", "gzip: nofile: No such file or directory\n", 1],
+        ["gunzip log", "gzip: log: unknown suffix -- ignored\n", 2],
+        ["cp log fake.gz; gunzip fake.gz", "\ngzip: fake.gz: not in gzip format\n", 1],
+        ["gzip -c log", "gzip: compressed data not written to a terminal. Use -f to force compression.\nFor help, type: gzip -h\n", 1],
+    ])("%s complains like GNU gzip", (line, message, status) => {
+        const result = after(line);
+        expect(result.stderr).toBe(message);
+        expect(result.status).toBe(status);
+    });
+
+    it("says who and in which groups", () => {
+        expect(after("groups").stdout).toBe("user sudo devs\n");
+        expect(after("id").stdout).toBe("uid=1000(user) gid=1000(user) groups=1000(user),27(sudo),1001(devs)\n");
+        expect(after("grep devs /etc/group").stdout).toBe("devs:x:1001:user\n");
+        expect(after("sudo whoami").stdout).toBe("root\n");
+        expect(after("sudo id").stdout).toBe("uid=0(root) gid=0(root) groups=0(root)\n");
+        expect(after("sudo -u www-data id").stdout).toBe("uid=33(www-data) gid=33(www-data) groups=33(www-data)\n");
+        expect(after("sudo whoami", "whoami").stdout).toBe("user\n");
+    });
+
+    it("chown and chgrp: an owner may pick an own group, only root gives files away", () => {
+        const group = after("chgrp devs log", "ls -l log");
+        expect(group.stdout).toMatch(/^-rw-r--r-- 1 user devs /);
+        expect(after("chown :devs log", "stat -c %G log").stdout).toBe("devs\n");
+        expect(after("chown user:devs log").status).toBe(0);
+        expect(after("chown root log").stderr).toBe("chown: changing ownership of 'log': Operation not permitted\n");
+        expect(after("chgrp root log").stderr).toBe("chgrp: changing group of 'log': Operation not permitted\n");
+        expect(after("chown bob log").stderr).toBe("chown: invalid user: ‘bob’\n");
+        expect(after("chgrp nogrp log").stderr).toBe("chgrp: invalid group: ‘nogrp’\n");
+        expect(after("chown nobody nofile").status).toBe(1);
+        expect(after("chown root nofile").stderr).toBe("chown: cannot access 'nofile': No such file or directory\n");
+        expect(after("chown root").stderr).toContain("chown: missing operand after ‘root’");
+        expect(after("sudo chown -R www-data:www-data project", "stat -c '%U:%G' project/src/b.txt").stdout).toBe("www-data:www-data\n");
+        expect(after("sudo chown -R www-data: project", "stat -c %G project").stdout).toBe("www-data\n");
+        expect(after("sudo chown -v root log").stdout).toBe("changed ownership of 'log' from user to root\n");
+        expect(after("sudo chown root log", "chmod 600 log").stderr).toBe("chmod: changing permissions of 'log': Operation not permitted\n");
+    });
+
+    it("group rights count for the groups the learner is in", () => {
+        const files = { "/home/user/x": { content: "x\n", mode: 0o040, owner: "root", group: "devs" } };
+        expect(new Session({ files, groups: ["devs"] }).exec("cat x").stdout).toBe("x\n");
+        expect(new Session({ files }).exec("cat x").status).toBe(1);
+    });
+
+    it("sudo runs one command as root", () => {
+        expect(after("cat /etc/shadow").status).toBe(1);
+        expect(after("sudo cat /etc/shadow").status).toBe(0);
+        // The shell opens the file of a redirection, as the normal user.
+        expect(after("sudo echo x > /etc/x").stderr).toBe("bash: /etc/x: Permission denied\n");
+        expect(after("sudo cd /root").stderr).toContain("sudo: cd: command not found\n");
+        expect(after("sudo nocmd").stderr).toBe("sudo: nocmd: command not found\n");
+        expect(after("sudo -u bob id").stderr).toBe("sudo: unknown user bob\n");
+        expect(after("sudo mkdir /var/www/new", "stat -c %U /var/www/new").stdout).toBe("root\n");
+        expect(after("sudo -i").stderr).toContain("root shell");
+        expect(after("sudo").status).toBe(1);
+        expect(after("which sudo", "type sudo").stdout).toBe("sudo is /usr/bin/sudo\n");
     });
 });

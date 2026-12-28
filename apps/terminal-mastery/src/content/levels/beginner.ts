@@ -13,6 +13,26 @@ const HOME = {
     ".secret": "the hidden file\n",
 } as const;
 
+/** A day of a server's log, with one line that says why it stopped. */
+const CRASH_LOG =
+    Array.from({ length: 180 }, (_, i) => {
+        const time = `${String(8 + Math.floor(i / 60)).padStart(2, "0")}:${String(i % 60).padStart(2, "0")}`;
+        if (i === 123) return `${time} CRASH worker stopped, code E417`;
+        if (i % 37 === 11) return `${time} WARN  slow request (E102)`;
+        return `${time} INFO  request ${1000 + i} served`;
+    }).join("\n") + "\n";
+
+/** Largest first. By name they come in another order. */
+const BY_SIZE = ["clip.mp4", "song.mp3", "photo.jpg", "notes.txt"];
+
+/** Does the text name those files in this order, however the list was laid out (`ls -S`, `ls -lS`)? */
+const listsBySize = (list: string) =>
+    list
+        .split(/\s+/)
+        .map(word => word.replace(/^.*\//, ""))
+        .filter(word => BY_SIZE.includes(word))
+        .join() === BY_SIZE.join();
+
 export const BEGINNER: readonly Level[] = [
     {
         id: "where-am-i",
@@ -532,6 +552,43 @@ export const BEGINNER: readonly Level[] = [
         hints: [loc("`tail` shows the end.", "`tail` zeigt das Ende."), loc("`tail -n 3 server.log`", "`tail -n 3 server.log`")],
     },
     {
+        id: "less-pager",
+        kind: "challenge",
+        title: loc("Page through it", "Seite für Seite"),
+        story: loc(
+            "`server.log` has far more lines than fit on your screen. Somewhere in it, the server wrote down why it stopped.",
+            "`server.log` hat weit mehr Zeilen, als auf deinen Bildschirm passen. Irgendwo darin hat der Server aufgeschrieben, warum er stehen blieb.",
+        ),
+        task: loc(
+            "Open `server.log` with `less`, find the line with `CRASH` and write the error code at its end into `code.txt`.",
+            "Öffne `server.log` mit `less`, suche die Zeile mit `CRASH` und schreibe den Fehlercode an ihrem Ende in `code.txt`.",
+        ),
+        concept: loc(
+            "`less FILE` shows a long file one screen at a time without changing it. Space goes a page down, `b` a page back. Type `/`, a word and Enter to search; `n` jumps to the next hit. `q` quits. On a phone, use the buttons under the text.",
+            "`less DATEI` zeigt eine lange Datei Bildschirm für Bildschirm, ohne sie zu ändern. Die Leertaste blättert eine Seite vor, `b` eine zurück. Zum Suchen tippst du `/`, ein Wort und Enter; `n` springt zum nächsten Treffer. `q` beendet. Auf dem Handy nimmst du die Knöpfe unter dem Text.",
+        ),
+        fs: { "server.log": CRASH_LOG },
+        goal: {
+            kind: "state",
+            check: s => (text(s, "code.txt") ?? "").trim().toUpperCase() === "E417",
+            solution: ["less server.log", "echo E417 > code.txt"],
+        },
+        mustUse: ["less"],
+        notes: [
+            {
+                when: s => text(s, "code.txt") !== null && (text(s, "code.txt") ?? "").trim().toUpperCase() !== "E417",
+                say: loc(
+                    "That is not the code of the crash. `code.txt` should hold only the code from the line with `CRASH`, nothing else.",
+                    "Das ist nicht der Code des Absturzes. In `code.txt` soll nur der Code aus der Zeile mit `CRASH` stehen, sonst nichts.",
+                ),
+            },
+        ],
+        hints: [
+            loc("Inside `less`, search with `/CRASH`.", "Suche in `less` mit `/CRASH`."),
+            loc("`less server.log`, `/CRASH`, `q`, then `echo E417 > code.txt`", "`less server.log`, `/CRASH`, `q`, dann `echo E417 > code.txt`"),
+        ],
+    },
+    {
         id: "count-lines",
         kind: "challenge",
         title: loc("How long is it?", "Wie lang ist das?"),
@@ -608,6 +665,69 @@ export const BEGINNER: readonly Level[] = [
             },
         ],
         hints: [loc("`*` matches anything.", "`*` passt auf alles."), loc("`rm *.log`", "`rm *.log`")],
+    },
+    {
+        id: "man-pages",
+        kind: "challenge",
+        title: loc("Read the manual", "Lies das Handbuch"),
+        story: loc(
+            "Which files in `downloads` take up the most room? Nobody remembers every option, so the system brings its manual along.",
+            "Welche Dateien in `downloads` brauchen am meisten Platz? Niemand merkt sich jede Option, deshalb bringt das System sein Handbuch mit.",
+        ),
+        task: loc(
+            "Look up in `man ls` how to sort by file size. Then save the list of `downloads`, largest first, into `sizes.txt`.",
+            "Schlage in `man ls` nach, wie man nach Dateigröße sortiert. Speichere dann die Liste von `downloads`, die größte Datei zuerst, in `sizes.txt`.",
+        ),
+        concept: loc(
+            "`man COMMAND` opens the manual page of a command: what it does, its options and examples. It opens in `less`, so `/word` searches and `q` quits. In a usage line, `[OPTION]` in square brackets may be left out, and `...` means there can be several.",
+            "`man BEFEHL` öffnet die Handbuchseite eines Befehls: was er tut, seine Optionen und Beispiele. Sie öffnet sich in `less`, also sucht `/wort` und `q` beendet. In der Aufrufzeile darf `[OPTION]` in eckigen Klammern wegbleiben, und `...` heißt, dass es mehrere sein können.",
+        ),
+        fs: {
+            "downloads/clip.mp4": "x".repeat(5200),
+            "downloads/notes.txt": "x".repeat(40),
+            "downloads/photo.jpg": "x".repeat(1800),
+            "downloads/song.mp3": "x".repeat(3400),
+        },
+        goal: {
+            kind: "state",
+            check: s => listsBySize(text(s, "sizes.txt") ?? ""),
+            solution: ["man ls", "ls -S downloads > sizes.txt"],
+        },
+        mustUse: ["man"],
+        notes: [
+            {
+                when: s => text(s, "sizes.txt") !== null && !listsBySize(text(s, "sizes.txt") ?? ""),
+                say: loc(
+                    "`sizes.txt` does not list the files from largest to smallest yet. `man ls` names an option that sorts by size.",
+                    "`sizes.txt` zählt die Dateien noch nicht von der größten zur kleinsten auf. `man ls` nennt eine Option, die nach Größe sortiert.",
+                ),
+            },
+        ],
+        hints: [
+            loc("The option is a capital letter.", "Die Option ist ein Großbuchstabe."),
+            loc("`ls -S downloads > sizes.txt`", "`ls -S downloads > sizes.txt`"),
+        ],
+    },
+    {
+        id: "help-option",
+        kind: "challenge",
+        title: loc("Ask the command itself", "Frag den Befehl selbst"),
+        story: loc(
+            "You want to talk someone through `recipe.txt`, so every step needs a number.",
+            "Du willst jemanden durch `recipe.txt` führen, also braucht jeder Schritt eine Nummer.",
+        ),
+        task: loc(
+            "Print `recipe.txt` with a number in front of every line, using `cat`. `cat --help` shows which option does that.",
+            "Gib `recipe.txt` mit `cat` so aus, dass vor jeder Zeile eine Nummer steht. `cat --help` zeigt, welche Option das macht.",
+        ),
+        concept: loc(
+            "Almost every program explains itself with `--help`: a short list of its options, printed right in the terminal. It is quicker than `man` when you only need to check one option.",
+            "Fast jedes Programm erklärt sich mit `--help` selbst: eine kurze Liste seiner Optionen, direkt im Terminal. Das geht schneller als `man`, wenn du nur eine Option nachsehen willst.",
+        ),
+        fs: { "recipe.txt": "Boil the water\nAdd the rice\nWait twelve minutes\nDrain and serve\n" },
+        goal: { kind: "output", solution: "cat -n recipe.txt", variants: [{ "recipe.txt": "one\ntwo\n" }] },
+        mustUse: ["cat"],
+        hints: [loc("Type `cat --help` and look for “number”.", "Tippe `cat --help` und such nach „Nummer“ oder „number“."), loc("`cat -n recipe.txt`", "`cat -n recipe.txt`")],
     },
     {
         id: "shortcuts-quiz",
