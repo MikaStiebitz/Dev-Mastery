@@ -14,7 +14,7 @@ export const certificatesEn = {
     "cert.loading": "Loading …",
     "cert.failed": "That did not work. Please try again in a moment.",
     "cert.empty":
-        "No certificate on your account yet. Finish a course in Git, SQL, Math or Rust Mastery, pass its exam while signed in, and it shows up here.",
+        "No certificate on your account yet. Finish a course in any game, pass its exam while signed in, and it shows up here.",
     "cert.earned": "Earned on {date}",
     "cert.name.label": "Name on the page (optional)",
     "cert.name.help": "Anyone with the link can read it. Leave it empty to show no name.",
@@ -47,6 +47,13 @@ export const certificatesEn = {
     "cert.course.math.calculus": "Calculus",
     "cert.course.math.linear-algebra": "Linear algebra",
     "cert.course.math.higher-math": "University mathematics",
+    "cert.course.frontend.css-basics": "CSS basics",
+    "cert.course.frontend.html-a11y": "HTML semantics and accessibility",
+    "cert.course.frontend.css-layout": "Layout and responsive",
+    "cert.course.frontend.css-modern": "Modern CSS",
+    "cert.course.frontend.tailwind": "Tailwind CSS v4",
+    "cert.course.agentic.toolbox": "The agent toolbox",
+    "cert.course.agentic.review": "Reviewing AI code",
 };
 
 export const certificatesDe = {
@@ -61,7 +68,7 @@ export const certificatesDe = {
     "cert.loading": "Wird geladen …",
     "cert.failed": "Das hat nicht geklappt. Versuch es gleich noch einmal.",
     "cert.empty":
-        "Noch kein Zertifikat in deinem Konto. Schließe einen Kurs in Git, SQL, Math oder Rust Mastery ab und bestehe angemeldet die Prüfung, dann erscheint es hier.",
+        "Noch kein Zertifikat in deinem Konto. Schließe in einem der Spiele einen Kurs ab und bestehe angemeldet die Prüfung, dann erscheint es hier.",
     "cert.earned": "Erhalten am {date}",
     "cert.name.label": "Name auf der Seite (freiwillig)",
     "cert.name.help": "Jeder mit dem Link kann ihn lesen. Leer lassen, um keinen Namen zu zeigen.",
@@ -94,4 +101,11 @@ export const certificatesDe = {
     "cert.course.math.calculus": "Analysis",
     "cert.course.math.linear-algebra": "Lineare Algebra",
     "cert.course.math.higher-math": "Mathe im Studium",
+    "cert.course.frontend.css-basics": "CSS-Grundlagen",
+    "cert.course.frontend.html-a11y": "HTML-Semantik und Barrierefreiheit",
+    "cert.course.frontend.css-layout": "Layout und Responsive",
+    "cert.course.frontend.css-modern": "Modernes CSS",
+    "cert.course.frontend.tailwind": "Tailwind CSS v4",
+    "cert.course.agentic.toolbox": "Der Agenten-Werkzeugkasten",
+    "cert.course.agentic.review": "KI-Code prüfen",
 };

@@ -5,10 +5,21 @@ import { GAMES } from "./games";
 
 type Translate = (key: TranslationKey) => string;
 
-/** The app and its course: Math's courses have their own names, the other apps' courses are their tiers. */
+/**
+ * Courses a tier would not tell apart: Math's topics, Frontend's two courses per tier, and Agentic's two
+ * short courses beside "Advanced".
+ */
+const NAMED_COURSES: Readonly<Record<string, readonly string[]>> = {
+    frontend: ["css-basics", "html-a11y", "css-layout", "css-modern", "tailwind"],
+    agentic: ["toolbox", "review"],
+};
+
+/** The app and its course: a course named above by its name, every other one by its tier. */
 export function courseParts(app: string, course: string, t: Translate): { game: string; title: string | null } {
     const game = GAMES.find(entry => entry.id === app)?.name ?? app;
-    if (app === "math") return { game, title: t(`cert.course.math.${course}` as TranslationKey) };
+    if (app === "math" || NAMED_COURSES[app]?.includes(course)) {
+        return { game, title: t(`cert.course.${app}.${course}` as TranslationKey) };
+    }
     const tier = CATALOG[app]?.courses.find(entry => entry.id === course)?.tier;
     return { game, title: tier ? t(`progress.tier.${tier}`) : null };
 }
