@@ -431,7 +431,9 @@ async function loadProfiles(
         const [users, events, stars, bests] = await db.batch<Record<string, unknown>>([
             db.prepare(`SELECT id, created_at FROM users WHERE id IN (${marks})`).bind(...chunk),
             db
-                .prepare(`SELECT user_id, kind, subject, score_delta FROM events WHERE user_id IN (${marks})`)
+                .prepare(
+                    `SELECT user_id, kind, subject, score_delta, occurred_at FROM events WHERE user_id IN (${marks})`,
+                )
                 .bind(...chunk),
             db.prepare(`SELECT user_id, subject, stars FROM level_stars WHERE user_id IN (${marks})`).bind(...chunk),
             db.prepare(`SELECT user_id, game_id, best FROM minigame_best WHERE user_id IN (${marks})`).bind(...chunk),
@@ -442,6 +444,7 @@ async function loadProfiles(
             number,
             {
                 levels: Set<string>;
+                levelTimes: Record<string, number>;
                 purchases: Set<string>;
                 minigames: number;
                 egg: boolean;
@@ -453,6 +456,7 @@ async function loadProfiles(
         for (const row of (users?.results ?? []) as { id: number; created_at: number }[]) {
             facts.set(row.id, {
                 levels: new Set(),
+                levelTimes: {},
                 purchases: new Set(),
                 minigames: 0,
                 egg: false,
@@ -467,12 +471,15 @@ async function loadProfiles(
             kind: string;
             subject: string;
             score_delta: number;
+            occurred_at: number;
         }[]) {
             const f = facts.get(row.user_id);
             if (!f) continue;
             f.score += row.score_delta;
-            if (row.kind === "level") f.levels.add(row.subject);
-            else if (row.kind === "purchase") f.purchases.add(row.subject);
+            if (row.kind === "level") {
+                f.levels.add(row.subject);
+                f.levelTimes[row.subject] = row.occurred_at * 1000;
+            } else if (row.kind === "purchase") f.purchases.add(row.subject);
             else if (row.kind === "minigame") f.minigames += 1;
             else if (row.kind === "egg") f.egg = true;
         }
@@ -494,6 +501,7 @@ async function loadProfiles(
             profile.bests = f.bests;
             profile.achievements = unlockedAchievements({
                 levels: f.levels,
+                levelTimes: f.levelTimes,
                 stars: f.stars,
                 minigamesCleared: f.minigames,
                 purchases: f.purchases,
