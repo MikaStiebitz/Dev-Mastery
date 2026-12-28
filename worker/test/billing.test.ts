@@ -69,6 +69,8 @@ describe("account mail", () => {
             // § 312f BGB: the confirmation carries the seller and the withdrawal notice.
             expect(thanks.text).toContain("Mikkon Studios");
             expect(thanks.text).toContain("https://devmastery.org/widerruf/");
+            // Buyers before and after this day were promised different courses (Pro terms, section 3).
+            expect(thanks.text).toContain(language === "de" ? "1. Januar 2027" : "1 January 2027");
             expect(proThanksMail(language, "ada", undefined).html).not.toContain("<a ");
         }
         expect(passwordChangedMail("de", "ada").subject).toContain("Passwort");

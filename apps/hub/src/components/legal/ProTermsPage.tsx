@@ -42,7 +42,10 @@ function TermsDe() {
 
             <h2>3. Was Pro enthält</h2>
             <ul>
-                <li>die als Pro markierten Kurse, Level und Prüfungen in den Apps unter devmastery.org,</li>
+                <li>
+                    die als Pro markierten Kurse, Level und Prüfungen in den Apps unter devmastery.org (Umfang siehe
+                    unten),
+                </li>
                 <li>den KI-Tutor in allen Apps, mit einem Tageskontingent an Fragen (siehe unten),</li>
                 <li>die Agenten-Presets und den Bündel-Generator in Agentic Mastery,</li>
                 <li>die Pro-Skins für alle Apps,</li>
@@ -52,8 +55,18 @@ function TermsDe() {
                 <li>kleine Extras in Git Mastery und SQL Mastery (zum Beispiel Looks und Befehle).</li>
             </ul>
             <p>
-                Neue Pro-Kurse, die später dazukommen, sind ohne Aufpreis enthalten. Inhalte können wir überarbeiten,
-                verbessern oder ersetzen, solange Pro als Ganzes gleichwertig bleibt.
+                <strong>Käufe ab dem 1. Januar 2027:</strong> Enthalten sind alle Pro-Kurse, die es beim Kauf gibt, samt
+                späteren Updates dieser Kurse. Neue Pro-Kurse, die danach dazukommen, können extra kosten oder Teil
+                eines Abos sein.
+            </p>
+            <p>
+                <strong>Käufe vor dem 1. Januar 2027:</strong> Auch alle Pro-Kurse, die später dazukommen, sind ohne
+                Aufpreis enthalten.
+            </p>
+            <p>
+                Preis und Modell (zum Beispiel Einmalkauf oder Abo) können wir für künftige Käufe ändern. An dem, was du
+                schon gekauft hast, ändert das nichts: Aus deinem Einmalkauf wird kein Abo. Inhalte können wir
+                überarbeiten, verbessern oder ersetzen, solange Pro als Ganzes gleichwertig bleibt.
             </p>
             <p>
                 Der KI-Tutor beantwortet bis zu 30 Fragen pro Tag und höchstens 300 pro Kalendermonat und Konto. Wer Pro
@@ -188,7 +201,9 @@ function TermsEn() {
 
             <h2>3. What Pro includes</h2>
             <ul>
-                <li>the courses, levels and exams marked Pro in the apps under devmastery.org,</li>
+                <li>
+                    the courses, levels and exams marked Pro in the apps under devmastery.org (for the scope see below),
+                </li>
                 <li>the AI tutor in every app, with a daily allowance of questions (see below),</li>
                 <li>the agent presets and the bundle generator in Agentic Mastery,</li>
                 <li>the Pro skins for every app,</li>
@@ -198,8 +213,19 @@ function TermsEn() {
                 <li>small extras in Git Mastery and SQL Mastery (such as looks and commands).</li>
             </ul>
             <p>
-                New Pro courses added later are included at no extra cost. We may revise, improve or replace content as
-                long as Pro as a whole stays of equal value.
+                <strong>Purchases from 1 January 2027:</strong> included are all Pro courses that exist when you buy,
+                with later updates to those courses. New Pro courses added after that may cost extra or be part of a
+                subscription.
+            </p>
+            <p>
+                <strong>Purchases before 1 January 2027:</strong> all Pro courses added later are included at no extra
+                cost as well.
+            </p>
+            <p>
+                We may change the price and the model (one-time purchase or subscription, for example) for future
+                purchases. It changes nothing about what you have already bought: your one-time purchase does not turn
+                into a subscription. We may revise, improve or replace content as long as Pro as a whole stays of equal
+                value.
             </p>
             <p>
                 The AI tutor answers up to 30 questions per day and at most 300 per calendar month and account. The
