@@ -873,6 +873,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const shownPath = fullPath.startsWith(folder) ? fullPath.slice(folder.length) : fullPath;
         recordGraphStep(opener ?? followUp ?? `nano ${shownPath}`, before, followUpOutput);
 
+        // The command Git carried on with can complete a level, like the same command typed: a rebase
+        // finished by saving its todo list is finished.
+        if (followUp && !didCommandFail(followUpOutput, followUp)) {
+            const [cmd, ...args] = splitCommandRespectingQuotes(followUp);
+            if (levelManager.checkLevelCompletion(currentStage, currentLevel, cmd ?? "", args, gitRepository)) {
+                markLevelAsCompleted();
+                return;
+            }
+        }
+
         // Check state-based requirements (like file modified checks)
         if (levelManager.checkStateBasedRequirements(currentStage, currentLevel, gitRepository, fileSystem)) {
             markLevelAsCompleted();

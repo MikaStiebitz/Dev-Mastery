@@ -264,3 +264,24 @@ describe("the terminal", () => {
         expect(handleCommandLine).toHaveBeenCalledWith("git add . && git commit -m 'a; b'; git log", false);
     });
 });
+
+describe("saving the todo list of an interactive rebase", () => {
+    it("completes the level that asks for the rebase, as git rebase --continue would", () => {
+        act(() => game.handleLevelFromUrl("rebase", 6));
+        type("git rebase -i main");
+        const path = "/.git/rebase-merge/git-rebase-todo";
+        const todo = game.fileSystem.getFileContents(path)!;
+
+        act(() =>
+            game.handleFileEdit(
+                path,
+                todo
+                    .replace(/^pick (\S+) (wip|fix typo)/gm, "squash $1 $2")
+                    .replace(/^pick (\S+) (Add debug)/m, "drop $1 $2"),
+            ),
+        );
+
+        expect(game.terminalOutput.join("\n")).toContain("Successfully rebased");
+        expect(game.isLevelCompleted).toBe(true);
+    });
+});
