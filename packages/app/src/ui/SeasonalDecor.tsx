@@ -1,7 +1,7 @@
 "use client";
 
 import { localize } from "@mastery/i18n/text";
-import { Flower2, Ghost, PartyPopper, Snowflake } from "lucide-react";
+import { Flower2, Ghost, Leaf, PartyPopper, Snowflake, Sun } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { createPortal } from "react-dom";
 
@@ -21,6 +21,8 @@ const ICONS: Record<SeasonId, ComponentType<{ "aria-hidden"?: boolean }>> = {
     newyear: PartyPopper,
     halloween: Ghost,
     spring: Flower2,
+    summer: Sun,
+    autumn: Leaf,
 };
 
 function storage(kind: "local" | "session"): Storage | null {
@@ -42,15 +44,15 @@ function findNav(): HTMLElement | null {
 
 export interface SeasonalDecorProps {
     /**
-     * Draw the season's particles (falling snow) over the page. Only the hub's front door does: in
-     * the apps the lessons stay calm and only the navbar trim shows.
+     * Draw what moves in this season (snow, rockets, bats) over the page. Only the hub's front door
+     * does: in the apps the lessons stay calm and only the navbar trim shows.
      */
     particles?: boolean;
 }
 
 /**
- * The seasonal decoration layer: on by date (winter: snow on the navbar and a string of lights under
- * it, plus snowfall where `particles` is set), one small toggle to switch it off, remembered in
+ * The seasonal decoration layer: on by date for a few weeks at a time (trim on the navbar, plus the
+ * moving picture where `particles` is set), one small toggle to switch it off, remembered in
  * localStorage. Mount it once in a root layout; it renders nothing outside a season.
  *
  * The toggle hangs from the navbar like an ornament and steps aside once the page is scrolled, so it

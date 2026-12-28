@@ -8,10 +8,10 @@ import { L, type Localized } from "@mastery/i18n/text";
  * (SQL Mastery's "seasonal events" are a separate thing).
  */
 
-export type SeasonId = "christmas" | "newyear" | "halloween" | "spring";
+export type SeasonId = "christmas" | "newyear" | "halloween" | "spring" | "summer" | "autumn";
 
-/** What the particle field draws for a season. */
-export type ParticleKind = "snow" | "confetti" | "embers" | "petals";
+/** What moves over the page during a season. */
+export type ParticleKind = "snow" | "fireworks" | "bats" | "petals" | "fireflies" | "leaves";
 
 export interface Season {
     id: SeasonId;
@@ -20,8 +20,8 @@ export interface Season {
     to: readonly [number, number];
     particles: ParticleKind;
     /**
-     * Whether the season switches itself on by date. A season that is not live is ready but off: it
-     * only shows as a preview (`?season=<id>`). To turn one on for real, set this to true.
+     * Whether the season switches itself on by date. A season that is not live only shows as a
+     * preview (`?season=<id>`). To take one out of the year, set this to false.
      */
     live: boolean;
     /** What the toggle says while the decoration is off, and while it is on. */
@@ -30,17 +30,18 @@ export interface Season {
 }
 
 /**
- * In order of priority: the first live season whose range holds today wins. To add a season: append
- * an entry here, give it a particle kind (or add one in seasonalField.ts) and a trim in
- * seasonalCss.ts. Only winter (all of December) is live for now; the others are prepared and off.
+ * In order of priority: the first live season whose range holds today wins (New Year's Eve beats
+ * Christmas). Every season is a short visit, a month at most, so the page is plain most of the year.
+ * To add one: append an entry here, give it a moving picture in seasonalField.ts and a trim in
+ * seasonalCss.ts.
  */
 export const SEASONS: readonly Season[] = [
     {
         id: "newyear",
         from: [12, 31],
         to: [1, 3],
-        particles: "confetti",
-        live: false,
+        particles: "fireworks",
+        live: true,
         turnOn: L("Turn on New Year decorations", "Silvester-Deko einschalten"),
         turnOff: L("Turn off New Year decorations", "Silvester-Deko ausschalten"),
     },
@@ -57,19 +58,37 @@ export const SEASONS: readonly Season[] = [
         id: "halloween",
         from: [10, 20],
         to: [11, 1],
-        particles: "embers",
-        live: false,
+        particles: "bats",
+        live: true,
         turnOn: L("Turn on Halloween decorations", "Halloween-Deko einschalten"),
         turnOff: L("Turn off Halloween decorations", "Halloween-Deko ausschalten"),
     },
     {
         id: "spring",
         from: [3, 20],
-        to: [4, 30],
+        to: [4, 6],
         particles: "petals",
-        live: false,
+        live: true,
         turnOn: L("Turn on spring decorations", "Frühlingsdeko einschalten"),
         turnOff: L("Turn off spring decorations", "Frühlingsdeko ausschalten"),
+    },
+    {
+        id: "summer",
+        from: [6, 21],
+        to: [7, 5],
+        particles: "fireflies",
+        live: true,
+        turnOn: L("Turn on summer decorations", "Sommerdeko einschalten"),
+        turnOff: L("Turn off summer decorations", "Sommerdeko ausschalten"),
+    },
+    {
+        id: "autumn",
+        from: [9, 22],
+        to: [10, 6],
+        particles: "leaves",
+        live: true,
+        turnOn: L("Turn on autumn decorations", "Herbstdeko einschalten"),
+        turnOff: L("Turn off autumn decorations", "Herbstdeko ausschalten"),
     },
 ];
 
