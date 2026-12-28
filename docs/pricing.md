@@ -34,6 +34,13 @@ recolor every app (`packages/ui/src/styles/pro-skins.css`), the supporter badge 
 supporter perk in Git and SQL Mastery (Barista look, coffee command), as if a supporter code was
 redeemed.
 
+**Courses added later.** Pro bought before 1 January 2027 includes every Pro course ever added, at no extra
+cost: a later course that is sold separately or through a subscription has to be unlocked for these accounts
+(compare the entitlement's `granted_at`). Pro bought from that day on includes the Pro courses that exist at the
+time of purchase and their updates; later courses may cost extra or go into a subscription. The wording lives in
+the Pro terms (`ProTermsPage.tsx`) and the purchase mail (`CONTRACT` in `worker/src/mail.ts`). Never advertise
+"all future courses included".
+
 The **AI tutor** is in every app, Git and SQL included: 30 questions a day with Pro, 2 answers for good on a
 free account. Practice rounds, mock interviews, "you explain, I check", looking at the learner's own code and
 the natural voice are Pro only (worker/README.md has the modes and what each counts). The natural voice costs
@@ -57,14 +64,14 @@ apps above, and those apps were days old when Pro launched.
 | Scrimba Pro            | subscription         | about $24.50/month billed yearly, $49 monthly |
 | DataCamp               | subscription         | from about $14/month billed yearly (promo)    |
 | freeCodeCamp, Exercism | free, donations      | 0                                             |
-| **Dev Mastery**        | free tier + one-time | 5 € once for everything                       |
+| **Dev Mastery**        | free tier + one-time | 5 € once                                      |
 
 - The subscription platforms sell a whole curriculum and career path; Dev Mastery is a set of focused,
   game-like apps. A monthly fee for that would feel like a toll, and the audience (students, school
   classes, hobbyists) is the most subscription-averse there is.
 - The fully free platforms prove people will learn here without paying, which is why the beginner and
   advanced courses must stay free: they are what brings people in and what schools use.
-- One price for everything, below one month of a competitor's subscription, is the simple "yes"
+- One price for all of it, below one month of a competitor's subscription, is the simple "yes"
   for anyone who likes the apps. One product also means one page to explain it and no question
   about which pack covers what.
 
