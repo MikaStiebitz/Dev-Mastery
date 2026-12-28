@@ -1,6 +1,6 @@
 import { ALL_LEVELS, COURSES, courseLevels, type Course } from "~/content";
-import { doneBefore, levelsBefore } from "~/content/legacy";
-import type { Progress } from "~/lib/progress";
+import { doneBefore, levelsBefore, SECOND_WAVE } from "~/content/legacy";
+import { doneAt, type Progress } from "~/lib/progress";
 
 /**
  * Achievements: milestones for SQL Mastery, derived from the levels a learner has completed and
@@ -80,8 +80,11 @@ export function getAchievements(progress: Progress): Achievement[] {
     const has = (id: string) => stars.has(id);
     const isThree = (id: string) => stars.get(id) === 3;
     // A set done as it was before levels were added to it counts in full: a badge earned stays earned.
-    const doneIn = (ids: readonly string[]) => (doneBefore(ids, has) ? ids.length : ids.filter(has).length);
-    const threeIn = (ids: readonly string[]) => (doneBefore(ids, isThree) ? ids.length : ids.filter(isThree).length);
+    const at = (id: string) => doneAt(progress, id);
+    const finished = (ids: readonly string[]) => doneBefore(ids, has, at);
+    const doneIn = (ids: readonly string[]) => (finished(ids) ? ids.length : ids.filter(has).length);
+    const threeIn = (ids: readonly string[]) =>
+        doneBefore(ids, isThree, at) ? ids.length : ids.filter(isThree).length;
 
     const total = ALL_LEVELS.length;
     const done = stars.size;
@@ -92,15 +95,19 @@ export function getAchievements(progress: Progress): Achievement[] {
         if (value === 3) threeStars += 1;
     }
 
-    const stagesDone = STAGES.filter(stage =>
-        doneBefore(
-            stage.levels.map(level => level.id),
-            has,
-        ),
-    );
+    const stagesDone = STAGES.filter(stage => finished(stage.levels.map(level => level.id)));
     const allIds = ALL_LEVELS.map(({ level }) => level.id);
-    const before = levelsBefore(allIds);
-    const halfwayKept = before.filter(has).length >= Math.ceil(before.length / 2);
+    // Half of the levels there were before a wave of new ones, reached before it (content/legacy.ts).
+    const halfDone = (ids: readonly string[]) =>
+        ids.filter(id => has(id) && at(id) < Date.parse(SECOND_WAVE.since)).length >= Math.ceil(ids.length / 2);
+    const halfwayKept =
+        halfDone(levelsBefore(allIds)) || halfDone(allIds.filter(id => !SECOND_WAVE.levels.includes(id)));
+
+    // A badge for two stages: each may have been finished under its own rule, as the Worker counts it.
+    const doneInStages = (...stageIds: string[]) => {
+        const levels = stageLevelIds(...stageIds);
+        return stageIds.every(id => finished(stageLevelIds(id))) ? levels.length : levels.filter(has).length;
+    };
 
     const filter = stageLevelIds("filter");
     const modify = stageLevelIds("modify");
@@ -121,12 +128,12 @@ export function getAchievements(progress: Progress): Achievement[] {
         entry("stage-clear", stagesDone.length > 0 ? 1 : 0, 1),
         entry("filter-fan", doneIn(filter), filter.length),
         entry("data-editor", doneIn(modify), modify.length),
-        entry("aggregator", doneIn(aggregate), aggregate.length),
+        entry("aggregator", doneInStages("aggregate", "group"), aggregate.length),
         entry("joiner", doneIn(join), join.length),
         entry("subquery-sage", doneIn(SUBQUERY_LEVELS), SUBQUERY_LEVELS.length),
         entry("window-watcher", doneIn(windows), windows.length),
         entry("recursive-mind", doneIn(recursion), recursion.length),
-        entry("architect", doneIn(design), design.length),
+        entry("architect", doneInStages("performance", "design"), design.length),
         entry("beginner-course", doneIn(beginner), beginner.length),
         entry("advanced-course", doneIn(advanced), advanced.length),
         entry("pro-course", doneIn(pro), pro.length),

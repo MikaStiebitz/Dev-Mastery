@@ -114,6 +114,10 @@ export function feedbackFor(
     let stale = "";
     if (task.kind === "query" && changesData(scripts)) stale = `\n${t("feedback.dataChanged")}`;
     if (task.kind === "state" && changesData(scripts.slice(0, -1))) stale = `\n${t("feedback.dataChangedState")}`;
+    // Nothing of an open transaction is saved, so the rows would only say that nothing happened.
+    if (result.visible.openTransaction) {
+        return { tone: "hint", title: notYet, detail: t("feedback.openTransaction") };
+    }
     if (!result.visible.comparison.equal) {
         const detail = describeMismatch(result.visible.comparison.mismatch, task, t, result.visible.error);
         return { tone: "hint", title: notYet, detail: detail + stale };
@@ -128,5 +132,6 @@ export function feedbackFor(
             detail: t("feedback.keywords", { keywords: result.missingKeywords.join(", ") }),
         };
     }
+    if (result.notAtomic) return { tone: "hint", title: notYet, detail: t("feedback.notAtomic") };
     return undefined;
 }

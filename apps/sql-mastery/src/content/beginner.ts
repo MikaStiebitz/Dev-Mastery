@@ -697,8 +697,8 @@ export const beginnerCourse: Course = {
             id: "modify",
             title: { en: "Changing Data", de: "Daten ändern" },
             summary: {
-                en: "Add, change and remove rows, then build a table of your own and extend one.",
-                de: "Füge Zeilen hinzu, ändere und lösche sie, bau dann eine eigene Tabelle und erweitere eine.",
+                en: "Add, change and remove rows, then build tables of your own, extend them and drop them.",
+                de: "Füge Zeilen hinzu, ändere und lösche sie, bau dann eigene Tabellen, erweitere sie und lösch sie wieder.",
             },
             levels: [
                 {
@@ -899,6 +899,47 @@ export const beginnerCourse: Course = {
                         checkQuery: "SELECT id, name, city, email, joined, vip FROM customers ORDER BY id;",
                         ordered: true,
                         requireKeywords: ["ALTER TABLE"],
+                    },
+                },
+                {
+                    id: "drop-table",
+                    title: { en: "Spring Cleaning", de: "Frühjahrsputz" },
+                    goal: {
+                        en: "Someone copied the product list into `products_backup` before last year's price change. Nobody needs it any more: delete the whole table `products_backup`. Leave all other tables as they are.",
+                        de: "Jemand hat vor der letzten Preisänderung die Produktliste nach `products_backup` kopiert. Die Kopie braucht niemand mehr: Lösch die ganze Tabelle `products_backup`. Lass alle anderen Tabellen, wie sie sind.",
+                    },
+                    lesson: {
+                        en: "`DROP TABLE name;` removes a whole table: every row and the table itself. `DELETE FROM name;` is different, it empties the table but leaves it standing. A dropped table is gone, so read the name twice. `DROP TABLE IF EXISTS name;` does not complain when the table is not there. To try it, make a table and drop it again: `CREATE TABLE scratch (note TEXT); DROP TABLE scratch;`",
+                        de: "`DROP TABLE name;` entfernt eine ganze Tabelle: jede Zeile und die Tabelle selbst. `DELETE FROM name;` ist etwas anderes, es leert die Tabelle, lässt sie aber stehen. Eine gelöschte Tabelle ist weg, also lies den Namen zweimal. `DROP TABLE IF EXISTS name;` beschwert sich nicht, wenn es die Tabelle nicht gibt. Zum Ausprobieren leg eine Tabelle an und lösch sie wieder: `CREATE TABLE scratch (note TEXT); DROP TABLE scratch;`",
+                    },
+                    story: {
+                        en: "Two product lists, and last week someone updated the wrong one. Get rid of the copy.",
+                        de: "Zwei Produktlisten, und letzte Woche hat jemand die falsche aktualisiert. Weg mit der Kopie.",
+                    },
+                    objectives: [
+                        { en: "Use `DROP TABLE`", de: "Benutze `DROP TABLE`" },
+                        {
+                            en: "Only `products_backup` is gone, `products` stays",
+                            de: "Nur `products_backup` ist weg, `products` bleibt",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "`DROP TABLE` is followed by the table's name. No `WHERE`, no `FROM`.",
+                            de: "Hinter `DROP TABLE` steht nur der Name der Tabelle. Kein `WHERE`, kein `FROM`.",
+                        },
+                        { en: "`DROP TABLE products_backup;`", de: "`DROP TABLE products_backup;`" },
+                    ],
+                    focusTable: "products",
+                    setup: "CREATE TABLE products_backup AS SELECT * FROM products;",
+                    task: {
+                        kind: "state",
+                        solution: "DROP TABLE products_backup;",
+                        // Which of the shop's tables are left, and that the products kept their rows.
+                        checkQuery:
+                            "SELECT 'table', name, NULL FROM sqlite_schema WHERE type = 'table' AND name IN ('customers', 'orders', 'products', 'products_backup') UNION ALL SELECT 'row', name, price FROM products ORDER BY 1, 2;",
+                        ordered: true,
+                        requireKeywords: ["DROP TABLE"],
                     },
                 },
             ],

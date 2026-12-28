@@ -88,6 +88,12 @@ export function hiddenSeed(course: Course): string {
     return course.dataset.schema + course.dataset.hidden;
 }
 
+const withSetup = (seed: string, level: Level) => (level.setup ? `${seed}\n${level.setup}` : seed);
+
+/** What a level's console starts from: the course's visible data, and the level's own setup. */
+export const levelSeed = (course: Course, level: Level) => withSetup(visibleSeed(course), level);
+export const levelHiddenSeed = (course: Course, level: Level) => withSetup(hiddenSeed(course), level);
+
 /** Path of a level page. Trailing slash, like every route of the static export. */
 export const levelPath = (id: string) => `/levels/${id}/`;
 

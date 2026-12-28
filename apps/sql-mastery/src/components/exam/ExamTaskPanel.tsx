@@ -87,11 +87,14 @@ export function ExamTaskPanel({
                 }
                 // A query that failed already shows SQLite's message; saying "not right" adds nothing.
                 if (!outcome.ok) return undefined;
-                return {
-                    tone: "hint",
-                    title: t("exam.feedback.notYet"),
-                    ...(verdict === "hiddenOnly" ? { detail: t("feedback.hiddenOnly") } : {}),
-                };
+                const detail = {
+                    notYet: undefined,
+                    hiddenOnly: "feedback.hiddenOnly",
+                    open: "feedback.openTransaction",
+                    notAtomic: "feedback.notAtomic",
+                } as const;
+                const key = detail[verdict];
+                return { tone: "hint", title: t("exam.feedback.notYet"), ...(key ? { detail: t(key) } : {}) };
             } catch {
                 return undefined;
             } finally {

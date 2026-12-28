@@ -440,8 +440,8 @@ export const advancedCourse: Course = {
             id: "join",
             title: { en: "Joining Tables", de: "Tabellen verknüpfen" },
             summary: {
-                en: "Bring orders, customers, products and staff together with JOIN, LEFT JOIN and self joins.",
-                de: "Bring Bestellungen, Kunden, Produkte und Personal zusammen: mit JOIN, LEFT JOIN und Self Joins.",
+                en: "Bring orders, customers, products and staff together: JOIN, LEFT, RIGHT, FULL and CROSS JOIN, and self joins.",
+                de: "Bring Bestellungen, Kunden, Produkte und Personal zusammen: mit JOIN, LEFT, RIGHT, FULL und CROSS JOIN und Self Joins.",
             },
             levels: [
                 {
@@ -692,6 +692,135 @@ export const advancedCourse: Course = {
                         requireKeywords: ["JOIN"],
                     },
                 },
+                {
+                    id: "right-join",
+                    title: { en: "Everyone on the Right", de: "Alle auf der rechten Seite" },
+                    goal: {
+                        en: "Show every customer's `name` and the number of reviews they wrote as `reviews` (0 for none). Start `FROM reviews` and keep every customer with `RIGHT JOIN`.",
+                        de: "Zeig den `name` jedes Kunden und die Zahl seiner Bewertungen als `reviews` (0, wenn keine). Fang mit `FROM reviews` an und behalte jeden Kunden mit `RIGHT JOIN`.",
+                    },
+                    lesson: {
+                        en: "`RIGHT JOIN` is `LEFT JOIN` seen from the other side: it keeps every row of the table named after the `JOIN` and fills the first table's columns with NULL where nothing matches. `a LEFT JOIN b` and `b RIGHT JOIN a` give the same rows, so take the one that reads better: `SELECT p.name, s.name AS supplier FROM suppliers s RIGHT JOIN products p ON p.supplier_id = s.id;`",
+                        de: "`RIGHT JOIN` ist `LEFT JOIN` von der anderen Seite aus: Es behält jede Zeile der Tabelle, die hinter dem `JOIN` steht, und füllt die Spalten der ersten mit NULL, wo nichts passt. `a LEFT JOIN b` und `b RIGHT JOIN a` liefern dieselben Zeilen, nimm also, was sich besser liest: `SELECT p.name, s.name AS supplier FROM suppliers s RIGHT JOIN products p ON p.supplier_id = s.id;`",
+                    },
+                    story: {
+                        en: "Who has never told us what they think? I want every customer on the list, with how many reviews they wrote.",
+                        de: "Wer hat uns noch nie gesagt, was er denkt? Ich will alle Kunden auf der Liste, mit der Zahl ihrer Bewertungen.",
+                    },
+                    objectives: [
+                        {
+                            en: "`RIGHT JOIN` from `reviews` to `customers`",
+                            de: "`RIGHT JOIN` von `reviews` zu `customers`",
+                        },
+                        { en: "Customers without a review show 0", de: "Kunden ohne Bewertung zeigen 0" },
+                    ],
+                    hints: [
+                        {
+                            en: "The table to keep, `customers`, goes after `RIGHT JOIN`. Count `r.id`, not `*`, and group by `c.id`.",
+                            de: "Die Tabelle, die vollständig bleiben soll, `customers`, steht hinter `RIGHT JOIN`. Zähl `r.id`, nicht `*`, und gruppiere nach `c.id`.",
+                        },
+                        {
+                            en: "`SELECT c.name, COUNT(r.id) AS reviews FROM reviews r RIGHT JOIN customers c ON c.id = r.customer_id GROUP BY c.id;`",
+                            de: "`SELECT c.name, COUNT(r.id) AS reviews FROM reviews r RIGHT JOIN customers c ON c.id = r.customer_id GROUP BY c.id;`",
+                        },
+                    ],
+                    focusTable: "reviews",
+                    task: {
+                        kind: "query",
+                        solution:
+                            "SELECT c.name, COUNT(r.id) AS reviews FROM reviews r RIGHT JOIN customers c ON c.id = r.customer_id GROUP BY c.id;",
+                        columnNames: true,
+                        requireKeywords: ["RIGHT", "JOIN"],
+                    },
+                },
+                {
+                    id: "full-join",
+                    title: { en: "Nobody Left Out", de: "Niemand wird vergessen" },
+                    goal: {
+                        en: "The holiday card list: everyone who is a customer or works here. Match `customers` and `staff` by `name` with a `FULL JOIN` and show the customer's name as `customer` and the staff member's name as `employee`. A person who is both gets one row with both names.",
+                        de: "Die Liste für die Festtagskarten: alle, die Kunde sind oder hier arbeiten. Verknüpfe `customers` und `staff` über `name` mit einem `FULL JOIN` und zeig den Namen des Kunden als `customer` und den der Person aus dem Team als `employee`. Wer beides ist, bekommt eine Zeile mit beiden Namen.",
+                    },
+                    lesson: {
+                        en: "`FULL JOIN` keeps the rows without a partner from both tables. The other table's columns are NULL in them, so you see at a glance what exists on one side only: `SELECT p.name, r.rating FROM products p FULL JOIN reviews r ON r.product_id = p.id AND r.rating = 5;` Here both products without a top rating and ratings below 5 stand alone.",
+                        de: "`FULL JOIN` behält aus beiden Tabellen die Zeilen ohne Partner. Darin sind die Spalten der anderen Tabelle NULL, so siehst du auf einen Blick, was es nur auf einer Seite gibt: `SELECT p.name, r.rating FROM products p FULL JOIN reviews r ON r.product_id = p.id AND r.rating = 5;` Hier stehen Produkte ohne Bestnote und Bewertungen unter 5 jeweils allein.",
+                    },
+                    story: {
+                        en: "Cards for everyone: our customers and the team. Whoever is both gets only one card.",
+                        de: "Karten für alle: unsere Kunden und das Team. Wer beides ist, bekommt nur eine.",
+                    },
+                    objectives: [
+                        {
+                            en: "`FULL JOIN` `customers` with `staff` on the name",
+                            de: "Verknüpfe `customers` und `staff` per `FULL JOIN` über den Namen",
+                        },
+                        {
+                            en: "Keep the people of both sides, each only once",
+                            de: "Behalte die Menschen beider Seiten, jeden nur einmal",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "`FULL JOIN staff s ON s.name = c.name`. Select `c.name` and `s.name`; the side that is missing shows NULL.",
+                            de: "`FULL JOIN staff s ON s.name = c.name`. Wähle `c.name` und `s.name`; die fehlende Seite zeigt NULL.",
+                        },
+                        {
+                            en: "`SELECT c.name AS customer, s.name AS employee FROM customers c FULL JOIN staff s ON s.name = c.name;`",
+                            de: "`SELECT c.name AS customer, s.name AS employee FROM customers c FULL JOIN staff s ON s.name = c.name;`",
+                        },
+                    ],
+                    focusTable: "staff",
+                    task: {
+                        kind: "query",
+                        solution:
+                            "SELECT c.name AS customer, s.name AS employee FROM customers c FULL JOIN staff s ON s.name = c.name;",
+                        columnNames: true,
+                        requireKeywords: ["FULL", "JOIN"],
+                    },
+                },
+                {
+                    id: "cross-join",
+                    title: { en: "Bundle Deals", de: "Bundle-Angebote" },
+                    goal: {
+                        en: "The shop wants to offer bundles: every console together with every game. Show the console's name as `console`, the game's name as `game` and their two prices added up as `bundle_price`.",
+                        de: "Der Laden will Bundles anbieten: jede Konsole zusammen mit jedem Spiel. Zeig den Namen der Konsole als `console`, den des Spiels als `game` und beide Preise addiert als `bundle_price`.",
+                    },
+                    lesson: {
+                        en: "`CROSS JOIN` pairs every row of one table with every row of the other and has no `ON`: 3 consoles and 5 games give 15 rows. That is what you want for every possible combination, and a nasty surprise when someone forgets an `ON`. Filter with `WHERE` as usual: `SELECT s.name, c.name AS customer FROM staff s CROSS JOIN customers c WHERE s.role = 'owner' AND c.city = 'Berlin';`",
+                        de: "`CROSS JOIN` paart jede Zeile der einen Tabelle mit jeder Zeile der anderen und hat kein `ON`: 3 Konsolen und 5 Spiele ergeben 15 Zeilen. Genau das willst du, wenn du alle Kombinationen brauchst, und es ist eine böse Überraschung, wenn jemand ein `ON` vergisst. Gefiltert wird wie immer mit `WHERE`: `SELECT s.name, c.name AS customer FROM staff s CROSS JOIN customers c WHERE s.role = 'owner' AND c.city = 'Berlin';`",
+                    },
+                    story: {
+                        en: "Console plus game, one price. Give me every possible pair, then I'll pick the good ones.",
+                        de: "Konsole plus Spiel, ein Preis. Gib mir alle möglichen Paare, die guten suche ich dann aus.",
+                    },
+                    objectives: [
+                        {
+                            en: "`CROSS JOIN` `products` with itself",
+                            de: "Verknüpfe `products` per `CROSS JOIN` mit sich selbst",
+                        },
+                        {
+                            en: "Consoles on one side, games on the other, with both prices added",
+                            de: "Konsolen auf der einen Seite, Spiele auf der anderen, beide Preise addiert",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "Join `products c` with `products g`, then keep `WHERE c.category = 'Console' AND g.category = 'Game'`.",
+                            de: "Verknüpfe `products c` mit `products g` und behalte nur `WHERE c.category = 'Console' AND g.category = 'Game'`.",
+                        },
+                        {
+                            en: "`SELECT c.name AS console, g.name AS game, c.price + g.price AS bundle_price FROM products c CROSS JOIN products g WHERE c.category = 'Console' AND g.category = 'Game';`",
+                            de: "`SELECT c.name AS console, g.name AS game, c.price + g.price AS bundle_price FROM products c CROSS JOIN products g WHERE c.category = 'Console' AND g.category = 'Game';`",
+                        },
+                    ],
+                    focusTable: "products",
+                    task: {
+                        kind: "query",
+                        solution:
+                            "SELECT c.name AS console, g.name AS game, c.price + g.price AS bundle_price FROM products c CROSS JOIN products g WHERE c.category = 'Console' AND g.category = 'Game';",
+                        columnNames: true,
+                        requireKeywords: ["CROSS", "JOIN"],
+                    },
+                },
             ],
         },
         {
@@ -901,6 +1030,86 @@ export const advancedCourse: Course = {
                         solution:
                             "SELECT category, SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END) AS sold_out, COUNT(*) AS products FROM products GROUP BY category;",
                         requireKeywords: ["CASE"],
+                    },
+                },
+                {
+                    id: "integer-division",
+                    title: { en: "Full Boxes", de: "Volle Kartons" },
+                    goal: {
+                        en: "Products are packed in boxes of 6. For every product show its `name`, the number of full boxes its `stock` fills as `full_boxes` and the units left over as `loose`, both as whole numbers.",
+                        de: "Die Produkte werden in Kartons zu 6 Stück verpackt. Zeig von jedem Produkt den `name`, die Zahl der Kartons, die sein `stock` füllt, als `full_boxes` und die übrigen Stücke als `loose`, beides als ganze Zahlen.",
+                    },
+                    lesson: {
+                        en: "Divide a whole number by a whole number and SQLite gives a whole number back: `7 / 2` is `3`, not `3.5`. The rest is cut off, not rounded. `%` gives exactly that rest: `7 % 2` is `1`. For a decimal result one side has to be a decimal number: `7 / 2.0` is `3.5`. Dividing by zero gives NULL. Example: `SELECT name, released / 10 * 10 AS decade, released % 10 AS year_in_decade FROM products;`",
+                        de: "Teilst du eine ganze Zahl durch eine ganze Zahl, gibt SQLite wieder eine ganze Zahl zurück: `7 / 2` ist `3`, nicht `3.5`. Der Rest wird abgeschnitten, nicht gerundet. `%` liefert genau diesen Rest: `7 % 2` ist `1`. Für ein Ergebnis mit Nachkommastellen muss eine Seite eine Kommazahl sein: `7 / 2.0` ist `3.5`. Durch null teilen ergibt NULL. Beispiel: `SELECT name, released / 10 * 10 AS decade, released % 10 AS year_in_decade FROM products;`",
+                    },
+                    story: {
+                        en: "I have to order boxes. How many can we fill with what is on the shelf, and what stays loose?",
+                        de: "Ich muss Kartons bestellen. Wie viele bekommen wir mit dem voll, was im Regal liegt, und was bleibt lose?",
+                    },
+                    objectives: [
+                        { en: "Divide `stock` by 6 with `/`", de: "Teile `stock` mit `/` durch 6" },
+                        { en: "Show the rest with `%`", de: "Zeig den Rest mit `%`" },
+                    ],
+                    hints: [
+                        {
+                            en: "`stock` and `6` are both whole numbers, so `stock / 6` already drops the rest. `stock % 6` is that rest.",
+                            de: "`stock` und `6` sind beide ganze Zahlen, also lässt `stock / 6` den Rest schon weg. `stock % 6` ist dieser Rest.",
+                        },
+                        {
+                            en: "`SELECT name, stock / 6 AS full_boxes, stock % 6 AS loose FROM products;`",
+                            de: "`SELECT name, stock / 6 AS full_boxes, stock % 6 AS loose FROM products;`",
+                        },
+                    ],
+                    focusTable: "products",
+                    task: {
+                        kind: "query",
+                        solution: "SELECT name, stock / 6 AS full_boxes, stock % 6 AS loose FROM products;",
+                        columnNames: true,
+                    },
+                },
+                {
+                    id: "cast",
+                    title: { en: "How Much Went Out?", de: "Wie viel ging raus?" },
+                    goal: {
+                        en: "For every customer with orders show `customer_id` and `shipped_percent`: how many percent of their orders have the status `shipped`, rounded to 1 decimal place. Use `CAST`.",
+                        de: "Zeig für jeden Kunden mit Bestellungen die `customer_id` und `shipped_percent`: wie viel Prozent seiner Bestellungen den Status `shipped` haben, auf 1 Nachkommastelle gerundet. Benutze `CAST`.",
+                    },
+                    lesson: {
+                        en: "`CAST(value AS type)` turns a value into another type: `CAST(3.9 AS INTEGER)` is `3` (cut off, not rounded), `CAST(7 AS REAL)` is `7.0`, `CAST('12' AS INTEGER)` is the number `12`. It cures the division trap: a count divided by a count is a whole number, so 2 of 3 gives `0`. Cast one side to `REAL` before you divide: `SELECT category, CAST(SUM(stock) AS REAL) / COUNT(*) AS avg_stock FROM products GROUP BY category;`",
+                        de: "`CAST(wert AS typ)` macht aus einem Wert einen anderen Typ: `CAST(3.9 AS INTEGER)` ist `3` (abgeschnitten, nicht gerundet), `CAST(7 AS REAL)` ist `7.0`, `CAST('12' AS INTEGER)` ist die Zahl `12`. Damit entgehst du der Divisionsfalle: Eine Anzahl geteilt durch eine Anzahl ist eine ganze Zahl, 2 von 3 ergibt also `0`. Wandle eine Seite vor dem Teilen in `REAL` um: `SELECT category, CAST(SUM(stock) AS REAL) / COUNT(*) AS avg_stock FROM products GROUP BY category;`",
+                    },
+                    story: {
+                        en: "Some customers cancel a lot. Show me what share of each customer's orders really went out.",
+                        de: "Manche stornieren ständig. Zeig mir, welcher Anteil der Bestellungen jedes Kunden wirklich rausging.",
+                    },
+                    objectives: [
+                        {
+                            en: "Count the shipped orders per customer",
+                            de: "Zähl die verschickten Bestellungen pro Kunde",
+                        },
+                        {
+                            en: "Make one side `REAL` before dividing, so you do not get only 0 and 100",
+                            de: "Mach vor dem Teilen eine Seite zu `REAL`, damit nicht nur 0 und 100 herauskommen",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "A true comparison is 1 and a false one 0, so `SUM(status = 'shipped')` counts the shipped orders of a group. Cast that sum to `REAL`, then divide by `COUNT(*)` and multiply by 100.",
+                            de: "Ein wahrer Vergleich ist 1, ein falscher 0, also zählt `SUM(status = 'shipped')` die verschickten Bestellungen einer Gruppe. Wandle diese Summe in `REAL` um, teile dann durch `COUNT(*)` und nimm mal 100.",
+                        },
+                        {
+                            en: "`SELECT customer_id, ROUND(CAST(SUM(status = 'shipped') AS REAL) / COUNT(*) * 100, 1) AS shipped_percent FROM orders GROUP BY customer_id;`",
+                            de: "`SELECT customer_id, ROUND(CAST(SUM(status = 'shipped') AS REAL) / COUNT(*) * 100, 1) AS shipped_percent FROM orders GROUP BY customer_id;`",
+                        },
+                    ],
+                    focusTable: "orders",
+                    task: {
+                        kind: "query",
+                        solution:
+                            "SELECT customer_id, ROUND(CAST(SUM(status = 'shipped') AS REAL) / COUNT(*) * 100, 1) AS shipped_percent FROM orders GROUP BY customer_id;",
+                        columnNames: true,
+                        requireKeywords: ["CAST"],
                     },
                 },
             ],

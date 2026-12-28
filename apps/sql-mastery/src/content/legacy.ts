@@ -1,13 +1,20 @@
 /**
- * The levels added when SQL Mastery grew from two courses to three (beginner, advanced, pro).
+ * Levels added after a course's release, and the rules that keep them from taking anything away.
  *
  * Progress is keyed by level id, so nothing saved before is lost. But a stage or course that was
  * finished then has new levels now, and a learner who finished it must not lose what it unlocked:
- * the next course, the course exam and the badges. Those count a stage or course as done when every
- * level of it is done, or every level of it that is not on this list (`doneBefore`).
+ * the next course, the course exam, the certificate and the badges. Those go by `doneBefore`.
  *
- * Never shrink this list. The Worker holds the same one (`worker/src/catalogs/sql.ts`,
- * `SQL_ADDED_LEVELS`); the achievements parity test keeps the two equal.
+ * There have been two waves of new levels:
+ * 1. `ADDED_LEVELS`, when two courses became three (beginner, advanced, pro). A stage or course
+ *    counts as done once every level of it from before is done, whenever that was.
+ * 2. `SECOND_WAVE`: a stage or course counts as done for whoever had done every level of it that
+ *    existed before this wave, before the wave's `since` day.
+ * The first rule does not waive the second wave for someone who finishes only after its day: they
+ * do the newer levels too.
+ *
+ * Never shrink either list. The Worker holds the same ones (`worker/src/catalogs/sql.ts`,
+ * `SQL_ADDED_LEVELS` and `SQL_SECOND_WAVE`); the achievements parity test keeps them equal.
  */
 export const ADDED_LEVELS: readonly string[] = [
     "concat",
@@ -48,19 +55,52 @@ export const ADDED_LEVELS: readonly string[] = [
     "trigger",
 ];
 
-const added = new Set(ADDED_LEVELS);
+export const SECOND_WAVE: { readonly since: string; readonly levels: readonly string[] } = {
+    since: "2027-01-04",
+    levels: [
+        "drop-table",
+        "right-join",
+        "full-join",
+        "cross-join",
+        "integer-division",
+        "cast",
+        "moving-average",
+        "last-value",
+        "drop-index",
+        "savepoint",
+        "normalise-split",
+        "normalise-link",
+        "drop-view",
+    ],
+};
 
-/** The level ids as they were before levels were added: what a learner had to finish then. */
+const first = new Set(ADDED_LEVELS);
+const second = new Set(SECOND_WAVE.levels);
+const secondDay = Date.parse(SECOND_WAVE.since);
+
+/** The level ids as they were before any level was added: two courses. */
 export function levelsBefore(ids: readonly string[]): string[] {
-    return ids.filter(id => !added.has(id));
+    return ids.filter(id => !first.has(id) && !second.has(id));
 }
 
 /**
- * Every level is done, or every level that existed before the three-course release is. An empty set
- * (a stage made only of new levels) counts as done only when the current levels are.
+ * Whether a set of levels (a stage, a course) counts as done: every level is, or one of the two
+ * rules above applies. A set made only of new levels counts as done only when they all are.
+ *
+ * `doneAt` is when a done level was first done, in ms; 0 when that is not known.
  */
-export function doneBefore(ids: readonly string[], isDone: (id: string) => boolean): boolean {
+export function doneBefore(
+    ids: readonly string[],
+    isDone: (id: string) => boolean,
+    doneAt: (id: string) => number,
+): boolean {
     if (ids.length > 0 && ids.every(isDone)) return true;
-    const before = levelsBefore(ids);
-    return before.length > 0 && before.every(isDone);
+    const inTime = (id: string) => isDone(id) && doneAt(id) < secondDay;
+
+    const beforeSecond = ids.filter(id => !second.has(id));
+    if (beforeSecond.length > 0 && beforeSecond.every(inTime)) return true;
+
+    const original = levelsBefore(ids);
+    if (original.length === 0 || !original.every(isDone)) return false;
+    return original.every(inTime) || ids.filter(id => second.has(id)).every(isDone);
 }

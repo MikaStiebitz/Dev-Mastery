@@ -29,6 +29,12 @@ export interface Level {
     hints: Localized[];
     /** Which table the "Tables" tab opens on. */
     focusTable: string;
+    /**
+     * SQL that runs on top of the course's data before this level starts, on both variants: something
+     * the level works on that the shop does not otherwise have, such as an index to drop. Build it
+     * from the shop's rows where it holds data, so the hidden variant differs too.
+     */
+    setup?: string;
     task: SqlTask;
     /** Shown as the console's placeholder, so an empty console is never a dead end. */
     starter?: string;

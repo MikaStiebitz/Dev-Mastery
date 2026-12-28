@@ -223,3 +223,60 @@ describe("gradeAttempt for state tasks", () => {
         expect(result.visible.error).toBe("interrupted");
     });
 });
+
+describe("state tasks and transactions", () => {
+    const moveTask: SqlTask = {
+        kind: "state",
+        solution:
+            "BEGIN; CREATE TABLE IF NOT EXISTS alt (id INTEGER, name TEXT); INSERT INTO alt SELECT id, name FROM kunden WHERE punkte < 25; DELETE FROM kunden WHERE punkte < 25; COMMIT;",
+        checkQuery: "SELECT 'alt', name FROM alt UNION ALL SELECT 'neu', name FROM kunden ORDER BY 1, 2;",
+        ordered: true,
+        atomic: true,
+    };
+    const withTable: SqlDatasets = {
+        visible: `${datasets.visible} CREATE TABLE alt (id INTEGER, name TEXT);`,
+        hidden: `${datasets.hidden} CREATE TABLE alt (id INTEGER, name TEXT);`,
+    };
+    const insert = "INSERT INTO alt SELECT id, name FROM kunden WHERE punkte < 25;";
+    const remove = "DELETE FROM kunden WHERE punkte < 25;";
+    const grade = (history: string[]) => gradeAttempt({ factory, datasets: withTable, task: moveTask, history });
+
+    it.each([
+        ["one script", [`BEGIN; ${insert} ${remove} COMMIT;`]],
+        ["one statement per run", ["BEGIN;", insert, remove, "COMMIT;"]],
+        ["END instead of COMMIT", [`BEGIN IMMEDIATE; ${insert} ${remove} END;`]],
+        ["a savepoint as the transaction", [`SAVEPOINT s; ${insert} ${remove} RELEASE s;`]],
+        ["a rolled back try first", [`BEGIN; ${remove} ROLLBACK;`, `BEGIN; ${insert} ${remove} COMMIT;`]],
+        ["the block run twice", [`BEGIN; ${insert} ${remove} COMMIT;`, `BEGIN; ${insert} ${remove} COMMIT;`]],
+    ])("accepts changes saved together: %s", async (_name, history) => {
+        const result = await grade(history);
+        expect(result.notAtomic).toBeUndefined();
+        expect(result.passed).toBe(true);
+    });
+
+    it.each([
+        ["statement by statement", [insert, remove]],
+        ["an empty transaction in front", [`BEGIN; COMMIT; ${insert} ${remove}`]],
+        ["two transactions", [`BEGIN; ${insert} COMMIT; BEGIN; ${remove} COMMIT;`]],
+        ["half inside", [`${insert} BEGIN; ${remove} COMMIT;`]],
+    ])("refuses changes saved apart: %s", async (_name, history) => {
+        const result = await grade(history);
+        expect(result.visible.comparison).toEqual({ equal: true });
+        expect(result.notAtomic).toBe(true);
+        expect(result.passed).toBe(false);
+    });
+
+    it("does not count what was never committed", async () => {
+        const result = await grade([`BEGIN; ${insert} ${remove}`]);
+        expect(result.passed).toBe(false);
+        expect(result.visible.openTransaction).toBe(true);
+    });
+
+    it("discards an open transaction for any state task", async () => {
+        const task: SqlTask = { ...moveTask, atomic: false };
+        const result = await gradeAttempt({ factory, datasets: withTable, task, history: [`BEGIN; ${insert}`] });
+        expect(result.visible.openTransaction).toBe(true);
+        expect(result.notAtomic).toBeUndefined();
+        expect(result.passed).toBe(false);
+    });
+});

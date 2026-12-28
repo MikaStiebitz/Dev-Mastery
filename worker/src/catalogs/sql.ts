@@ -24,20 +24,40 @@ export const SQL_STAGES: Readonly<Record<string, readonly string[]>> = {
     select: ["select-all", "pick-columns", "calculate", "concat", "distinct"],
     filter: ["where", "compare", "between", "and-or", "in", "like", "not-like", "null"],
     sort: ["order-by", "multi-sort", "limit", "offset"],
-    modify: ["insert", "update", "delete", "create-table", "alter-table"],
+    modify: ["insert", "update", "delete", "create-table", "alter-table", "drop-table"],
     // Advanced course (sql-advanced)
     aggregate: ["count-rows", "count-null", "sum-avg", "min-max", "count-distinct"],
     group: ["group-by", "group-sum", "having", "group-month", "group-multi"],
-    join: ["inner-join", "join-three", "left-join", "left-join-count", "join-revenue", "self-join"],
-    logic: ["case", "coalesce", "string-functions", "date-functions", "case-sum"],
+    join: [
+        "inner-join",
+        "join-three",
+        "left-join",
+        "left-join-count",
+        "join-revenue",
+        "self-join",
+        "right-join",
+        "full-join",
+        "cross-join",
+    ],
+    logic: ["case", "coalesce", "string-functions", "date-functions", "case-sum", "integer-division", "cast"],
     subqueries: ["subquery-scalar", "subquery-in", "exists", "correlated-subquery", "derived-table", "union", "except"],
     "bulk-modify": ["insert-select", "update-subquery", "delete-subquery"],
     // Pro course (sql-pro)
-    window: ["window-over", "partition-by", "row-number", "rank", "running-total", "lag", "top-per-group"],
+    window: [
+        "window-over",
+        "partition-by",
+        "row-number",
+        "rank",
+        "running-total",
+        "moving-average",
+        "last-value",
+        "lag",
+        "top-per-group",
+    ],
     cte: ["cte", "cte-chain", "recursive-days", "recursive-tree", "recursive-path"],
-    performance: ["explain-plan", "create-index", "composite-index", "unique-index"],
-    transactions: ["transaction", "rollback", "upsert", "returning"],
-    design: ["check-constraint", "foreign-key", "view", "trigger"],
+    performance: ["explain-plan", "create-index", "composite-index", "unique-index", "drop-index"],
+    transactions: ["transaction", "rollback", "savepoint", "upsert", "returning"],
+    design: ["check-constraint", "foreign-key", "normalise-split", "normalise-link", "view", "drop-view", "trigger"],
 };
 
 /** Every level id, in teaching order (the order a class shows them in). */
@@ -48,8 +68,8 @@ export const SQL_LEVEL_IDS: readonly string[] = Object.values(SQL_COURSES).flatM
 /**
  * The levels added when SQL Mastery grew from two courses to three. A learner who finished a stage
  * or course before that keeps what it unlocked: its badges, the next course and the exam count
- * the stage or course as done once every level of it that is not on this list is done. Never
- * shrink this list; the app holds the same list (`apps/sql-mastery/src/content/legacy.ts`).
+ * the stage or course as done once every level of it from before is done. Never shrink this list;
+ * the app holds the same list and the rules (`apps/sql-mastery/src/content/legacy.ts`).
  */
 export const SQL_ADDED_LEVELS: readonly string[] = [
     "concat",
@@ -89,3 +109,26 @@ export const SQL_ADDED_LEVELS: readonly string[] = [
     "view",
     "trigger",
 ];
+
+/**
+ * The second wave of new levels. A stage or course counts as done for whoever had done every level
+ * of it that existed before this wave, before `since`. The app holds the same wave.
+ */
+export const SQL_SECOND_WAVE: { readonly since: string; readonly levels: readonly string[] } = {
+    since: "2027-01-04",
+    levels: [
+        "drop-table",
+        "right-join",
+        "full-join",
+        "cross-join",
+        "integer-division",
+        "cast",
+        "moving-average",
+        "last-value",
+        "drop-index",
+        "savepoint",
+        "normalise-split",
+        "normalise-link",
+        "drop-view",
+    ],
+};

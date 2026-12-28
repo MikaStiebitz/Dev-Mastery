@@ -30,6 +30,11 @@ export type ExecOutcome =
           results: ResultSet[];
           /** Rows inserted, updated or deleted by the script, as SQLite's total_changes() saw it. */
           changes: number;
+          /**
+           * Transactions that changed rows and were committed while the script ran. A statement
+           * outside `BEGIN` is a transaction of its own.
+           */
+          commits?: number;
           ms: number;
       }
     | {
@@ -38,6 +43,8 @@ export type ExecOutcome =
           error: string;
           /** The script ran past the time limit and the engine was restarted. */
           timedOut?: boolean;
+          /** As above: what ran before the failing statement may have been committed. */
+          commits?: number;
           ms: number;
       };
 

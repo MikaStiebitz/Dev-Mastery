@@ -102,6 +102,7 @@ COMMIT;`,
                 checkQuery:
                     "SELECT 'archived', id, customer_id, ordered_at, status FROM archived_orders UNION ALL SELECT 'orders', id, customer_id, ordered_at, status FROM orders ORDER BY 1, 2;",
                 ordered: true,
+                atomic: true,
             },
         },
         {

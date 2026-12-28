@@ -11,11 +11,13 @@
  * it is tested without a database.
  */
 
-import { SQL_ADDED_LEVELS, SQL_COURSES, SQL_LEVEL_IDS, SQL_STAGES } from "./catalogs/sql";
+import { SQL_ADDED_LEVELS, SQL_COURSES, SQL_LEVEL_IDS, SQL_SECOND_WAVE, SQL_STAGES } from "./catalogs/sql";
 
 const ADDED = new Set(SQL_ADDED_LEVELS);
-/** A set of levels without the ones added later: what a learner had to finish before. */
-const before = (ids: readonly string[]) => ids.filter(id => !ADDED.has(id));
+const SECOND = new Set(SQL_SECOND_WAVE.levels);
+const SECOND_DAY = Date.parse(SQL_SECOND_WAVE.since);
+/** A set of levels as it was before any level was added to it. */
+const original = (ids: readonly string[]) => ids.filter(id => !ADDED.has(id) && !SECOND.has(id));
 
 export const SQL_ACHIEVEMENT_IDS = [
     "first-query",
@@ -56,17 +58,38 @@ function clampStars(value: number | undefined): number {
     return typeof value === "number" && value >= 1 && value <= 3 ? Math.floor(value) : 1;
 }
 
-/** The ids of every achievement this progress has unlocked, in display order. */
-export function unlockedSqlAchievements(completed: SqlStars): SqlAchievementId[] {
+/**
+ * The ids of every achievement this progress has unlocked, in display order.
+ *
+ * `doneAt` holds when each level was first done, in ms. A level it does not name counts as done
+ * before the second wave: not knowing must never take a badge away.
+ */
+export function unlockedSqlAchievements(
+    completed: SqlStars,
+    doneAt: Readonly<Record<string, number>> = {},
+): SqlAchievementId[] {
     // Only levels the catalog defines count, so a retired level cannot inflate a total.
     const done = new Map<string, number>();
     for (const id of SQL_LEVEL_IDS) {
         if (Object.hasOwn(completed, id)) done.set(id, clampStars(completed[id]));
     }
 
-    const every = (ids: readonly string[]) => ids.length > 0 && ids.every(id => done.has(id));
-    // Done, or done as it was before levels were added to it: a badge earned once stays earned.
-    const all = (ids: readonly string[]) => every(ids) || every(before(ids));
+    const inTime = (id: string) => (Object.hasOwn(doneAt, id) ? doneAt[id]! : 0) < SECOND_DAY;
+    // Done, or done as it was before levels were added to it: a badge earned once stays earned. The
+    // two rules are the app's `doneBefore` (content/legacy.ts).
+    const kept = (ids: readonly string[], isDone: (id: string) => boolean) => {
+        if (ids.length > 0 && ids.every(isDone)) return true;
+        const doneInTime = (id: string) => isDone(id) && inTime(id);
+        const beforeSecond = ids.filter(id => !SECOND.has(id));
+        if (beforeSecond.length > 0 && beforeSecond.every(doneInTime)) return true;
+        const first = original(ids);
+        if (first.length === 0 || !first.every(isDone)) return false;
+        return first.every(doneInTime) || ids.filter(id => SECOND.has(id)).every(isDone);
+    };
+    const all = (ids: readonly string[]) => kept(ids, id => done.has(id));
+    // Half of the levels there were before a wave of new ones, reached before it.
+    const halfDone = (ids: readonly string[]) =>
+        ids.filter(id => done.has(id) && inTime(id)).length >= Math.ceil(ids.length / 2);
     const stageDone = (stage: string) => all(SQL_STAGES[stage] ?? []);
     const courseLevels = (course: string) => (SQL_COURSES[course] ?? []).flatMap(stage => SQL_STAGES[stage] ?? []);
 
@@ -82,7 +105,8 @@ export function unlockedSqlAchievements(completed: SqlStars): SqlAchievementId[]
         "getting-going": done.size >= GETTING_GOING_TARGET,
         halfway:
             done.size >= Math.ceil(SQL_LEVEL_IDS.length / 2) ||
-            before(SQL_LEVEL_IDS).filter(id => done.has(id)).length >= Math.ceil(before(SQL_LEVEL_IDS).length / 2),
+            halfDone(original(SQL_LEVEL_IDS)) ||
+            halfDone(SQL_LEVEL_IDS.filter(id => !SECOND.has(id))),
         completionist: all(SQL_LEVEL_IDS),
         "stage-clear": Object.keys(SQL_STAGES).some(stageDone),
         "filter-fan": stageDone("filter"),
@@ -99,9 +123,7 @@ export function unlockedSqlAchievements(completed: SqlStars): SqlAchievementId[]
         flawless: threeStars >= 1,
         perfectionist: threeStars >= PERFECTIONIST_TARGET,
         "star-collector": starTotal >= STAR_COLLECTOR_TARGET,
-        "flawless-course":
-            courseLevels("beginner").every(id => done.get(id) === 3) ||
-            before(courseLevels("beginner")).every(id => done.get(id) === 3),
+        "flawless-course": kept(courseLevels("beginner"), id => done.get(id) === 3),
     };
 
     return SQL_ACHIEVEMENT_IDS.filter(id => unlocked[id]);

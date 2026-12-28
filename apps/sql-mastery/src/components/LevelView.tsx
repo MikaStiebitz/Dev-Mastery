@@ -33,10 +33,10 @@ import {
     coursePath,
     findCourse,
     findLevel,
-    hiddenSeed,
+    levelHiddenSeed,
     levelCode,
     levelPath,
-    visibleSeed,
+    levelSeed,
     type LevelEntry,
 } from "~/content";
 import { examPath, findExam } from "~/content/exams";
@@ -87,8 +87,8 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
     const { level, course } = entry;
     const record = progress.levels[level.id];
 
-    const seed = useMemo(() => visibleSeed(course), [course]);
-    const datasets = useMemo(() => ({ visible: seed, hidden: hiddenSeed(course) }), [seed, course]);
+    const seed = useMemo(() => levelSeed(course, level), [course, level]);
+    const datasets = useMemo(() => ({ visible: seed, hidden: levelHiddenSeed(course, level) }), [seed, course, level]);
 
     const [panel, setPanel] = useState<Panel>("task");
     const [showHints, setShowHints] = useState(false);
