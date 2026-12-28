@@ -128,6 +128,17 @@ export const CHEAT_GROUPS: readonly CheatGroup<string>[] = [
                 ],
             },
             {
+                id: "etherchannel",
+                name: "channel-group",
+                summary: L("Bundle parallel cables into one logical link (LACP).", "Parallele Kabel zu einer logischen Leitung bündeln (LACP)."),
+                syntax: "interface range <ports>\n channel-group <n> mode active\ninterface port-channel <n>",
+                examples: [
+                    ["interface range g0/1 - 2\n channel-group 1 mode active", L("Both uplinks into port channel 1", "Beide Uplinks in Port-Channel 1")],
+                    ["interface port-channel 1\n switchport mode trunk", L("Settings for the whole bundle", "Einstellungen für das ganze Bündel")],
+                    ["show etherchannel summary", L("Which ports are bundled", "Welche Ports gebündelt sind")],
+                ],
+            },
+            {
                 id: "router-on-a-stick",
                 name: L("Router on a stick", "Router on a Stick"),
                 summary: L("One router port, one subinterface per VLAN, each the gateway of its VLAN.", "Ein Router-Port, ein Subinterface pro VLAN, jedes das Gateway seines VLANs."),
@@ -193,6 +204,31 @@ export const CHEAT_GROUPS: readonly CheatGroup<string>[] = [
                     ["router ospf 1\n router-id 1.1.1.1\n network 10.0.12.0 0.0.0.3 area 0", L("OSPF on the transit link", "OSPF auf der Transitleitung")],
                     ["ip ospf cost 50", L("On an interface: make this path less attractive", "Auf einem Interface: diesen Weg unattraktiver machen")],
                     ["show ip ospf neighbor", L("Neighbours should be FULL", "Nachbarn sollten FULL sein")],
+                ],
+            },
+            {
+                id: "gateway-redundancy",
+                name: "vrrp / standby",
+                summary: L("Two routers share one gateway address.", "Zwei Router teilen sich eine Gateway-Adresse."),
+                syntax: "vrrp <group> ip <virtual-ip>\nstandby <group> ip <virtual-ip>\nstandby <group> priority <0-255>\nstandby <group> preempt",
+                examples: [
+                    ["interface g0/0\n vrrp 10 ip 192.168.1.1\n vrrp 10 priority 150", L("VRRP: preferred master", "VRRP: bevorzugter Master")],
+                    ["interface g0/0\n standby 1 ip 192.168.1.1\n standby 1 preempt", L("HSRP: take the role back after a failure", "HSRP: die Rolle nach einem Ausfall zurückholen")],
+                    ["show vrrp brief", L("Who is master", "Wer Master ist")],
+                    ["show standby brief", L("Who is active", "Wer aktiv ist")],
+                ],
+            },
+            {
+                id: "ipv6-routing",
+                name: "IPv6",
+                summary: L("Switch IPv6 routing on, address interfaces, add routes.", "IPv6-Routing einschalten, Interfaces adressieren, Routen eintragen."),
+                syntax: "ipv6 unicast-routing\nipv6 address <address>/<length>\nipv6 route <prefix>/<length> <next-hop>",
+                examples: [
+                    ["ipv6 unicast-routing", L("Route IPv6 and send router advertisements", "IPv6 routen und Router Advertisements senden")],
+                    ["interface g0/0\n ipv6 address 2001:db8:1::1/64\n ipv6 address fe80::1 link-local", L("Global and link-local address", "Globale und Link-Local-Adresse")],
+                    ["ipv6 route ::/0 g0/1 fe80::2", L("Default route via a link-local next hop", "Default-Route über einen Link-Local-Next-Hop")],
+                    ["show ipv6 interface brief", L("Addresses per interface", "Adressen pro Interface")],
+                    ["show ipv6 route", L("The IPv6 routing table", "Die IPv6-Routing-Tabelle")],
                 ],
             },
             {
@@ -272,6 +308,65 @@ export const CHEAT_GROUPS: readonly CheatGroup<string>[] = [
                     ["ssh -l admin 192.168.1.1", L("Log in from a PC", "Von einem PC aus anmelden")],
                 ],
             },
+            {
+                id: "dhcp-snooping",
+                name: "ip dhcp snooping",
+                summary: L("Accept DHCP answers only on trusted ports and check ARP against them.", "DHCP-Antworten nur auf trusted Ports annehmen und ARP damit prüfen."),
+                syntax: "ip dhcp snooping\nip dhcp snooping vlan <list>\nip arp inspection vlan <list>\n ip dhcp snooping trust\n ip arp inspection trust",
+                examples: [
+                    ["ip dhcp snooping\nip dhcp snooping vlan 10", L("Switch it on for VLAN 10", "Für VLAN 10 einschalten")],
+                    ["interface g0/1\n ip dhcp snooping trust\n ip arp inspection trust", L("The uplink to the real server", "Der Uplink zum echten Server")],
+                    ["ip arp inspection vlan 10", L("Check ARP messages", "ARP-Nachrichten prüfen")],
+                    ["show ip dhcp snooping binding", L("Who got which address", "Wer welche Adresse bekam")],
+                ],
+            },
+            {
+                id: "aaa",
+                name: "aaa",
+                summary: L("Logins checked by a central server, with a local fallback.", "Anmeldungen über einen zentralen Server prüfen, mit lokalem Rückfall."),
+                syntax: "aaa new-model\ntacacs server <name>\n address ipv4 <ip>\n key <key>\naaa authentication login default group tacacs+ local",
+                examples: [
+                    ["aaa new-model", L("Switch AAA on", "AAA einschalten")],
+                    ["tacacs server AUTH\n address ipv4 10.0.0.20\n key TacKey-77", L("Where to ask", "Wo gefragt wird")],
+                    ["aaa new-model\naaa authentication login default group tacacs+ local", L("Server first, local accounts if it is silent", "Erst der Server, lokale Konten, wenn er schweigt")],
+                    ["test aaa group tacacs+ alice Wonder-42 legacy", L("Try the server without logging in", "Den Server ohne Anmeldung testen")],
+                ],
+            },
+            {
+                id: "monitoring",
+                name: "ntp / logging / snmp-server",
+                summary: L("Set the clock, send logs, allow monitoring.", "Uhr stellen, Logs verschicken, Monitoring erlauben."),
+                syntax: "ntp server <ip>\nlogging host <ip>\nlogging trap <severity>\nsnmp-server community <string> ro <acl>",
+                examples: [
+                    ["ntp server 10.0.0.20", L("Take the time from this server", "Die Zeit von diesem Server holen")],
+                    ["logging host 10.0.0.20\nlogging trap warnings", L("Warnings and worse to the log server", "Warnungen und Schlimmeres an den Log-Server")],
+                    ["snmp-server community Mon-7x ro 10", L("Read-only access, limited by ACL 10", "Nur Lesezugriff, durch ACL 10 beschränkt")],
+                    ["show ntp status", L("Is the clock synchronised?", "Ist die Uhr synchronisiert?")],
+                ],
+            },
+            {
+                id: "zone-firewall",
+                name: "zone security",
+                summary: L("Stateful filtering between zones.", "Zustandsbehaftetes Filtern zwischen Zonen."),
+                syntax: "zone security <zone>\nclass-map type inspect match-any <class>\npolicy-map type inspect <policy>\nzone-pair security <name> source <zone> destination <zone>\n zone-member security <zone>",
+                examples: [
+                    [
+                        "zone security INSIDE\nzone security OUTSIDE\nclass-map type inspect match-any WEB\n match protocol http\npolicy-map type inspect OUT\n class type inspect WEB\n  inspect\nzone-pair security IN-OUT source INSIDE destination OUTSIDE\n service-policy type inspect OUT",
+                        L("Web from inside to outside", "Web von innen nach außen"),
+                    ],
+                    ["zone security INSIDE\ninterface g0/0\n zone-member security INSIDE", L("Put an interface into a zone", "Ein Interface in eine Zone legen")],
+                    ["show zone-pair security", L("The zone pairs and their policies", "Die Zonenpaare und ihre Regeln")],
+                ],
+            },
+            {
+                id: "gre-tunnel",
+                name: "interface tunnel",
+                summary: L("A GRE tunnel between two routers; it does not encrypt.", "Ein GRE-Tunnel zwischen zwei Routern; er verschlüsselt nicht."),
+                syntax: "interface tunnel <n>\n ip address <ip> <mask>\n tunnel source <interface>\n tunnel destination <ip>",
+                examples: [
+                    ["interface tunnel0\n ip address 10.99.0.1 255.255.255.252\n tunnel source g0/1\n tunnel destination 203.0.113.6", L("One end of the tunnel", "Ein Ende des Tunnels")],
+                ],
+            },
         ],
     },
     {
@@ -303,6 +398,13 @@ export const CHEAT_GROUPS: readonly CheatGroup<string>[] = [
                     ["ping 192.168.1.1", L("First test: the own gateway", "Erster Test: das eigene Gateway")],
                     ["ping intranet.example", L("Tests DNS and the path at once", "Testet DNS und Weg auf einmal")],
                 ],
+            },
+            {
+                id: "snmpget",
+                name: "snmpget",
+                summary: L("Read one value from a device with SNMP.", "Einen Wert per SNMP von einem Gerät lesen."),
+                syntax: "snmpget -v2c -c <community> <ip> sysName.0",
+                examples: [["snmpget -v2c -c Mon-7x 10.0.0.1 sysName.0", L("The device's name", "Der Name des Geräts")]],
             },
             {
                 id: "tracert",

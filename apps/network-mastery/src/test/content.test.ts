@@ -183,7 +183,7 @@ describe.each(COURSES.map(course => [course.id, course] as const))("course %s", 
     it("has an id equal to its tier and a sensible size", () => {
         expect(course.id).toBe(course.tier);
         expect(course.levels.length).toBeGreaterThanOrEqual(12);
-        expect(course.levels.length).toBeLessThanOrEqual(26);
+        expect(course.levels.length).toBeLessThanOrEqual(40);
     });
 
     it("has de and en for every string, and no untranslated copies of prose", () => {
@@ -412,6 +412,111 @@ describe.each(CODES)("in %s", language => {
             ["lab.goalDone", "lab.goalOpen"],
         ];
         for (const keys of sets) expect(new Set(keys.map(key => ui(key, language))).size, keys.join(", ")).toBe(keys.length);
+    });
+});
+
+describe("goals of the labs on redundancy, IPv6, security and tunnels", () => {
+    const lab = (id: string) => {
+        const level = ALL_LEVELS.find(entry => entry.level.id === id)!.level;
+        if (level.kind !== "exercise" || level.exercise.kind !== "lab") throw new Error(`${id} is not a lab`);
+        return level.exercise;
+    };
+    const enter = (...lines: string[]) => ["enable", "configure terminal", ...lines, "end"];
+
+    /** The ids of the goals still open after typing `commands` into a fresh copy of the lab. */
+    function open(id: string, commands: Record<string, string[]>, skip: readonly string[] = []) {
+        const exercise = lab(id);
+        const network = buildNetwork(exercise.network);
+        for (const [device, lines] of Object.entries(commands)) {
+            const session = newSession(network, device);
+            for (const line of lines) runTerminal(network, session, line);
+        }
+        return exercise.goals.filter(goal => !skip.includes(goal.id) && !goal.check(network)).map(goal => goal.id);
+    }
+    /** The model solution with one command swapped for another (or dropped). */
+    function changed(id: string, device: string, from: string, to: string | null) {
+        const commands = Object.fromEntries(Object.entries(lab(id).solution.commands).map(([name, lines]) => [name, [...lines]]));
+        const lines = commands[device]!;
+        expect(lines, `${id}: ${from}`).toContain(from);
+        commands[device] = lines.flatMap(line => (line !== from ? [line] : to === null ? [] : [to]));
+        return commands;
+    }
+
+    it.each([
+        // Right alternatives.
+        ["etherchannel-lacp", "SW2", "channel-group 1 mode active", "channel-group 1 mode passive", []],
+        ["etherchannel-lacp", "SW2", "interface port-channel 1", "interface po1", []],
+        ["arp-inspection", "SW1", "show ip arp inspection", "show ip arp inspection vlan 10", []],
+        ["ipv6-static-routes", "R2", "ipv6 route ::/0 2001:db8:12::1", "ipv6 route 2001:db8:1::/64 2001:db8:12::1", []],
+        ["ipv6-static-routes", "R2", "ipv6 route ::/0 2001:db8:12::1", "ipv6 route ::/0 g0/1 fe80::1", []],
+        // Plausible wrong answers.
+        ["etherchannel-lacp", "SW2", "channel-group 1 mode active", "channel-group 1 mode on", ["lacp", "trunk", "reach", "survive"]],
+        ["etherchannel-lacp", "SW2", "channel-group 1 mode active", "channel-group 1 mode desirable", ["lacp", "trunk", "survive"]],
+        ["etherchannel-lacp", "SW1", "switchport trunk allowed vlan 10,20", null, ["trunk"]],
+        ["vrrp-gateway", "R2", "vrrp 10 ip 192.168.1.1", "vrrp 20 ip 192.168.1.1", ["master"]],
+        ["vrrp-gateway", "R2", "vrrp 10 ip 192.168.1.1", "standby 10 ip 192.168.1.1", ["master"]],
+        ["vrrp-gateway", "R1", "vrrp 10 priority 150", "vrrp 10 priority 50", ["master"]],
+        ["hsrp-preempt", "R1", "standby 1 preempt", null, ["active", "back"]],
+        ["hsrp-preempt", "R1", "standby 1 priority 150", null, ["active", "back"]],
+        ["ipv6-addressing", "R1", "ipv6 unicast-routing", null, ["slaac", "reach"]],
+        ["ipv6-static-routes", "R2", "ipv6 route ::/0 2001:db8:12::1", null, ["back", "reach"]],
+        ["ipv6-static-routes", "R2", "ipv6 route ::/0 2001:db8:12::1", "ipv6 route ::/0 2001:db8:12::2", ["reach"]],
+        ["dhcp-snooping", "SW1", "interface g0/1", "interface range g0/1, fa0/24", ["trust", "leases"]],
+        ["dhcp-snooping", "SW1", "ip dhcp snooping trust", null, ["trust", "leases"]],
+        ["dhcp-snooping", "SW1", "no ip dhcp snooping information option", null, ["leases"]],
+        ["arp-inspection", "SW1", "ip arp inspection trust", null, ["trust", "path"]],
+        ["arp-inspection", "SW1", "interface g0/1", "interface range g0/1, fa0/24", ["trust", "path"]],
+        ["aaa-login", "R1", "aaa authentication login default group tacacs+ local", "aaa authentication login default group tacacs+", ["list", "fallback"]],
+        ["aaa-login", "R1", "key TacKey-77", "key tackey-77", ["server", "login"]],
+        ["monitoring-setup", "R1", "no snmp-server community public", null, ["public"]],
+        ["monitoring-setup", "R1", "snmp-server community Mon-7x ro 10", "snmp-server community Mon-7x ro", ["readonly"]],
+        ["monitoring-setup", "R1", "logging trap warnings", null, ["syslog"]],
+        ["zone-firewall", "FW", "match protocol icmp", "match protocol tcp", ["office"]],
+        ["vpn-tunnel", "R2", "ip route 10.1.0.0 255.255.255.0 10.99.0.1", null, ["route2", "reach"]],
+        ["vpn-tunnel", "R2", "tunnel destination 203.0.113.2", "tunnel destination 203.0.113.5", ["tunnel", "reach"]],
+    ] as const)("%s, %s: %s → %s leaves open %j", (id, device, from, to, expected) => {
+        const left = open(id, changed(id, device, from, to));
+        for (const goal of expected) expect(left, `${id}: ${goal}`).toContain(goal);
+        if (expected.length === 0) expect(left, id).toEqual([]);
+    });
+
+    it("zone-firewall: passing instead of inspecting loses the answers, and too much from outside is noticed", () => {
+        const exercise = lab("zone-firewall");
+        const solution = [...exercise.solution.commands.FW!];
+        const passed = open("zone-firewall", { FW: solution.map(line => (line === "inspect" ? "pass" : line)) });
+        expect(passed).toEqual(expect.arrayContaining(["office", "dmz"]));
+        const wide = open("zone-firewall", {
+            FW: [...solution, ...enter("class-map type inspect match-any WEB-ONLY", "match protocol ssh")],
+        });
+        expect(wide).toContain("shut");
+        const inwards = open("zone-firewall", {
+            FW: [...solution, ...enter("zone-pair security OUT-IN source OUTSIDE destination INSIDE", "service-policy type inspect OFFICE-POLICY")],
+        });
+        expect(inwards).toContain("shut");
+    });
+
+    it("hsrp-preempt: lowering the other router's priority works as well", () => {
+        const left = open("hsrp-preempt", {
+            R1: enter("interface g0/0", "standby 1 ip 192.168.1.1", "standby 1 preempt"),
+            R2: enter("interface g0/0", "standby 1 priority 50"),
+        });
+        expect(left).toEqual(["check"]);
+    });
+
+    it("aaa-login: a named method list counts once the lines use it", () => {
+        const lines = lab("aaa-login").solution.commands.R1!.map(line =>
+            line.replace("authentication login default", "authentication login ADMINS"),
+        );
+        expect(open("aaa-login", { R1: lines }, ["login"])).toContain("list");
+        expect(open("aaa-login", { R1: [...lines, ...enter("line vty 0 4", "login authentication ADMINS")] }, ["login"])).toEqual([]);
+    });
+
+    it("dhcp-snooping: letting the router accept option 82 is the other right way", () => {
+        const left = open("dhcp-snooping", {
+            SW1: ["enable", "configure terminal", "ip dhcp snooping", "ip dhcp snooping vlan 10", "interface g0/1", "ip dhcp snooping trust", "end", "show ip dhcp snooping binding"],
+            R1: enter("ip dhcp relay information trust-all"),
+        });
+        expect(left).toEqual([]);
     });
 });
 

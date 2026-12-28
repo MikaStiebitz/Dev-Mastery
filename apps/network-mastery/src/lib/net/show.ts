@@ -1,4 +1,5 @@
 import { addressClass, formatIp, maskToPrefix, networkOf, prefixToMask, wildcardOf, type Ip } from "./ip";
+import { show6 } from "./ipv6";
 import {
     isHostKind,
     isSubinterface,
@@ -15,6 +16,7 @@ import {
 } from "./model";
 import type { Network } from "./network";
 import { type5Display, type7Encode } from "./passwords";
+import { LOG_LEVELS } from "./services";
 import { analyze, portCost, sshReady, trunkAllows, vlanExists, type Analysis, type Route } from "./sim";
 
 /** Every `show` output and the running-config, in the layout IOS prints them. */
@@ -24,7 +26,15 @@ const padStart = (text: string | number, width: number) => String(text).padStart
 
 /* ── Port names and numbers ─────────────────────────────────────────────────────────────── */
 
-const PORT_NAMES: Record<number, string> = { 21: "ftp", 23: "telnet", 25: "smtp", 53: "domain", 80: "www", 110: "pop3", 179: "bgp" };
+const PORT_NAMES: Record<number, string> = {
+    21: "ftp",
+    23: "telnet",
+    25: "smtp",
+    53: "domain",
+    80: "www",
+    110: "pop3",
+    179: "bgp",
+};
 
 export function portName(port: number): string {
     return PORT_NAMES[port] ?? String(port);
@@ -41,7 +51,11 @@ function interfaceOrder(name: string): number[] {
             ? 3
             : name.startsWith("Loopback")
               ? 4
-              : 5;
+              : name.startsWith("Port-channel")
+                ? 6
+                : name.startsWith("Tunnel")
+                  ? 7
+                  : 5;
     const numbers = (name.match(/\d+/g) ?? []).map(Number);
     return [typeRank, ...numbers];
 }
@@ -60,11 +74,22 @@ export function sortInterfaces(names: string[]): string[] {
 
 /* ── Status words ───────────────────────────────────────────────────────────────────────── */
 
-export function interfaceStatus(network: Network, analysis: Analysis, device: string, name: string): { status: string; protocol: string } {
+export function interfaceStatus(
+    network: Network,
+    analysis: Analysis,
+    device: string,
+    name: string,
+): { status: string; protocol: string } {
     const config = network.config(device);
     const iface = config.interfaces[name]!;
     if (iface.shutdown) return { status: "administratively down", protocol: "down" };
     if (name.startsWith("Loopback")) return { status: "up", protocol: "up" };
+    if (name.startsWith("Tunnel"))
+        return { status: "up", protocol: analysis.tunnels.get(`${device}|${name}`)?.up ? "up" : "down" };
+    if (name.startsWith("Port-channel")) {
+        const up = analysis.bundles.get(`${device}|${name}`)?.up;
+        return up ? { status: "up", protocol: "up" } : { status: "down", protocol: "down" };
+    }
     if (name.startsWith("Vlan") || isSubinterface(name)) {
         const entry = analysis.l3.find(e => e.device === device && e.name === name);
         if (isSubinterface(name)) {
@@ -107,37 +132,99 @@ export function showInterface(network: Network, device: string, name: string): s
     if (!iface) return ["% Invalid input detected."];
     const { status, protocol } = interfaceStatus(network, analysis, device, name);
     const mac = network.mac(device, name.startsWith("Vlan") ? "Vlan" : parentInterface(name));
+    const bundle = analysis.bundles.get(`${device}|${name}`);
+    const bundled = bundle?.members.filter(member => member.flag === "P") ?? [];
     const hardware = name.startsWith("Vlan")
         ? "EtherSVI"
-        : name.startsWith("Loopback")
-          ? "Loopback"
-          : name.startsWith("GigabitEthernet")
-            ? "Gigabit Ethernet"
-            : "Fast Ethernet";
+        : name.startsWith("Tunnel")
+          ? "Tunnel"
+          : name.startsWith("Port-channel")
+            ? "EtherChannel"
+            : name.startsWith("Loopback")
+              ? "Loopback"
+              : name.startsWith("GigabitEthernet")
+                ? "Gigabit Ethernet"
+                : "Fast Ethernet";
     const lines = [`${name} is ${status}, line protocol is ${protocol}`];
-    lines.push(name.startsWith("Loopback") ? `  Hardware is ${hardware}` : `  Hardware is ${hardware}, address is ${mac} (bia ${mac})`);
+    lines.push(
+        name.startsWith("Loopback") || name.startsWith("Tunnel")
+            ? `  Hardware is ${hardware}`
+            : `  Hardware is ${hardware}, address is ${mac} (bia ${mac})`,
+    );
     if (iface.description) lines.push(`  Description: ${iface.description}`);
     if (iface.ip) lines.push(`  Internet address is ${formatIp(iface.ip.address)}/${maskToPrefix(iface.ip.mask)}`);
-    const bw = name.startsWith("GigabitEthernet") ? 1000000 : name.startsWith("Loopback") ? 8000000 : 100000;
-    lines.push(`  MTU 1500 bytes, BW ${bw} Kbit/sec, DLY 10 usec,`);
+    const speed = (port: string) => (port.startsWith("GigabitEthernet") ? 1000000 : 100000);
+    const bw = name.startsWith("Loopback")
+        ? 8000000
+        : name.startsWith("Tunnel")
+          ? 100
+          : name.startsWith("Port-channel")
+            ? Math.max(1, bundled.length) * speed(bundle?.members[0]?.port ?? "")
+            : speed(name);
+    // GRE adds 24 bytes of headers, so less fits into a tunnel.
+    lines.push(`  MTU ${name.startsWith("Tunnel") ? 1476 : 1500} bytes, BW ${bw} Kbit/sec, DLY 10 usec,`);
     lines.push(`     reliability 255/255, txload 1/255, rxload 1/255`);
-    if (iface.dot1q) lines.push(`  Encapsulation 802.1Q Virtual LAN, Vlan ID  ${iface.dot1q.vlan}.`);
+    if (name.startsWith("Tunnel")) {
+        const source = iface.tunnel?.source;
+        const address = source ? config.interfaces[source]?.ip?.address : undefined;
+        const destination = iface.tunnel?.destination;
+        lines.push(
+            `  Encapsulation TUNNEL, loopback not set`,
+            `  Tunnel source ${address === undefined ? "UNKNOWN" : formatIp(address)}${source ? ` (${source})` : ""}, destination ${destination === undefined ? "UNKNOWN" : formatIp(destination)}`,
+            "  Tunnel protocol/transport GRE/IP",
+        );
+    } else if (iface.dot1q) lines.push(`  Encapsulation 802.1Q Virtual LAN, Vlan ID  ${iface.dot1q.vlan}.`);
     else lines.push(`  Encapsulation ARPA, loopback not set`);
-    if (!name.startsWith("Loopback") && !name.startsWith("Vlan") && !isSubinterface(name)) {
-        lines.push(name.startsWith("GigabitEthernet") ? "  Full Duplex, 1000Mbps, media type is RJ45" : "  Full-duplex, 100Mb/s, media type is 10/100BaseTX");
+    if (name.startsWith("Port-channel"))
+        lines.push(`  Members in this channel: ${bundled.map(member => shortInterface(member.port)).join(" ")}`);
+    else if (
+        !name.startsWith("Loopback") &&
+        !name.startsWith("Vlan") &&
+        !name.startsWith("Tunnel") &&
+        !isSubinterface(name)
+    ) {
+        lines.push(
+            name.startsWith("GigabitEthernet")
+                ? "  Full Duplex, 1000Mbps, media type is RJ45"
+                : "  Full-duplex, 100Mb/s, media type is 10/100BaseTX",
+        );
     }
     return lines;
+}
+
+/** The switch ports as the layer-2 protocols see them: a port channel instead of its bundled members. */
+function logicalPorts(network: Network, analysis: Analysis, device: string): string[] {
+    return [...new Set(network.spec(device).ports.map(port => analysis.bundleOf.get(`${device}|${port}`) ?? port))];
+}
+
+function isUp(analysis: Analysis, device: string, port: string): boolean {
+    if (port.startsWith("Port-channel")) return Boolean(analysis.bundles.get(`${device}|${port}`)?.up);
+    return analysis.ports.get(`${device}|${port}`)?.state === "up";
 }
 
 export function showInterfacesStatus(network: Network, device: string): string[] {
     const analysis = analyze(network);
     const config = network.config(device);
     const lines = ["Port      Name               Status       Vlan       Duplex  Speed Type"];
-    for (const port of network.spec(device).ports) {
+    const channels = [...analysis.bundles.values()]
+        .filter(bundle => bundle.device === device)
+        .map(bundle => bundle.name);
+    for (const port of [...network.spec(device).ports, ...channels]) {
         const iface = config.interfaces[port]!;
-        const state = analysis.ports.get(`${device}|${port}`)?.state;
+        if (!iface) continue;
+        const state = port.startsWith("Port-channel")
+            ? isUp(analysis, device, port)
+                ? "up"
+                : "down"
+            : analysis.ports.get(`${device}|${port}`)?.state;
         const status =
-            state === "up" ? "connected" : state === "admin-down" ? "disabled" : state === "err-disabled" ? "err-disabled" : "notconnect";
+            state === "up"
+                ? "connected"
+                : state === "admin-down"
+                  ? "disabled"
+                  : state === "err-disabled"
+                    ? "err-disabled"
+                    : "notconnect";
         const mode = analysis.opMode.get(`${device}|${port}`);
         const vlan = !iface.switchport ? "routed" : mode === "trunk" ? "trunk" : String(iface.accessVlan);
         const gig = port.startsWith("GigabitEthernet");
@@ -210,15 +297,19 @@ export function showVlanBrief(network: Network, device: string, only?: number): 
         .map(Number)
         .sort((a, b) => a - b)) {
         if (only !== undefined && vlan !== only) continue;
-        const members = network
-            .spec(device)
-            .ports.filter(port => {
+        const members = logicalPorts(network, analysis, device)
+            .filter(port => {
                 const iface = config.interfaces[port]!;
-                return iface.switchport && analysis.opMode.get(`${device}|${port}`) !== "trunk" && iface.accessVlan === vlan;
+                return (
+                    iface.switchport &&
+                    analysis.opMode.get(`${device}|${port}`) !== "trunk" &&
+                    iface.accessVlan === vlan
+                );
             })
             .map(shortInterface);
         const rows: string[] = [];
-        for (let i = 0; i < members.length; i += 4) rows.push(members.slice(i, i + 4).join(", ") + (i + 4 < members.length ? "," : ""));
+        for (let i = 0; i < members.length; i += 4)
+            rows.push(members.slice(i, i + 4).join(", ") + (i + 4 < members.length ? "," : ""));
         lines.push(`${pad(vlan, 5)}${pad(config.vlans[vlan]!.name, 33)}${pad("active", 10)}${rows[0] ?? ""}`);
         for (const row of rows.slice(1)) lines.push(`${" ".repeat(48)}${row}`);
     }
@@ -235,8 +326,8 @@ export function showVlanBrief(network: Network, device: string, only?: number): 
 export function showInterfacesTrunk(network: Network, device: string): string[] {
     const analysis = analyze(network);
     const config = network.config(device);
-    const trunks = network.spec(device).ports.filter(
-        port => analysis.opMode.get(`${device}|${port}`) === "trunk" && analysis.ports.get(`${device}|${port}`)?.state === "up",
+    const trunks = logicalPorts(network, analysis, device).filter(
+        port => analysis.opMode.get(`${device}|${port}`) === "trunk" && isUp(analysis, device, port),
     );
     if (trunks.length === 0) return [];
     const modeWord = (iface: InterfaceConfig) =>
@@ -244,19 +335,24 @@ export function showInterfacesTrunk(network: Network, device: string): string[] 
     const lines = ["", "Port        Mode             Encapsulation  Status        Native vlan"];
     for (const port of trunks) {
         const iface = config.interfaces[port]!;
-        lines.push(`${pad(shortInterface(port), 12)}${pad(modeWord(iface), 17)}${pad("802.1q", 15)}${pad("trunking", 14)}${iface.nativeVlan}`);
+        lines.push(
+            `${pad(shortInterface(port), 12)}${pad(modeWord(iface), 17)}${pad("802.1q", 15)}${pad("trunking", 14)}${iface.nativeVlan}`,
+        );
     }
     lines.push("", "Port        Vlans allowed on trunk");
     for (const port of trunks) {
         const iface = config.interfaces[port]!;
-        lines.push(`${pad(shortInterface(port), 12)}${iface.allowed === null ? "1-4094" : iface.allowed.length ? compactVlans(iface.allowed) : "none"}`);
+        lines.push(
+            `${pad(shortInterface(port), 12)}${iface.allowed === null ? "1-4094" : iface.allowed.length ? compactVlans(iface.allowed) : "none"}`,
+        );
     }
     lines.push("", "Port        Vlans allowed and active in management domain");
     const active = (iface: InterfaceConfig) =>
         Object.keys(config.vlans)
             .map(Number)
             .filter(vlan => trunkAllows(iface, vlan));
-    for (const port of trunks) lines.push(`${pad(shortInterface(port), 12)}${compactVlans(active(config.interfaces[port]!)) || "none"}`);
+    for (const port of trunks)
+        lines.push(`${pad(shortInterface(port), 12)}${compactVlans(active(config.interfaces[port]!)) || "none"}`);
     lines.push("", "Port        Vlans in spanning tree forwarding state and not pruned");
     for (const port of trunks) {
         const iface = config.interfaces[port]!;
@@ -289,10 +385,14 @@ export function showSpanningTree(network: Network, device: string, onlyVlan?: nu
         else {
             lines.push(`             Cost        ${bridge.rootCost}`);
             const rootPort = bridge.rootPort!;
-            lines.push(`             Port        ${network.spec(device).ports.indexOf(rootPort) + 1} (${rootPort})`);
+            const group = rootPort.match(/^Port-channel(\d+)$/)?.[1];
+            const number = group ? 64 + Number(group) : network.spec(device).ports.indexOf(rootPort) + 1;
+            lines.push(`             Port        ${number} (${rootPort})`);
         }
         lines.push("             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec", "");
-        lines.push(`  Bridge ID  Priority    ${bridge.priority}  (priority ${bridge.priority - vlan} sys-id-ext ${vlan})`);
+        lines.push(
+            `  Bridge ID  Priority    ${bridge.priority}  (priority ${bridge.priority - vlan} sys-id-ext ${vlan})`,
+        );
         lines.push(`             Address     ${bridge.mac}`);
         lines.push("             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec");
         lines.push("             Aging Time  300 sec", "");
@@ -329,14 +429,21 @@ export function macTable(network: Network, device: string): { vlan: number; mac:
                 const iface = nodeConfig.interfaces[port]!;
                 if (!iface.switchport || analysis.ports.get(`${node}|${port}`)?.state !== "up") continue;
                 const mode = analysis.opMode.get(`${node}|${port}`);
-                const carries = mode === "trunk" ? trunkAllows(iface, vlan) && vlanExists(nodeConfig, vlan) : iface.accessVlan === vlan;
+                const carries =
+                    mode === "trunk"
+                        ? trunkAllows(iface, vlan) && vlanExists(nodeConfig, vlan)
+                        : iface.accessVlan === vlan;
                 if (!carries) continue;
-                const stpPort = analysis.stp.get(node)?.get(vlan)?.ports.find(p => p.port === port);
+                const logical = analysis.bundleOf.get(`${node}|${port}`) ?? port;
+                const stpPort = analysis.stp
+                    .get(node)
+                    ?.get(vlan)
+                    ?.ports.find(p => p.port === logical);
                 if (stpPort?.state === "BLK") continue;
                 const peer = network.peer(node, port);
                 if (!peer) continue;
                 const [other, otherPort] = peer;
-                const localPort = via ?? port;
+                const localPort = via ?? logical;
                 if (isSwitchKind(network.spec(other).kind)) {
                     const otherIface = network.config(other).interfaces[otherPort];
                     if (otherIface?.switchport) {
@@ -349,7 +456,9 @@ export function macTable(network: Network, device: string): { vlan: number; mac:
                     }
                 }
                 if (!network.talked.has(other)) continue;
-                const station = analysis.l3.find(e => e.device === other && (e.name === otherPort || parentInterface(e.name) === otherPort));
+                const station = analysis.l3.find(
+                    e => e.device === other && (e.name === otherPort || parentInterface(e.name) === otherPort),
+                );
                 const mac = station?.mac ?? network.mac(other, otherPort);
                 const k = `${vlan}|${mac}`;
                 if (seen.has(k)) continue;
@@ -370,7 +479,10 @@ export function showMacTable(network: Network, device: string): string[] {
         "Vlan    Mac Address       Type        Ports",
         "----    -----------       --------    -----",
     ];
-    for (const entry of entries) lines.push(`${padStart(entry.vlan, 4)}    ${pad(entry.mac, 18)}${pad("DYNAMIC", 12)}${shortInterface(entry.port)}`);
+    for (const entry of entries)
+        lines.push(
+            `${padStart(entry.vlan, 4)}    ${pad(entry.mac, 18)}${pad("DYNAMIC", 12)}${shortInterface(entry.port)}`,
+        );
     lines.push(`Total Mac Addresses for this criterion: ${entries.length}`);
     return lines;
 }
@@ -381,12 +493,20 @@ export function showArp(network: Network, device: string): string[] {
     const rows: { ip: Ip; line: string }[] = [];
     for (const entry of analysis.l3) {
         if (entry.device !== device || !entry.up || entry.name.startsWith("Loopback")) continue;
-        rows.push({ ip: entry.ip, line: `Internet  ${pad(formatIp(entry.ip), 17)}${padStart("-", 9)}   ${pad(entry.mac, 16)}ARPA   ${entry.name}` });
+        rows.push({
+            ip: entry.ip,
+            line: `Internet  ${pad(formatIp(entry.ip), 17)}${padStart("-", 9)}   ${pad(entry.mac, 16)}ARPA   ${entry.name}`,
+        });
     }
     for (const [ip, mac] of network.arp.get(device) ?? []) {
-        const via = analysis.l3.find(e => e.device === device && e.up && networkOf(e.ip, e.mask) === networkOf(ip, e.mask));
+        const via = analysis.l3.find(
+            e => e.device === device && e.up && networkOf(e.ip, e.mask) === networkOf(ip, e.mask),
+        );
         if (!via) continue;
-        rows.push({ ip, line: `Internet  ${pad(formatIp(ip), 17)}${padStart("0", 9)}   ${pad(mac, 16)}ARPA   ${via.name}` });
+        rows.push({
+            ip,
+            line: `Internet  ${pad(formatIp(ip), 17)}${padStart("0", 9)}   ${pad(mac, 16)}ARPA   ${via.name}`,
+        });
     }
     rows.sort((a, b) => a.ip - b.ip);
     return [...lines, ...rows.map(row => row.line)];
@@ -470,8 +590,13 @@ function routeLines(route: Route, nested: boolean): string[] {
         if (route.code === "C" || route.code === "L") out.push(`${head}is directly connected, ${hop.iface}`);
         else if (hop.ip === undefined) out.push(`${head}is directly connected, ${hop.iface}`);
         else if (route.code.startsWith("O"))
-            out.push(`${head}[${route.distance}/${route.metric}] via ${formatIp(hop.ip)}, 00:0${(index + 1) % 10}:1${index}, ${hop.iface}`);
-        else out.push(`${head}[${route.distance}/${route.metric}] via ${formatIp(hop.ip)}${hop.iface && hop.iface !== "" && route.hops.length > 1 ? "" : ""}`);
+            out.push(
+                `${head}[${route.distance}/${route.metric}] via ${formatIp(hop.ip)}, 00:0${(index + 1) % 10}:1${index}, ${hop.iface}`,
+            );
+        else
+            out.push(
+                `${head}[${route.distance}/${route.metric}] via ${formatIp(hop.ip)}${hop.iface && hop.iface !== "" && route.hops.length > 1 ? "" : ""}`,
+            );
     });
     return out;
 }
@@ -481,14 +606,22 @@ export function showIpRoute(network: Network, device: string, filter?: "connecte
     const config = network.config(device);
     if (!config.ipRouting) {
         const gateway = config.defaultGateway;
-        return [`Default gateway is ${gateway === undefined ? "not set" : formatIp(gateway)}`, "", "Host               Gateway           Last Use    Total Uses  Interface", "ICMP redirect cache is empty"];
+        return [
+            `Default gateway is ${gateway === undefined ? "not set" : formatIp(gateway)}`,
+            "",
+            "Host               Gateway           Last Use    Total Uses  Interface",
+            "ICMP redirect cache is empty",
+        ];
     }
     const table = analysis.routes.get(device) ?? [];
     const lines = [...ROUTE_CODES, ""];
     const defaultRoute = table.find(route => route.prefix === 0);
     if (defaultRoute) {
         const hop = defaultRoute.hops[0]!;
-        lines.push(`Gateway of last resort is ${hop.ip === undefined ? "0.0.0.0" : formatIp(hop.ip)} to network 0.0.0.0`, "");
+        lines.push(
+            `Gateway of last resort is ${hop.ip === undefined ? "0.0.0.0" : formatIp(hop.ip)} to network 0.0.0.0`,
+            "",
+        );
     } else lines.push("Gateway of last resort is not set", "");
 
     const keep = (route: Route) =>
@@ -520,7 +653,9 @@ export function showIpRoute(network: Network, device: string, filter?: "connecte
         }
         const masks = new Set(list.map(route => route.prefix));
         if (masks.size > 1)
-            lines.push(`      ${formatIp(major)}/${prefix} is variably subnetted, ${list.length} subnets, ${masks.size} masks`);
+            lines.push(
+                `      ${formatIp(major)}/${prefix} is variably subnetted, ${list.length} subnets, ${masks.size} masks`,
+            );
         else lines.push(`      ${formatIp(major)}/${[...masks][0]} is subnetted, ${list.length} subnets`);
         for (const route of list) lines.push(...routeLines(route, true));
     }
@@ -608,7 +743,7 @@ export function showIpProtocols(network: Network, device: string): string[] {
     const analysis = analyze(network);
     const config = network.config(device);
     const ospf = config.ospf;
-    if (!ospf) return ['*** IP Routing is NSF aware ***', ""];
+    if (!ospf) return ["*** IP Routing is NSF aware ***", ""];
     const rid = analysis.routerIds.get(device);
     const areas = new Set((analysis.ospfInterfaces.get(device) ?? []).map(entry => entry.area)).size;
     const lines = [
@@ -628,7 +763,8 @@ export function showIpProtocols(network: Network, device: string): string[] {
     );
     if (passive.length) lines.push("  Passive Interface(s):", ...sortInterfaces(passive).map(name => `    ${name}`));
     lines.push("  Routing Information Sources:", "    Gateway         Distance      Last Update");
-    for (const neighbor of analysis.neighbors.get(device) ?? []) lines.push(`    ${pad(formatIp(neighbor.routerId), 16)}${pad(110, 14)}00:01:12`);
+    for (const neighbor of analysis.neighbors.get(device) ?? [])
+        lines.push(`    ${pad(formatIp(neighbor.routerId), 16)}${pad(110, 14)}00:01:12`);
     lines.push("  Distance: (default is 110)", "");
     return lines;
 }
@@ -638,7 +774,9 @@ export function showIpProtocols(network: Network, device: string): string[] {
 function addressText(address: AclAddress, standard: boolean): string {
     if (address.kind === "any") return "any";
     if (address.kind === "host") return standard ? formatIp(address.ip) : `host ${formatIp(address.ip)}`;
-    return standard ? `${formatIp(address.ip)}, wildcard bits ${formatIp(address.wildcard)}` : `${formatIp(address.ip)} ${formatIp(address.wildcard)}`;
+    return standard
+        ? `${formatIp(address.ip)}, wildcard bits ${formatIp(address.wildcard)}`
+        : `${formatIp(address.ip)} ${formatIp(address.wildcard)}`;
 }
 
 function portText(port: AclPort | undefined): string {
@@ -650,16 +788,15 @@ function portText(port: AclPort | undefined): string {
 export function aclEntryText(acl: Acl, entry: AclEntry, forConfig: boolean): string {
     const action = forConfig ? entry.action : pad(entry.action, 6);
     if (acl.type === "standard") {
-        const src =
-            forConfig
-                ? entry.source.kind === "net"
-                    ? `${formatIp(entry.source.ip)} ${formatIp(entry.source.wildcard)}`
-                    : entry.source.kind === "host"
-                      ? forConfig && !acl.named
-                          ? formatIp(entry.source.ip)
-                          : `host ${formatIp(entry.source.ip)}`
-                      : "any"
-                : addressText(entry.source, true);
+        const src = forConfig
+            ? entry.source.kind === "net"
+                ? `${formatIp(entry.source.ip)} ${formatIp(entry.source.wildcard)}`
+                : entry.source.kind === "host"
+                  ? forConfig && !acl.named
+                      ? formatIp(entry.source.ip)
+                      : `host ${formatIp(entry.source.ip)}`
+                  : "any"
+            : addressText(entry.source, true);
         return `${action} ${src}`;
     }
     return `${action} ${entry.protocol} ${addressText(entry.source, false)}${portText(entry.sourcePort)} ${addressText(entry.destination, false)}${portText(entry.destinationPort)}${entry.established ? " established" : ""}${entry.icmp ? ` ${entry.icmp}` : ""}`;
@@ -702,7 +839,9 @@ export function showNatTranslations(network: Network, device: string): string[] 
         );
     }
     for (const entry of config.nat.statics) {
-        lines.push(`${pad("---", 5)}${pad(formatIp(entry.global), 22)}${pad(formatIp(entry.local), 22)}${pad("---", 22)}---`);
+        lines.push(
+            `${pad("---", 5)}${pad(formatIp(entry.global), 22)}${pad(formatIp(entry.local), 22)}${pad("---", 22)}---`,
+        );
     }
     return lines;
 }
@@ -743,7 +882,9 @@ export function showDhcpBinding(network: Network, device: string): string[] {
     ];
     for (const lease of analysis.leases.filter(l => l.server === device)) {
         const client = `01${lease.mac.replace(/\./g, "")}`.replace(/(.{4})/g, "$1.").replace(/\.$/, "");
-        lines.push(`${pad(formatIp(lease.ip), 20)}${pad(client, 24)}${pad("Infinite", 24)}${pad("Automatic", 11)}${pad("Active", 11)}`);
+        lines.push(
+            `${pad(formatIp(lease.ip), 20)}${pad(client, 24)}${pad("Infinite", 24)}${pad("Automatic", 11)}${pad("Active", 11)}`,
+        );
     }
     return lines;
 }
@@ -751,10 +892,17 @@ export function showDhcpBinding(network: Network, device: string): string[] {
 export function showIpSsh(network: Network, device: string): string[] {
     const config = network.config(device);
     if (config.rsaBits < 768) {
-        return ["SSH Disabled - version 1.99", "%Please create RSA keys to enable SSH (and of atleast 768 bits for SSH v2)."];
+        return [
+            "SSH Disabled - version 1.99",
+            "%Please create RSA keys to enable SSH (and of atleast 768 bits for SSH v2).",
+        ];
     }
     const version = config.sshVersion === 2 ? "2.0" : config.sshVersion === 1 ? "1.5" : "1.99";
-    return [`SSH Enabled - version ${version}`, "Authentication methods:publickey,keyboard-interactive,password", "Authentication timeout: 120 secs; Authentication retries: 3"];
+    return [
+        `SSH Enabled - version ${version}`,
+        "Authentication methods:publickey,keyboard-interactive,password",
+        "Authentication timeout: 120 secs; Authentication retries: 3",
+    ];
 }
 
 export function showPortSecurity(network: Network, device: string, port?: string): string[] {
@@ -765,7 +913,13 @@ export function showPortSecurity(network: Network, device: string, port?: string
         if (!iface) return ["% Invalid input detected."];
         const security = iface.portSecurity;
         const state = analysis.ports.get(`${device}|${port}`);
-        const status = !security.enabled ? "Secure-down" : state?.state === "err-disabled" ? "Secure-shutdown" : state?.state === "up" ? "Secure-up" : "Secure-down";
+        const status = !security.enabled
+            ? "Secure-down"
+            : state?.state === "err-disabled"
+              ? "Secure-shutdown"
+              : state?.state === "up"
+                ? "Secure-up"
+                : "Secure-down";
         return [
             `Port Security              : ${security.enabled ? "Enabled" : "Disabled"}`,
             `Port Status                : ${status}`,
@@ -790,7 +944,9 @@ export function showPortSecurity(network: Network, device: string, port?: string
         const security = config.interfaces[name]!.portSecurity;
         if (!security.enabled) continue;
         const violated = analysis.ports.get(`${device}|${name}`)?.state === "err-disabled" ? 1 : 0;
-        lines.push(`${padStart(shortInterface(name), 11)}${padStart(security.maximum, 15)}${padStart(security.macs.length, 13)}${padStart(violated, 19)}         ${security.violation[0]!.toUpperCase()}${security.violation.slice(1)}`);
+        lines.push(
+            `${padStart(shortInterface(name), 11)}${padStart(security.maximum, 15)}${padStart(security.macs.length, 13)}${padStart(violated, 19)}         ${security.violation[0]!.toUpperCase()}${security.violation.slice(1)}`,
+        );
     }
     lines.push("---------------------------------------------------------------------------");
     return lines;
@@ -798,7 +954,8 @@ export function showPortSecurity(network: Network, device: string, port?: string
 
 export function showVersion(network: Network, device: string): string[] {
     const kind = network.spec(device).kind;
-    const platform = kind === "router" ? "virtual router" : kind === "l3switch" ? "virtual layer-3 switch" : "virtual switch";
+    const platform =
+        kind === "router" ? "virtual router" : kind === "l3switch" ? "virtual layer-3 switch" : "virtual switch";
     return [
         "Network Mastery simulator, learning edition",
         "This is a simulation for practice. Commands and outputs follow the CLI style most of the industry uses.",
@@ -822,15 +979,25 @@ function lineBlock(name: string, line: LineConfig, encrypt: boolean): string[] {
     return out;
 }
 
-export function runningConfig(network: Network, device: string, config: DeviceConfig = network.config(device)): string[] {
+export function runningConfig(
+    network: Network,
+    device: string,
+    config: DeviceConfig = network.config(device),
+): string[] {
     const kind = network.spec(device).kind;
     const out: string[] = ["Building configuration...", "", "Current configuration : 1024 bytes", "!", "version 15.2"];
+    if (config.monitoring.logTimestamps) out.push("service timestamps log datetime msec");
     out.push(config.passwordEncryption ? "service password-encryption" : "no service password-encryption");
     out.push("!", `hostname ${config.hostname}`, "!");
     if (config.enableSecret) out.push(`enable secret 5 ${type5Display(config.enableSecret)}`);
     if (config.enablePassword)
-        out.push(config.passwordEncryption ? `enable password 7 ${type7Encode(config.enablePassword)}` : `enable password ${config.enablePassword}`);
+        out.push(
+            config.passwordEncryption
+                ? `enable password 7 ${type7Encode(config.enablePassword)}`
+                : `enable password ${config.enablePassword}`,
+        );
     if (config.enableSecret || config.enablePassword) out.push("!");
+    out.push(...aaaBlock(config));
     for (const [low, high] of config.dhcpExcluded)
         out.push(`ip dhcp excluded-address ${formatIp(low)}${high !== low ? ` ${formatIp(high)}` : ""}`);
     if (config.dhcpExcluded.length) out.push("!");
@@ -843,17 +1010,23 @@ export function runningConfig(network: Network, device: string, config: DeviceCo
         out.push("!");
     }
     if (kind === "l3switch" && config.ipRouting) out.push("ip routing", "!");
+    out.push(...securityBlock(config));
     if (config.noDomainLookup) out.push("no ip domain-lookup");
     if (config.domainName) out.push(`ip domain-name ${config.domainName}`);
     if (config.sshVersion) out.push(`ip ssh version ${config.sshVersion}`);
     if (config.noDomainLookup || config.domainName || config.sshVersion) out.push("!");
-    for (const user of config.users) out.push(`username ${user.name}${user.privilege !== 1 ? ` privilege ${user.privilege}` : ""} secret 5 ${type5Display(user.secret)}`);
+    for (const user of config.users)
+        out.push(
+            `username ${user.name}${user.privilege !== 1 ? ` privilege ${user.privilege}` : ""} secret 5 ${type5Display(user.secret)}`,
+        );
     if (config.users.length) out.push("!");
     if (isSwitchKind(kind)) {
         out.push(`spanning-tree mode ${config.stpMode}`);
-        for (const [vlan, priority] of Object.entries(config.stpPriority)) out.push(`spanning-tree vlan ${vlan} priority ${priority}`);
+        for (const [vlan, priority] of Object.entries(config.stpPriority))
+            out.push(`spanning-tree vlan ${vlan} priority ${priority}`);
         out.push("!");
     }
+    out.push(...firewallBlock(config));
     for (const name of sortInterfaces(Object.keys(config.interfaces))) {
         out.push(...interfaceBlock(kind, config.interfaces[name]!), "!");
     }
@@ -866,25 +1039,37 @@ export function runningConfig(network: Network, device: string, config: DeviceCo
             out.push(" passive-interface default");
             for (const name of ospf.activeExceptions) out.push(` no passive-interface ${name}`);
         } else for (const name of ospf.passive) out.push(` passive-interface ${name}`);
-        for (const n of ospf.networks) out.push(` network ${formatIp(n.address)} ${formatIp(n.wildcard)} area ${n.area}`);
+        for (const n of ospf.networks)
+            out.push(` network ${formatIp(n.address)} ${formatIp(n.wildcard)} area ${n.area}`);
         if (ospf.defaultOriginate) out.push(" default-information originate");
         out.push("!");
     }
     if (config.ipRouting || config.nat.statics.length || config.nat.dynamic.length) out.push("ip classless");
     for (const pool of config.nat.pools)
-        out.push(`ip nat pool ${pool.name} ${formatIp(pool.start)} ${formatIp(pool.end)} netmask ${formatIp(pool.mask)}`);
+        out.push(
+            `ip nat pool ${pool.name} ${formatIp(pool.start)} ${formatIp(pool.end)} netmask ${formatIp(pool.mask)}`,
+        );
     for (const rule of config.nat.dynamic) {
         const target = rule.interface ? `interface ${rule.interface}` : `pool ${rule.pool}`;
         out.push(`ip nat inside source list ${rule.acl} ${target}${rule.overload ? " overload" : ""}`);
     }
-    for (const entry of config.nat.statics) out.push(`ip nat inside source static ${formatIp(entry.local)} ${formatIp(entry.global)}`);
+    for (const entry of config.nat.statics)
+        out.push(`ip nat inside source static ${formatIp(entry.local)} ${formatIp(entry.global)}`);
     for (const route of config.staticRoutes) {
         const via = route.exitInterface
             ? `${route.exitInterface}${route.nextHop !== undefined ? ` ${formatIp(route.nextHop)}` : ""}`
             : formatIp(route.nextHop!);
-        out.push(`ip route ${formatIp(route.network)} ${formatIp(route.mask)} ${via}${route.distance !== 1 ? ` ${route.distance}` : ""}`);
+        out.push(
+            `ip route ${formatIp(route.network)} ${formatIp(route.mask)} ${via}${route.distance !== 1 ? ` ${route.distance}` : ""}`,
+        );
     }
     if (config.defaultGateway !== undefined) out.push(`ip default-gateway ${formatIp(config.defaultGateway)}`);
+    for (const route of config.ipv6Routes) {
+        const via = [route.exitInterface, route.nextHop && show6(route.nextHop)].filter(Boolean).join(" ");
+        out.push(
+            `ipv6 route ${show6(route.network)}/${route.prefix} ${via}${route.distance !== 1 ? ` ${route.distance}` : ""}`,
+        );
+    }
     out.push("!");
     for (const acl of sortedAcls(config)) {
         if (acl.named) {
@@ -897,9 +1082,85 @@ export function runningConfig(network: Network, device: string, config: DeviceCo
         }
     }
     if (Object.keys(config.acls).length) out.push("!");
+    out.push(...monitoringBlock(config));
     if (config.banner) out.push(`banner motd ^C${config.banner}^C`, "!");
     out.push(...lineBlock("line con 0", config.console, config.passwordEncryption), "!");
-    out.push(...lineBlock("line vty 0 4", config.vty, config.passwordEncryption), "!", "end");
+    out.push(...lineBlock("line vty 0 4", config.vty, config.passwordEncryption));
+    if (config.vtyAuthList) out.push(` login authentication ${config.vtyAuthList}`);
+    out.push("!", "end");
+    return out;
+}
+
+function aaaBlock(config: DeviceConfig): string[] {
+    const { aaa } = config;
+    const out: string[] = [];
+    if (aaa.newModel) out.push("aaa new-model", "!");
+    for (const server of aaa.servers) {
+        out.push(`${server.type === "radius" ? "radius" : "tacacs"} server ${server.name}`);
+        if (server.address !== undefined) out.push(` address ipv4 ${formatIp(server.address)}`);
+        if (server.key)
+            out.push(config.passwordEncryption ? ` key 7 ${type7Encode(server.key)}` : ` key ${server.key}`);
+        out.push("!");
+    }
+    const lists = [
+        ...Object.entries(aaa.login).map(([list, methods]) => `aaa authentication login ${list} ${methods.join(" ")}`),
+        ...Object.entries(aaa.authorization).map(([list, methods]) => `aaa authorization ${list} ${methods}`),
+        ...Object.entries(aaa.accounting).map(([list, methods]) => `aaa accounting ${list} ${methods}`),
+    ];
+    if (lists.length) out.push(...lists, "!");
+    return out;
+}
+
+/** DHCP snooping, ARP inspection and IPv6 routing switches. */
+function securityBlock(config: DeviceConfig): string[] {
+    const out: string[] = [];
+    const { snooping } = config;
+    if (config.relayTrustAll) out.push("ip dhcp relay information trust-all");
+    if (snooping.vlans.length) out.push(`ip dhcp snooping vlan ${compactVlans(snooping.vlans)}`);
+    if (!snooping.option82) out.push("no ip dhcp snooping information option");
+    if (snooping.enabled) out.push("ip dhcp snooping");
+    if (config.arpInspection.length) out.push(`ip arp inspection vlan ${compactVlans(config.arpInspection)}`);
+    if (config.ipv6Routing) out.push("ipv6 unicast-routing");
+    if (out.length) out.push("!");
+    return out;
+}
+
+function firewallBlock(config: DeviceConfig): string[] {
+    const { zones, classMaps, policyMaps, zonePairs } = config.firewall;
+    const out: string[] = [];
+    for (const [name, map] of Object.entries(classMaps)) {
+        out.push(`class-map type inspect ${map.any ? "match-any" : "match-all"} ${name}`);
+        for (const protocol of map.protocols) out.push(` match protocol ${protocol}`);
+        out.push("!");
+    }
+    for (const [name, map] of Object.entries(policyMaps)) {
+        out.push(`policy-map type inspect ${name}`);
+        for (const item of map.classes) {
+            out.push(item.name === "class-default" ? " class class-default" : ` class type inspect ${item.name}`);
+            if (item.action) out.push(`  ${item.action}`);
+        }
+        out.push("!");
+    }
+    for (const zone of zones) out.push(`zone security ${zone}`, "!");
+    for (const [name, pair] of Object.entries(zonePairs)) {
+        out.push(`zone-pair security ${name} source ${pair.source} destination ${pair.destination}`);
+        if (pair.policy) out.push(` service-policy type inspect ${pair.policy}`);
+        out.push("!");
+    }
+    return out;
+}
+
+function monitoringBlock(config: DeviceConfig): string[] {
+    const { monitoring } = config;
+    const out: string[] = [];
+    if (monitoring.logTrap !== 6) out.push(`logging trap ${LOG_LEVELS[monitoring.logTrap]}`);
+    for (const host of monitoring.logHosts) out.push(`logging host ${formatIp(host)}`);
+    for (const entry of monitoring.communities)
+        out.push(`snmp-server community ${entry.name} ${entry.access}${entry.acl ? ` ${entry.acl}` : ""}`);
+    if (monitoring.location) out.push(`snmp-server location ${monitoring.location}`);
+    if (monitoring.contact) out.push(`snmp-server contact ${monitoring.contact}`);
+    for (const server of monitoring.ntpServers) out.push(`ntp server ${formatIp(server)}`);
+    if (out.length) out.push("!");
     return out;
 }
 
@@ -907,12 +1168,19 @@ function interfaceBlock(kind: string, iface: InterfaceConfig): string[] {
     const out = [`interface ${iface.name}`];
     if (iface.description) out.push(` description ${iface.description}`);
     if (iface.dot1q) out.push(` encapsulation dot1Q ${iface.dot1q.vlan}${iface.dot1q.native ? " native" : ""}`);
-    if (kind === "l3switch" && !iface.switchport && !iface.name.startsWith("Vlan") && !iface.name.startsWith("Loopback")) out.push(" no switchport");
+    if (
+        kind === "l3switch" &&
+        !iface.switchport &&
+        !iface.name.startsWith("Vlan") &&
+        !iface.name.startsWith("Loopback")
+    )
+        out.push(" no switchport");
     if (iface.switchport) {
         if (iface.accessVlan !== 1) out.push(` switchport access vlan ${iface.accessVlan}`);
         if (iface.trunkEncapsulation) out.push(" switchport trunk encapsulation dot1q");
         if (iface.nativeVlan !== 1) out.push(` switchport trunk native vlan ${iface.nativeVlan}`);
-        if (iface.allowed !== null) out.push(` switchport trunk allowed vlan ${iface.allowed.length ? compactVlans(iface.allowed) : "none"}`);
+        if (iface.allowed !== null)
+            out.push(` switchport trunk allowed vlan ${iface.allowed.length ? compactVlans(iface.allowed) : "none"}`);
         if (iface.mode === "access") out.push(" switchport mode access");
         if (iface.mode === "trunk") out.push(" switchport mode trunk");
         if (iface.mode === "dynamic-desirable") out.push(" switchport mode dynamic desirable");
@@ -921,14 +1189,19 @@ function interfaceBlock(kind: string, iface: InterfaceConfig): string[] {
         if (security.enabled) {
             out.push(" switchport port-security");
             if (security.maximum !== 1) out.push(` switchport port-security maximum ${security.maximum}`);
-            if (security.violation !== "shutdown") out.push(` switchport port-security violation ${security.violation}`);
+            if (security.violation !== "shutdown")
+                out.push(` switchport port-security violation ${security.violation}`);
             if (security.sticky) out.push(" switchport port-security mac-address sticky");
-            for (const mac of security.macs) out.push(` switchport port-security mac-address ${security.sticky ? "sticky " : ""}${mac}`);
+            for (const mac of security.macs)
+                out.push(` switchport port-security mac-address ${security.sticky ? "sticky " : ""}${mac}`);
         }
         if (iface.portfast) out.push(" spanning-tree portfast");
         if (iface.bpduguard) out.push(" spanning-tree bpduguard enable");
         if (iface.stpCost) out.push(` spanning-tree cost ${iface.stpCost}`);
     }
+    if (iface.dhcpTrust) out.push(" ip dhcp snooping trust");
+    if (iface.arpTrust) out.push(" ip arp inspection trust");
+    if (iface.channel) out.push(` channel-group ${iface.channel.group} mode ${iface.channel.mode}`);
     if (iface.ip) out.push(` ip address ${formatIp(iface.ip.address)} ${formatIp(iface.ip.mask)}`);
     else if (!iface.switchport && !iface.dot1q) out.push(" no ip address");
     for (const helper of iface.helpers) out.push(` ip helper-address ${formatIp(helper)}`);
@@ -937,6 +1210,24 @@ function interfaceBlock(kind: string, iface: InterfaceConfig): string[] {
     if (iface.nat) out.push(` ip nat ${iface.nat}`);
     if (iface.ospfArea) out.push(` ip ospf ${iface.ospfArea.pid} area ${iface.ospfArea.area}`);
     if (iface.ospfCost) out.push(` ip ospf cost ${iface.ospfCost}`);
+    if (iface.zone) out.push(` zone-member security ${iface.zone}`);
+    if (iface.standbyVersion === 2) out.push(" standby version 2");
+    for (const [group, settings] of Object.entries(iface.standby ?? {})) {
+        if (settings.ip !== undefined) out.push(` standby ${group} ip ${formatIp(settings.ip)}`);
+        if (settings.priority !== 100) out.push(` standby ${group} priority ${settings.priority}`);
+        if (settings.preempt) out.push(` standby ${group} preempt`);
+    }
+    for (const [group, settings] of Object.entries(iface.vrrp ?? {})) {
+        if (settings.ip !== undefined) out.push(` vrrp ${group} ip ${formatIp(settings.ip)}`);
+        if (settings.priority !== 100) out.push(` vrrp ${group} priority ${settings.priority}`);
+        if (!settings.preempt) out.push(` no vrrp ${group} preempt`);
+    }
+    for (const address of iface.ipv6?.addresses ?? [])
+        out.push(` ipv6 address ${show6(address.address)}/${address.prefix}${address.eui64 ? " eui-64" : ""}`);
+    if (iface.ipv6?.linkLocal) out.push(` ipv6 address ${show6(iface.ipv6.linkLocal)} link-local`);
+    if (iface.ipv6?.enabled) out.push(" ipv6 enable");
+    if (iface.tunnel?.source) out.push(` tunnel source ${iface.tunnel.source}`);
+    if (iface.tunnel?.destination !== undefined) out.push(` tunnel destination ${formatIp(iface.tunnel.destination)}`);
     if (iface.shutdown) out.push(" shutdown");
     return out;
 }

@@ -14,11 +14,11 @@ beforeAll(() => loadCatalogs(catalogs));
 
 /** Device examples, typed into the simulator: the sheet must not teach a command the labs reject. */
 const CLI_GROUPS = new Set(["cli", "interfaces", "switching", "routing", "services"]);
-const ON_DEVICE: Record<string, string> = { "router-on-a-stick": "R1", svi: "L3", vlan: "SW1", "access-port": "SW1", trunk: "SW1", "spanning-tree": "SW1", "port-security": "SW1", "mac-address-table": "SW1", "interface-range": "SW1" };
+const ON_DEVICE: Record<string, string> = { "router-on-a-stick": "R1", svi: "L3", vlan: "SW1", "access-port": "SW1", trunk: "SW1", "spanning-tree": "SW1", "port-security": "SW1", "mac-address-table": "SW1", "interface-range": "SW1", etherchannel: "SW1", "dhcp-snooping": "SW1" };
 /** Lines that belong in an interface (shown alone in the sheet). */
 const INTERFACE_LINES = /^(ip ospf cost|description|spanning-tree portfast|switchport |no shutdown|shutdown)/;
 /** Lines typed in privileged mode; in config mode they need `do`. */
-const EXEC_LINES = /^(show|clear|copy|write|ping|traceroute|configure|conf)\b/;
+const EXEC_LINES = /^(show|clear|copy|write|ping|traceroute|configure|conf|test)\b/;
 
 function errorsOf(device: string, code: string): string[] {
     const network = buildNetwork({

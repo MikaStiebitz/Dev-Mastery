@@ -1,5 +1,6 @@
-import { configure } from "./cli";
+import { configure, settle } from "./cli";
 import { parseCidr, parseIp, prefixToMask, type Ip } from "./ip";
+import { normalize6, parsePrefix6 } from "./ipv6";
 import { canonicalInterface, type DeviceSpec, type LinkSpec, type Topology } from "./model";
 import { Network } from "./network";
 
@@ -13,11 +14,23 @@ type Label = DeviceSpec["label"];
 
 export function router(id: string, x: number, y: number, extra: { ports?: number; label?: Label } = {}): DeviceSpec {
     const count = extra.ports ?? 3;
-    return { id, kind: "router", x, y, label: extra.label, ports: Array.from({ length: count }, (_, i) => `GigabitEthernet0/${i}`) };
+    return {
+        id,
+        kind: "router",
+        x,
+        y,
+        label: extra.label,
+        ports: Array.from({ length: count }, (_, i) => `GigabitEthernet0/${i}`),
+    };
 }
 
 /** An access switch: 24 FastEthernet ports and two GigabitEthernet uplinks. */
-export function switch2(id: string, x: number, y: number, extra: { label?: Label; mac?: string; fast?: number } = {}): DeviceSpec {
+export function switch2(
+    id: string,
+    x: number,
+    y: number,
+    extra: { label?: Label; mac?: string; fast?: number } = {},
+): DeviceSpec {
     const fast = extra.fast ?? 24;
     return {
         id,
@@ -26,7 +39,11 @@ export function switch2(id: string, x: number, y: number, extra: { label?: Label
         y,
         label: extra.label,
         mac: extra.mac,
-        ports: [...Array.from({ length: fast }, (_, i) => `FastEthernet0/${i + 1}`), "GigabitEthernet0/1", "GigabitEthernet0/2"],
+        ports: [
+            ...Array.from({ length: fast }, (_, i) => `FastEthernet0/${i + 1}`),
+            "GigabitEthernet0/1",
+            "GigabitEthernet0/2",
+        ],
     };
 }
 
@@ -58,7 +75,8 @@ export function cloud(id: string, x: number, y: number, label?: Label): DeviceSp
 
 /** A cable: `link("R1", "g0/0", "S1", "g0/1")`. Host ends may leave the port out. */
 export function link(a: string, pa: string, b: string, pb: string): LinkSpec {
-    const name = (port: string) => (port === "eth0" || port === "nic" ? "Ethernet0" : (canonicalInterface(port) ?? port));
+    const name = (port: string) =>
+        port === "eth0" || port === "nic" ? "Ethernet0" : (canonicalInterface(port) ?? port);
     return { a: [a, name(pa)], b: [b, name(pb)] };
 }
 
@@ -71,6 +89,14 @@ export interface HostSetup {
     services?: readonly string[];
     records?: Readonly<Record<string, string>>;
     hostname?: string;
+    /** "2001:db8:2::80/64" */
+    ipv6?: string;
+    gateway6?: string;
+    /** Hands out DHCP leases from `first` on, naming `gateway` as the default gateway. */
+    dhcpServer?: { network: string; first: string; gateway: string; dns?: string };
+    /** Claims this address in its ARP answers. */
+    arpSpoof?: string;
+    aaa?: { type: "radius" | "tacacs+"; key: string; users: Readonly<Record<string, string>> };
 }
 
 export interface Scenario {
@@ -97,9 +123,34 @@ export function applyHost(network: Network, id: string, setup: HostSetup) {
     if (setup.services) host.services = [...setup.services];
     if (setup.records) {
         host.dnsRecords = {};
-        for (const [name, ip] of Object.entries(setup.records)) host.dnsRecords[name.toLowerCase()] = must(parseIp(ip), ip);
+        for (const [name, ip] of Object.entries(setup.records))
+            host.dnsRecords[name.toLowerCase()] = must(parseIp(ip), ip);
     }
+    if (setup.ipv6) {
+        const address = parsePrefix6(setup.ipv6);
+        if (!address) throw new Error(`Bad host address ${setup.ipv6} for ${id}`);
+        host.ipv6 = { address: address.address, prefix: address.prefix };
+    }
+    if (setup.gateway6) host.gateway6 = must6(setup.gateway6);
+    if (setup.dhcpServer) {
+        const net = parseCidr(setup.dhcpServer.network)!;
+        host.dhcpServer = {
+            network: net.ip,
+            mask: prefixToMask(net.prefix),
+            first: must(parseIp(setup.dhcpServer.first), setup.dhcpServer.first),
+            gateway: must(parseIp(setup.dhcpServer.gateway), setup.dhcpServer.gateway),
+            dns: setup.dhcpServer.dns ? must(parseIp(setup.dhcpServer.dns), setup.dhcpServer.dns) : undefined,
+        };
+    }
+    if (setup.arpSpoof) host.arpSpoof = must(parseIp(setup.arpSpoof), setup.arpSpoof);
+    if (setup.aaa) host.aaa = { type: setup.aaa.type, key: setup.aaa.key, users: { ...setup.aaa.users } };
     network.touch();
+}
+
+function must6(text: string): string {
+    const address = normalize6(text);
+    if (address === null) throw new Error(`Bad address ${text}`);
+    return address;
 }
 
 function must(ip: Ip | null, text: string): Ip {
@@ -111,9 +162,12 @@ function must(ip: Ip | null, text: string): Ip {
 export function buildNetwork(scenario: Scenario): Network {
     const network = new Network(scenario.topology);
     const errors: string[] = [];
-    for (const [device, commands] of Object.entries(scenario.config ?? {})) errors.push(...configure(network, device, commands));
+    for (const [device, commands] of Object.entries(scenario.config ?? {}))
+        errors.push(...configure(network, device, commands));
     if (errors.length) throw new Error(`Scenario setup failed:\n${errors.join("\n")}`);
     for (const [id, setup] of Object.entries(scenario.hosts ?? {})) applyHost(network, id, setup);
+    network.touch();
+    settle(network);
     const saved = scenario.saved === "all" ? [...network.devices.keys()] : (scenario.saved ?? []);
     for (const id of saved) network.startup.set(id, structuredClone(network.config(id)));
     // What was typed to build the lab is not the learner's history.

@@ -1,3 +1,4 @@
+import { ACCESS_SECURITY_LEVELS, EDGE_LEVELS, QOS_LEVELS } from "./pro-security";
 import {
     accessIn,
     configIs,
@@ -111,8 +112,8 @@ export const PRO: CourseContent = {
     tier: "pro",
     title: l("Services and security", "Dienste und Sicherheit"),
     description: l(
-        "DHCP and relays, access lists, NAT and PAT, SSH and port security, DNS, wireless, automation, and a troubleshooting capstone.",
-        "DHCP und Relays, Access-Listen, NAT und PAT, SSH und Port Security, DNS, WLAN, Automatisierung und ein Fehlersuche-Abschluss.",
+        "DHCP and relays, access lists, NAT, securing switches and logins, DNS, monitoring, firewalls, VPNs, wireless, quality of service, automation, and a troubleshooting capstone.",
+        "DHCP und Relays, Access-Listen, NAT, Switches und Anmeldungen absichern, DNS, Monitoring, Firewalls, VPNs, WLAN, Quality of Service, Automatisierung und ein Fehlersuche-Abschluss.",
     ),
     levels: [
         {
@@ -771,6 +772,7 @@ export const PRO: CourseContent = {
                 ),
             },
         },
+        ...ACCESS_SECURITY_LEVELS,
         {
             kind: "lesson",
             id: "dns-web",
@@ -860,6 +862,7 @@ export const PRO: CourseContent = {
                 ),
             },
         },
+        ...EDGE_LEVELS,
         {
             kind: "lesson",
             id: "wireless",
@@ -926,6 +929,7 @@ export const PRO: CourseContent = {
                 ),
             },
         },
+        ...QOS_LEVELS,
         {
             kind: "lesson",
             id: "automation",
@@ -1140,5 +1144,13 @@ export const PRO: CourseContent = {
         q("e-wpa", l("Which Wi-Fi security should a new network use?", "Welche WLAN-Sicherheit sollte ein neues Netz nutzen?"), same("WPA3"), [same("WEP"), l("WPA with TKIP", "WPA mit TKIP"), l("Open with a hidden SSID", "Offen mit versteckter SSID")], l("WEP and TKIP are broken; a hidden SSID is no protection.", "WEP und TKIP sind gebrochen; eine versteckte SSID ist kein Schutz.")),
         q("e-rest", l("Which HTTP method reads data from a REST API?", "Welche HTTP-Methode liest Daten aus einer REST-API?"), same("GET"), [same("POST"), same("PUT"), same("DELETE")], l("GET reads; POST creates; PUT replaces; DELETE removes.", "GET liest; POST legt an; PUT ersetzt; DELETE löscht.")),
         q("e-yang", l("What does a YANG model describe?", "Was beschreibt ein YANG-Modell?"), l("The structure of a device's configuration and state data", "Die Struktur der Konfigurations- und Zustandsdaten eines Geräts"), [l("A wireless channel plan", "Einen WLAN-Kanalplan"), l("The spanning tree topology", "Die Spanning-Tree-Topologie"), l("A DHCP lease", "Eine DHCP-Leihe")], l("NETCONF and RESTCONF read and write data shaped by YANG models.", "NETCONF und RESTCONF lesen und schreiben Daten in der Form von YANG-Modellen.")),
+        q("e-snooping", l("On which ports does DHCP snooping accept server messages?", "Auf welchen Ports nimmt DHCP Snooping Servernachrichten an?"), l("Only on trusted ports", "Nur auf trusted Ports"), [l("On every access port", "Auf jedem Access-Port"), l("Only on ports with port security", "Nur auf Ports mit Port Security"), l("Only on shut down ports", "Nur auf abgeschalteten Ports")], l("Trust the ports towards the real DHCP server, nothing else.", "Vertraue den Ports zum echten DHCP-Server, sonst nichts.")),
+        q("e-dai", l("What does ARP inspection compare an ARP message with?", "Womit vergleicht ARP Inspection eine ARP-Nachricht?"), l("The DHCP snooping binding table", "Mit der Binding-Tabelle des DHCP Snoopings"), [l("The routing table", "Mit der Routing-Tabelle"), l("The DNS records", "Mit den DNS-Einträgen"), l("The spanning tree", "Mit dem Spanning Tree")], l("The table says which MAC got which address on which port.", "Die Tabelle sagt, welche MAC welche Adresse an welchem Port bekam.")),
+        q("e-aaa-fallback", l("The method list is `group tacacs+ local` and the server rejects the password. What happens?", "Die Methodenliste ist `group tacacs+ local`, und der Server lehnt das Passwort ab. Was passiert?"), l("The login fails", "Die Anmeldung schlägt fehl"), [l("The local account is tried next", "Als Nächstes wird das lokale Konto probiert"), l("The user gets in with fewer rights", "Der Benutzer kommt mit weniger Rechten rein"), l("The router asks RADIUS", "Der Router fragt RADIUS")], l("Only silence leads to the next method, not a rejection.", "Nur Schweigen führt zur nächsten Methode, keine Ablehnung.")),
+        q("e-severity", l("`logging trap warnings` is set. Which message is sent to the server?", "`logging trap warnings` ist gesetzt. Welche Meldung geht an den Server?"), l("Severity 3 (errors)", "Schweregrad 3 (errors)"), [l("Severity 5 (notifications)", "Schweregrad 5 (notifications)"), l("Severity 6 (informational)", "Schweregrad 6 (informational)"), l("Severity 7 (debugging)", "Schweregrad 7 (debugging)")], l("Warnings is 4: the server gets 0 to 4.", "Warnings ist 4: Der Server bekommt 0 bis 4.")),
+        q("e-snmpv3", l("What does SNMPv3 add over SNMPv2c?", "Was bringt SNMPv3 gegenüber SNMPv2c?"), l("Authentication and encryption", "Authentifizierung und Verschlüsselung"), [l("A faster transport", "Einen schnelleren Transport"), l("Write access", "Schreibzugriff"), l("Time synchronisation", "Zeitsynchronisation")], l("A v2c community is a password in clear text.", "Eine v2c-Community ist ein Passwort im Klartext.")),
+        q("e-zone", l("Two interfaces are in different zones and no zone pair exists. What passes?", "Zwei Interfaces liegen in verschiedenen Zonen, und es gibt kein Zonenpaar. Was kommt durch?"), l("Nothing", "Nichts"), [l("Everything", "Alles"), l("Only ping", "Nur Ping"), l("Only replies", "Nur Antworten")], l("Between zones everything is denied until a policy allows it.", "Zwischen Zonen ist alles verboten, bis eine Regel es erlaubt.")),
+        q("e-gre", l("Which statement about a plain GRE tunnel is true?", "Welche Aussage über einen reinen GRE-Tunnel stimmt?"), l("Its content is not encrypted", "Sein Inhalt ist nicht verschlüsselt"), [l("It encrypts with IKEv2", "Er verschlüsselt mit IKEv2"), l("It cannot carry private addresses", "Er kann keine privaten Adressen tragen"), l("It needs no route to the other end", "Er braucht keine Route zum anderen Ende")], l("Add IPsec when the data must stay secret.", "Nimm IPsec dazu, wenn die Daten geheim bleiben müssen.")),
+        q("e-shaping", l("Which QoS tool delays excess traffic instead of dropping it?", "Welches QoS-Werkzeug verzögert überschüssigen Verkehr, statt ihn zu verwerfen?"), same("Shaping"), [same("Policing"), l("Marking", "Markieren"), l("Classification", "Klassifizieren")], l("Shaping buffers and sends later.", "Shaping puffert und sendet später.")),
     ],
 };

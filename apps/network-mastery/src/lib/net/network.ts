@@ -49,6 +49,11 @@ export class Network {
      * succeeded.
      */
     readonly executed = new Map<string, string[]>();
+    /**
+     * Which router holds each virtual gateway ("standby|1|<address>"). Kept because without preemption
+     * the first one stays in charge, even when a better one comes along.
+     */
+    readonly gatewayHolders = new Map<string, string>();
     version = 0;
 
     private readonly specs = new Map<string, DeviceSpec>();
@@ -156,10 +161,15 @@ export class Network {
         for (const [id, host] of this.hosts) copy.hosts.set(id, structuredClone(host));
         for (const [id, saved] of this.startup) copy.startup.set(id, saved ? structuredClone(saved) : null);
         for (const [id, cache] of this.arp) copy.arp.set(id, new Map(cache));
-        for (const [id, list] of this.translations) copy.translations.set(id, list.map(entry => ({ ...entry })));
+        for (const [id, list] of this.translations)
+            copy.translations.set(
+                id,
+                list.map(entry => ({ ...entry })),
+            );
         for (const id of this.talked) copy.talked.add(id);
         for (const [id, list] of this.history) copy.history.set(id, [...list]);
         for (const [id, list] of this.executed) copy.executed.set(id, [...list]);
+        for (const [group, holder] of this.gatewayHolders) copy.gatewayHolders.set(group, holder);
         copy.version = this.version;
         return copy;
     }
