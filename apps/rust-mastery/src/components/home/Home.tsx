@@ -2,6 +2,7 @@
 
 import { PlacementCard } from "@mastery/app/PlacementCard";
 import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
+import { StillWorthIt } from "@mastery/app/StillWorthIt";
 import Link from "next/link";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -17,6 +18,7 @@ export function Home() {
     return (
         <>
             <Hero />
+            <StillWorthIt app="rust" language={language} href="#courses" className="container mx-auto px-4 pt-2 pb-8" />
             <div className="container mx-auto px-4 pb-12">
                 <PlacementCard store={progressStore} language={language} levelHref={levelPath} Link={Link} />
                 <QuizDialogButton

@@ -2,6 +2,7 @@
 
 import { PlacementCard } from "@mastery/app/PlacementCard";
 import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
+import { StillWorthIt } from "@mastery/app/StillWorthIt";
 import { continueLevel, summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
 import { ArrowRight, CircleCheck, FlaskConical, Monitor, Play, SquareTerminal, Network } from "lucide-react";
@@ -98,6 +99,13 @@ export function Home() {
                         <HeroNetwork />
                     </div>
                 </section>
+
+                <StillWorthIt
+                    app="network"
+                    language={language}
+                    href="#course"
+                    className="container mx-auto px-4 pb-16 lg:pb-20"
+                />
 
                 <section
                     id="course"

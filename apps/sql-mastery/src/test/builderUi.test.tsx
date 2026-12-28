@@ -172,7 +172,8 @@ describe("QueryBuilder", () => {
         const yes = await screen.findByRole("button", { name: "Yes, run it" });
         expect(screen.getByText(/3 rows will be affected/)).toBeInTheDocument();
         expect(screen.getByText(/no WHERE/)).toBeInTheDocument();
-        expect(yes).toHaveFocus();
+        // The focus moves in an effect, which may still be pending when the button is already there.
+        await waitFor(() => expect(yes).toHaveFocus());
         expect(onRun).not.toHaveBeenCalled();
 
         // A click moves the focus onto Cancel, as in a browser; it comes back to Run, not to the

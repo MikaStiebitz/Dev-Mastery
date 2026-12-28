@@ -3,6 +3,7 @@
 import { continueLevel, isCourseUnlocked, isFresh, summarize } from "@mastery/app";
 import { PlacementCard } from "@mastery/app/PlacementCard";
 import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
+import { StillWorthIt } from "@mastery/app/StillWorthIt";
 import { useAppProgress } from "@mastery/app/store";
 import { L } from "@mastery/i18n/text";
 import { ArrowRight, Layers, Swords, WifiOff } from "lucide-react";
@@ -111,6 +112,8 @@ export function Home() {
                     </pre>
                 </figure>
             </section>
+
+            <StillWorthIt app="frontend" language={language} href="#courses" className="container mx-auto px-4 pb-6" />
 
             {fresh && (
                 <section className="container mx-auto px-4 pb-6">

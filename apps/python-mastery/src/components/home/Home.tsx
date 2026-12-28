@@ -3,6 +3,7 @@
 import { continueLevel, isCourseUnlocked, isFresh, summarize } from "@mastery/app";
 import { PlacementCard } from "@mastery/app/PlacementCard";
 import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
+import { StillWorthIt } from "@mastery/app/StillWorthIt";
 import { ArrowRight, EyeOff, Globe, ShieldCheck, WifiOff } from "lucide-react";
 import Link from "next/link";
 
@@ -92,6 +93,8 @@ export function Home() {
                     </pre>
                 </figure>
             </section>
+
+            <StillWorthIt app="python" language={language} href="#courses" className="container mx-auto px-4 pb-6" />
 
             {fresh && (
                 <section className="container mx-auto px-4 pb-6">

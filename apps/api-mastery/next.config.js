@@ -20,6 +20,8 @@ const config = {
     env: {
         NEXT_PUBLIC_BASE_PATH: basePath,
         NEXT_PUBLIC_BUILD_ID: resolveBuildId(process.env),
+        // The year in "still a thing in 2026?" (@mastery/app/StillWorthIt) as the static page has it.
+        NEXT_PUBLIC_BUILD_YEAR: String(new Date().getFullYear()),
     },
 
     // Workspace packages ship TypeScript source; Next compiles them like the app's own files.

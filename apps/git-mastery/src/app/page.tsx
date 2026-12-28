@@ -29,6 +29,7 @@ import { PageLayout } from "~/components/layout/PageLayout";
 import { ClientOnly } from "~/components/ClientOnly";
 import { useLanguage } from "~/contexts/LanguageContext";
 import { useRouter } from "next/navigation";
+import { StillWorthIt } from "@mastery/app/StillWorthIt";
 import { DifficultySelector } from "~/components/DifficultySelector";
 import { useShop } from "~/components/Shop";
 import { getStageProgress } from "~/lib/courseProgress";
@@ -156,7 +157,7 @@ function HeroBackdrop() {
 
 export default function Home() {
     const { levelManager, progressManager, currentDifficulty, setCurrentDifficulty } = useGameContext();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const { openSponsor } = useSponsor();
     const { openShop } = useShop();
     const coinMultiplier = useCoinMultiplier();
@@ -690,6 +691,13 @@ export default function Home() {
                     <Ticker className="font-display text-gm-void text-lg sm:text-2xl" />
                 </div>
 
+                <StillWorthIt
+                    app="git"
+                    language={language}
+                    href="#path"
+                    className="container mx-auto px-4 pt-20 sm:pt-24"
+                />
+
                 {/* ── Player HUD ───────────────────────────────────────────── */}
                 <section className="container mx-auto px-4 pt-20 pb-24 sm:pt-24">
                     <ClientOnly fallback={<div className="h-[104px]" />}>
@@ -794,7 +802,7 @@ export default function Home() {
                 </ClientOnly>
 
                 {/* ── Stage map ────────────────────────────────────────────── */}
-                <section className="path-section bg-gm-grape relative py-24 [clip-path:polygon(0_2.5vw,100%_0,100%_calc(100%-2.5vw),0_100%)] sm:py-32">
+                <section id="path" className="path-section scroll-mt-header bg-gm-grape relative py-24 [clip-path:polygon(0_2.5vw,100%_0,100%_calc(100%-2.5vw),0_100%)] sm:py-32">
                     {/* Dot-matrix texture */}
                     <div
                         className="pointer-events-none absolute inset-0 [background-image:radial-gradient(var(--color-gm-grape-edge)_1.5px,transparent_1.6px)] [background-size:22px_22px] opacity-60"

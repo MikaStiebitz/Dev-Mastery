@@ -1,5 +1,6 @@
 "use client";
 
+import { StillWorthIt } from "@mastery/app/StillWorthIt";
 import { continueLevel, summarize } from "@mastery/app/progress";
 import { PlacementCard } from "@mastery/app/PlacementCard";
 import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
@@ -80,6 +81,13 @@ export function Home() {
                     </pre>
                 </figure>
             </section>
+
+            <StillWorthIt
+                app="terminal"
+                language={language}
+                href="#courses"
+                className="container mx-auto px-4 pt-2 pb-8"
+            />
 
             <div className="container mx-auto px-4">
                 <PlacementCard store={progressStore} language={language} levelHref={levelPath} Link={Link} />

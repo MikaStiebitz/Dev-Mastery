@@ -43,7 +43,9 @@
         "./AppIcon": "./src/ui/AppIcon.tsx",
         "./updateCheck": "./src/updateCheck.ts",
         "./seasons": "./src/seasons.ts",
-        "./SeasonalDecor": "./src/ui/SeasonalDecor.tsx"
+        "./SeasonalDecor": "./src/ui/SeasonalDecor.tsx",
+        "./StillWorthIt": "./src/ui/StillWorthIt.tsx",
+        "./stillWorthIt": "./src/stillWorthIt.ts"
     },
     "scripts": {
         "test": "vitest",
