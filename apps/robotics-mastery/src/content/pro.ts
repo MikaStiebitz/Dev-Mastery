@@ -577,6 +577,15 @@ export const PRO: CourseContent = {
                     ),
                 },
                 {
+                    type: "list",
+                    items: [
+                        l("A cell that has been seen but not yet expanded is **open**. The search begins with only the start open.", "Eine Zelle, die gesehen, aber noch nicht erweitert wurde, ist **offen**. Zu Beginn ist nur der Start offen."),
+                        l("**Expanding** a cell means visiting its neighbours: each gets g = the g of this cell + the step cost, and becomes open. A neighbour keeps the smaller g if it already had one.", "Eine Zelle **erweitern** heißt, ihre Nachbarn zu besuchen: Jeder bekommt g = g dieser Zelle + Schrittkosten und wird offen. Hatte ein Nachbar schon ein kleineres g, behält er es."),
+                        l("The expanded cell is then **closed** and not looked at again. If several open cells share the lowest f, any of them may go first.", "Die erweiterte Zelle ist dann **geschlossen** und wird nicht mehr angeschaut. Haben mehrere offene Zellen dasselbe kleinste f, darf jede von ihnen zuerst."),
+                        l("On a grid where the robot moves only up, down, left and right, a sharper h is the **Manhattan distance**: columns to the goal plus rows to the goal. Walls only make the real path longer, so it still never overestimates.", "Fährt der Roboter im Gitter nur hoch, runter, links und rechts, ist die **Manhattan-Distanz** ein schärferes h: Spalten bis zum Ziel plus Zeilen bis zum Ziel. Wände machen den echten Weg nur länger, sie überschätzt also weiterhin nie."),
+                    ],
+                },
+                {
                     type: "code",
                     label: "Python",
                     comments: [l("0 = free", "0 = frei", "a cell of the map without an obstacle")],
@@ -595,6 +604,32 @@ export const PRO: CourseContent = {
                 l("Particle filters weigh many pose guesses against the sensor data.", "Partikelfilter gewichten viele Posen-Vermutungen gegen die Sensordaten."),
                 l("A* expands the cell with the lowest g + h and finds a shortest path.", "A* erweitert die Zelle mit dem kleinsten g + h und findet einen kürzesten Weg."),
             ],
+        },
+        {
+            kind: "exercise",
+            id: "astar-steps",
+            title: l("Step through A*", "A* Schritt für Schritt"),
+            summary: l("Pick the next cell to expand, until you reach the goal.", "Wähle die nächste Zelle zum Erweitern, bis du am Ziel bist."),
+            exercise: {
+                kind: "astar",
+                scenario: l(
+                    "A robot on a grid wants to get from S to G. It moves one cell up, down, left or right at a cost of 1, and cannot pass walls. h is the Manhattan distance to G. S has been expanded already: keep picking the cell A* expands next until you pick G.",
+                    "Ein Roboter im Gitter will von S nach G. Er zieht je eine Zelle hoch, runter, links oder rechts mit Kosten 1 und kommt nicht durch Wände. h ist die Manhattan-Distanz zu G. S ist schon erweitert: Wähle immer die Zelle, die A* als Nächstes erweitert, bis du G wählst.",
+                ),
+                cols: 5,
+                rows: 4,
+                walls: [
+                    [2, 0],
+                    [2, 1],
+                    [2, 2],
+                ],
+                start: [0, 1],
+                goal: [4, 1],
+                explain: l(
+                    "A* takes the smallest f = g + h, wherever that cell is on the map. It first heads straight for G (f = 4), runs into the wall and goes back to cells it had left open: all those with f = 6, then those with f = 8. The only gap is at the bottom, and the path through it is 8 steps long, the shortest there is.",
+                    "A* nimmt immer das kleinste f = g + h, egal wo die Zelle auf der Karte liegt. Erst hält es direkt auf G zu (f = 4), stößt an die Wand und kehrt zu offen gebliebenen Zellen zurück: erst alle mit f = 6, dann die mit f = 8. Die einzige Lücke ist unten, und der Weg hindurch ist 8 Schritte lang, kürzer geht es nicht.",
+                ),
+            },
         },
         {
             kind: "exercise",
@@ -831,6 +866,16 @@ export const PRO: CourseContent = {
                 { text: l("Straight lines are always free", "Gerade Linien sind immer frei") },
             ],
             explain: l("An admissible heuristic keeps A* optimal.", "Eine zulässige Heuristik hält A* optimal."),
+        },
+        {
+            id: "ex-astar-next",
+            prompt: l("A* has three open cells: A (g = 3, h = 5), B (g = 5, h = 2) and C (g = 1, h = 8). Which does it expand next?", "A* hat drei offene Zellen: A (g = 3, h = 5), B (g = 5, h = 2) und C (g = 1, h = 8). Welche erweitert es als Nächstes?"),
+            choices: [
+                { text: same("B"), correct: true },
+                { text: same("A") },
+                { text: same("C"), why: l("C has the smallest g, but A* looks at g + h.", "C hat das kleinste g, aber A* schaut auf g + h.") },
+            ],
+            explain: l("f = g + h is 8 for A, 7 for B and 9 for C.", "f = g + h ist 8 bei A, 7 bei B und 9 bei C."),
         },
         {
             id: "ex-particle",

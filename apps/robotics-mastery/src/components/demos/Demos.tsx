@@ -7,6 +7,7 @@ import { FilterChart, GAIN_RANGES, PidCharts, pidReadout } from "~/components/ex
 import { BridgeToggles, PwmChart, ResistorSlider } from "~/components/exercises/ElectronicsViews";
 import { armView, MatrixView } from "~/components/exercises/KinematicsViews";
 import { BridgeSchematic, DividerSchematic, LedSchematic } from "~/components/widgets/Circuits";
+import { Chart } from "~/components/widgets/Chart";
 import { Readout, Slider } from "~/components/widgets/Controls";
 import { Arrow, FrameAxes, Plane, TargetMark } from "~/components/widgets/Plane";
 import { ArmDrawing, DriveRobot, PathLine, Workspace } from "~/components/widgets/Robots";
@@ -28,6 +29,7 @@ import {
     pidMetrics,
     poseMatrix,
     pwmAverage,
+    rcCharge,
     simulateDrive,
     simulatePid,
     transformPoint,
@@ -121,6 +123,43 @@ function PwmDemo() {
             <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
                 <Slider label={t("pwm.duty")} value={duty} min={0} max={100} step={1} onChange={setDuty} format={v => formatPercent(v, language)} language={language} />
                 <Readout items={[{ label: t("pwm.average"), value: `${fmt(pwmAverage(12, duty / 100))} V`, tone: "text-gm-lime" }]} />
+            </div>
+        </div>
+    );
+}
+
+const CAPACITORS = [10, 22, 47, 100, 220, 470, 1000];
+
+function RcDemo() {
+    const { t, language } = useI18n();
+    const fmt = useFmt();
+    const [r, setR] = useState(4700);
+    const [index, setIndex] = useState(3);
+    const farads = CAPACITORS[index]! * 1e-6;
+    const tau = r * farads;
+    // A fixed time window, so a longer time constant is seen as a slower curve.
+    const times = Array.from({ length: 101 }, (_, i) => i / 20);
+    return (
+        <div className="grid gap-4">
+            <Chart
+                t={times}
+                series={[{ values: times.map(s => rcCharge(5, r, farads, s)), tone: "stroke-gm-cyan", label: "U_C" }]}
+                yMin={0}
+                yMax={5.5}
+                guides={[
+                    { y: 5, tone: "stroke-gm-ink-soft", label: "5 V", dashed: true },
+                    { y: rcCharge(5, r, farads, tau), tone: "stroke-gm-gold", label: "63 %", dashed: true },
+                ]}
+                language={language}
+                label={t("demo.rcChart")}
+                yUnit="V"
+            />
+            <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
+                <div className="grid gap-4">
+                    <ResistorSlider label="R" ohms={r} onChange={setR} />
+                    <Slider label="C" value={index} min={0} max={CAPACITORS.length - 1} step={1} onChange={setIndex} format={i => `${CAPACITORS[i]} µF`} language={language} />
+                </div>
+                <Readout items={[{ label: "τ = R · C", value: `${fmt(tau)} s`, tone: "text-gm-lime" }]} />
             </div>
         </div>
     );
@@ -425,6 +464,7 @@ export const DEMOS: Record<DemoId, () => React.ReactNode> = {
     divider: DividerDemo,
     led: LedDemo,
     pwm: PwmDemo,
+    rc: RcDemo,
     hbridge: BridgeDemo,
     adc: AdcDemo,
     "unit-circle": UnitCircleDemo,

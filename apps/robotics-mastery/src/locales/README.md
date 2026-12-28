@@ -1,6 +1,6 @@
 # Translating Robotics Mastery
 
-The app teaches robotics to people who like to build and calculate: 20 beginner levels on electronics, an
+The app teaches robotics to people who like to build and calculate: 22 beginner levels on electronics, an
 advanced course on geometry and robot arms, a pro course on control, dynamics and planning. Readers know school
 maths, no engineering. A level is a lesson, a quiz, a calculation or a drawing to operate. The technical words
 are in the robotics section of docs/translation-glossary: use exactly one word per part.

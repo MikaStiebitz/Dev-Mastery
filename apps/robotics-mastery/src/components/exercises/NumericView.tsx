@@ -11,6 +11,7 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { numericCorrect, readNumber } from "~/lib/exercises";
 
 import { ExerciseFrame } from "./ExerciseFrame";
+import { MatrixView } from "./KinematicsViews";
 
 /** Work out one or more numbers from the given values; with the calculator for the harder ones. */
 export function NumericView({
@@ -77,6 +78,13 @@ export function NumericView({
                         ))}
                     </dl>
                 </section>
+            )}
+            {exercise.matrices && (
+                <div className="flex flex-wrap gap-x-8 gap-y-3">
+                    {exercise.matrices.map(matrix => (
+                        <MatrixView key={matrix.label} rows={matrix.rows} label={matrix.label} />
+                    ))}
+                </div>
             )}
             <div className={exercise.calculator ? "grid gap-5 lg:grid-cols-[1fr_19rem] lg:items-start" : "grid gap-5"}>
                 <div className="grid gap-4">

@@ -1,3 +1,5 @@
+import { poseMatrix } from "~/lib/robotics";
+
 import { l, same, value } from "./l";
 import type { CourseContent } from "./types";
 
@@ -316,6 +318,14 @@ export const ADVANCED: CourseContent = {
                 {
                     type: "p",
                     text: l(
+                        "For two transforms the product has a fixed shape. The top-left 2×2 block is the two rotations multiplied (in the plane the angles simply add). The right column is the sensor's position in the world: the offset t_BS turned by the robot's rotation, plus the robot's position t_WB. The last row stays (0, 0, 1).",
+                        "Bei zwei Transformationen hat das Produkt eine feste Form. Der 2×2-Block oben links ist das Produkt der beiden Drehungen (in der Ebene addieren sich die Winkel einfach). Die rechte Spalte ist die Position des Sensors in der Welt: der Versatz t_BS mit der Drehung des Roboters gedreht, plus die Position t_WB des Roboters. Die letzte Zeile bleibt (0; 0; 1).",
+                    ),
+                },
+                { type: "formula", tex: "T_WB · T_BS = | R_WB·R_BS   R_WB·t_BS + t_WB |\n              |     0               1         |" },
+                {
+                    type: "p",
+                    text: l(
                         "The other way round, to ask \"where is this world point as seen by the robot?\", you need the **inverse**: p_B = T_WB⁻¹ · p_W. For a rotation plus translation the inverse is cheap:",
                         "Andersherum, für \"wo liegt dieser Weltpunkt aus Sicht des Roboters?\", brauchst du die **Inverse**: p_B = T_WB⁻¹ · p_W. Für Drehung plus Verschiebung ist sie billig:",
                     ),
@@ -379,6 +389,38 @@ export const ADVANCED: CourseContent = {
                 explain: l(
                     "A: facing 90° the robot's forward is world +y, so 1.5 m ahead is (2, 1 + 1.5) = (2, 2.5). B: R(30°)·(2, 0.5) = (1.482, 1.433), plus (4, −1) gives (5.482, 0.433). Rotate with the robot's heading, then add its position.",
                     "A: Bei 90° zeigt das Vorne des Roboters in Welt-+y, 1,5 m voraus ist also (2; 1 + 1,5) = (2; 2,5). B: R(30°)·(2; 0,5) = (1,482; 1,433), plus (4; −1) ergibt (5,482; 0,433). Mit der Ausrichtung des Roboters drehen, dann seine Position addieren.",
+                ),
+            },
+        },
+        {
+            kind: "exercise",
+            id: "chain-matrices",
+            title: l("Multiply the transforms", "Die Transformationen multiplizieren"),
+            summary: l("Chain T_WB · T_BS entry by entry.", "T_WB · T_BS Eintrag für Eintrag verketten."),
+            exercise: {
+                kind: "numeric",
+                scenario: l(
+                    "A robot stands at (2, 1) m, turned by 30°. A distance sensor sits 0.4 m in front of the robot's centre and 0.2 m to its left, turned by 60°. Multiply T_WS = T_WB · T_BS, then put the point the sensor sees, p_S = (1.5, 0.5) m, on the world map.",
+                    "Ein Roboter steht bei (2; 1) m, um 30° gedreht. Ein Abstandssensor sitzt 0,4 m vor der Robotermitte und 0,2 m links davon, um 60° gedreht. Multipliziere T_WS = T_WB · T_BS und trag dann den Punkt, den der Sensor sieht, p_S = (1,5; 0,5) m, in die Weltkarte ein.",
+                ),
+                matrices: [
+                    { label: "T_WB", rows: poseMatrix({ x: 2, y: 1, theta: 30 }) },
+                    { label: "T_BS", rows: poseMatrix({ x: 0.4, y: 0.2, theta: 60 }) },
+                ],
+                calculator: true,
+                parts: [
+                    { id: "r11", prompt: l("T_WS: row 1, column 1", "T_WS: Zeile 1, Spalte 1"), answer: 0, tolerance: 0.01, hint: l("Row 1 of T_WB times column 1 of T_BS: multiply the pairs and add.", "Zeile 1 von T_WB mal Spalte 1 von T_BS: paarweise multiplizieren und addieren.") },
+                    { id: "r12", prompt: l("T_WS: row 1, column 2", "T_WS: Zeile 1, Spalte 2"), answer: -1, tolerance: 0.01 },
+                    { id: "tx", prompt: l("T_WS: row 1, column 3 (the sensor's world x)", "T_WS: Zeile 1, Spalte 3 (Welt-x des Sensors)"), answer: 2.246, tolerance: 0.01, unit: "m", hint: l("The third column of T_BS is (0.4, 0.2, 1): the last 1 brings in the robot's position.", "Die dritte Spalte von T_BS ist (0,4; 0,2; 1): Die letzte 1 bringt die Position des Roboters hinein.") },
+                    { id: "r21", prompt: l("T_WS: row 2, column 1", "T_WS: Zeile 2, Spalte 1"), answer: 1, tolerance: 0.01 },
+                    { id: "r22", prompt: l("T_WS: row 2, column 2", "T_WS: Zeile 2, Spalte 2"), answer: 0, tolerance: 0.01 },
+                    { id: "ty", prompt: l("T_WS: row 2, column 3 (the sensor's world y)", "T_WS: Zeile 2, Spalte 3 (Welt-y des Sensors)"), answer: 1.373, tolerance: 0.01, unit: "m" },
+                    { id: "px", prompt: l("The seen point in the world: x", "Der gesehene Punkt in der Welt: x"), answer: 1.746, tolerance: 0.01, unit: "m", hint: l("p_W = T_WS · (1.5, 0.5, 1).", "p_W = T_WS · (1,5; 0,5; 1).") },
+                    { id: "py", prompt: l("The seen point in the world: y", "Der gesehene Punkt in der Welt: y"), answer: 2.873, tolerance: 0.01, unit: "m" },
+                ],
+                explain: l(
+                    "Rotation block: 0.866 · 0.5 − 0.5 · 0.866 = 0 and 0.866 · (−0.866) − 0.5 · 0.5 = −1, a turn by 30° + 60° = 90°. Position: x = 0.866 · 0.4 − 0.5 · 0.2 + 2 = 2.246, y = 0.5 · 0.4 + 0.866 · 0.2 + 1 = 1.373. The point: x = 0 · 1.5 − 1 · 0.5 + 2.246 = 1.746, y = 1 · 1.5 + 0 · 0.5 + 1.373 = 2.873. Order matters: T_BS · T_WB puts the translation at (0.534, 2.432), which is not where the sensor is.",
+                    "Drehblock: 0,866 · 0,5 − 0,5 · 0,866 = 0 und 0,866 · (−0,866) − 0,5 · 0,5 = −1, eine Drehung um 30° + 60° = 90°. Position: x = 0,866 · 0,4 − 0,5 · 0,2 + 2 = 2,246, y = 0,5 · 0,4 + 0,866 · 0,2 + 1 = 1,373. Der Punkt: x = 0 · 1,5 − 1 · 0,5 + 2,246 = 1,746, y = 1 · 1,5 + 0 · 0,5 + 1,373 = 2,873. Die Reihenfolge zählt: T_BS · T_WB ergibt die Verschiebung (0,534; 2,432), und dort ist der Sensor nicht.",
                 ),
             },
         },
@@ -897,6 +939,18 @@ export const ADVANCED: CourseContent = {
             prompt: l("A world point is known. Which transform gives it in the robot's frame?", "Ein Weltpunkt ist bekannt. Welche Transformation liefert ihn im Roboter-Frame?"),
             choices: [{ text: same("T_WB⁻¹"), correct: true }, { text: same("T_WB") }, { text: l("T_WBᵀ (the plain transpose of the 3×3)", "T_WBᵀ (die einfache Transponierte der 3×3)") }],
             explain: l("Going from W to B needs the inverse. Only its rotation part is a transpose; the translation becomes −Rᵀ·t.", "Von W nach B braucht die Inverse. Nur ihr Rotationsteil ist eine Transponierte; die Verschiebung wird zu −Rᵀ·t."),
+        },
+        {
+            id: "ex-chain-translation",
+            prompt: l("A robot at (1, 0) is turned by 90°. Its sensor sits 0.5 m straight ahead of its centre. Where is the sensor in the world?", "Ein Roboter bei (1; 0) ist um 90° gedreht. Sein Sensor sitzt 0,5 m direkt vor der Mitte. Wo ist der Sensor in der Welt?"),
+            choices: [{ text: value("(1, 0.5)", "(1; 0,5)"), correct: true }, { text: value("(1.5, 0)", "(1,5; 0)"), why: l("That forgets to turn the offset with the robot.", "Da wurde der Versatz nicht mit dem Roboter gedreht.") }, { text: value("(0.5, 1)", "(0,5; 1)") }, { text: value("(1, −0.5)", "(1; −0,5)") }],
+            explain: l("R(90°) turns the offset (0.5, 0) into (0, 0.5); add the robot's position (1, 0).", "R(90°) dreht den Versatz (0,5; 0) zu (0; 0,5); dazu die Position des Roboters (1; 0)."),
+        },
+        {
+            id: "ex-chain-product",
+            prompt: l("You know T_WB (the robot in the world) and T_BS (the sensor on the robot). Which product is the sensor in the world?", "Du kennst T_WB (Roboter in der Welt) und T_BS (Sensor auf dem Roboter). Welches Produkt ist der Sensor in der Welt?"),
+            choices: [{ text: same("T_WB · T_BS"), correct: true }, { text: same("T_BS · T_WB") }, { text: same("T_WB + T_BS") }],
+            explain: l("The inner letters must match and cancel: W B · B S = W S. The order cannot be swapped.", "Die inneren Buchstaben müssen passen und fallen weg: W B · B S = W S. Die Reihenfolge lässt sich nicht tauschen."),
         },
         {
             id: "ex-fk-straight",

@@ -63,6 +63,16 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 examples: [["512 · 3.3 V / 1024 = 1.65 V", L("10-bit ADC at 3.3 V, mid-scale", "10-Bit-ADC bei 3,3 V, Mitte")]],
             },
             {
+                id: "capacitor",
+                name: L("Capacitor and RC filter", "Kondensator und RC-Filter"),
+                summary: L("Stores charge; with a resistor it sets a pace and filters out fast changes.", "Speichert Ladung; mit einem Widerstand gibt er ein Tempo vor und filtert schnelle Änderungen heraus."),
+                syntax: "Q = C · U      τ = R · C      f_c = 1 / (2π·R·C)      ΔU = I · Δt / C",
+                examples: [
+                    ["10 kΩ · 100 µF = 1 s", L("Time constant: 63 % after 1τ, 99 % after 5τ", "Zeitkonstante: 63 % nach 1τ, 99 % nach 5τ")],
+                    ["1 / (2π · 1 kΩ · 100 nF) = 1592 Hz", L("Cutoff of an RC low-pass", "Grenzfrequenz eines RC-Tiefpasses")],
+                ],
+            },
+            {
                 id: "h-bridge",
                 name: L("H-bridge states", "H-Brücken-Zustände"),
                 summary: L("Four switches drive a DC motor both ways. Never close both switches of one side.", "Vier Schalter treiben einen Gleichstrommotor in beide Richtungen. Nie beide Schalter einer Seite schließen."),
@@ -254,7 +264,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 id: "astar",
                 name: "A*",
                 summary: L("Grid path planning: expand the cell with the lowest g + h.", "Pfadplanung im Gitter: die Zelle mit dem kleinsten g + h erweitern."),
-                syntax: L("f = g + h      h = straight-line distance (never overestimates)", "f = g + h      h = Luftlinie (überschätzt nie)"),
+                syntax: L("f = g + h      h = straight line, or |Δx| + |Δy| on a 4-way grid (never overestimates)", "f = g + h      h = Luftlinie, oder |Δx| + |Δy| im Vierer-Gitter (überschätzt nie)"),
                 examples: [["heapq.heappush(open, (g + 1 + h(nxt), g + 1, nxt))", L("Python: the priority queue step", "Python: der Schritt mit der Prioritätswarteschlange")]],
             },
         ],

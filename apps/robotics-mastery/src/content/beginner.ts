@@ -11,8 +11,8 @@ export const BEGINNER: CourseContent = {
     tier: "beginner",
     title: l("Electronics for robots", "Elektronik für Roboter"),
     description: l(
-        "Voltage, current and resistance, LEDs and dividers, microcontrollers, PWM, sensors, motors, the H-bridge and the battery.",
-        "Spannung, Strom und Widerstand, LEDs und Teiler, Mikrocontroller, PWM, Sensoren, Motoren, die H-Brücke und der Akku.",
+        "Voltage, current and resistance, LEDs and dividers, capacitors, microcontrollers, PWM, sensors, motors, the H-bridge and the battery.",
+        "Spannung, Strom und Widerstand, LEDs und Teiler, Kondensatoren, Mikrocontroller, PWM, Sensoren, Motoren, die H-Brücke und der Akku.",
     ),
     levels: [
         {
@@ -306,6 +306,165 @@ export const BEGINNER: CourseContent = {
                 explain: l(
                     "3 V must drop across the resistor. For 20 mA that is 3 / 0.02 = 150 Ω, for 10 mA 300 Ω. 150, 180, 220 and 270 Ω all work; 220 Ω gives 13.6 mA and burns 0.04 W. 47 Ω would push 64 mA through the LED.",
                     "Am Widerstand müssen 3 V abfallen. Für 20 mA sind das 3 / 0,02 = 150 Ω, für 10 mA 300 Ω. 150, 180, 220 und 270 Ω passen alle; 220 Ω ergibt 13,6 mA und verheizt 0,04 W. 47 Ω würden 64 mA durch die LED drücken.",
+                ),
+            },
+        },
+        {
+            kind: "lesson",
+            id: "capacitors",
+            title: l("Capacitors: a small store of charge", "Kondensatoren: ein kleiner Ladungsspeicher"),
+            summary: l("Charge, time constant, filtering and decoupling.", "Ladung, Zeitkonstante, Filtern und Abblocken."),
+            blocks: [
+                {
+                    type: "p",
+                    text: l(
+                        "A **capacitor** is two conducting plates with an insulator in between. Connect a voltage and charge collects on the plates; disconnect it and the charge stays. Its **capacitance** C, measured in farads (F), says how much charge it holds per volt. Real parts are tiny fractions of a farad.",
+                        "Ein **Kondensator** besteht aus zwei leitenden Platten mit einem Isolator dazwischen. Leg eine Spannung an, und auf den Platten sammelt sich Ladung; trenn sie ab, und die Ladung bleibt. Seine **Kapazität** C, gemessen in Farad (F), sagt, wie viel Ladung er pro Volt speichert. Echte Bauteile haben nur winzige Bruchteile eines Farads.",
+                    ),
+                },
+                { type: "formula", tex: "Q = C · U", note: l("The charge Q is measured in coulombs: one coulomb is 1 A flowing for 1 s. C is the capacitance in farads, U the voltage.", "Die Ladung Q misst man in Coulomb: Ein Coulomb ist 1 A, das 1 s lang fließt. C ist die Kapazität in Farad, U die Spannung.") },
+                {
+                    type: "table",
+                    head: [l("Prefix", "Vorsilbe", "unit prefix such as milli and kilo, table heading"), l("Factor", "Faktor"), l("Typical job", "Typische Aufgabe", "what a capacitor of this size is used for, table heading")],
+                    rows: [
+                        [same("pF"), l("÷ 1 000 000 000 000", "÷ 1 000 000 000 000"), l("Radio circuits, the clock crystal of a chip", "Funkschaltungen, der Taktquarz eines Chips")],
+                        [same("nF"), l("÷ 1 000 000 000", "÷ 1 000 000 000"), l("100 nF next to every chip", "100 nF neben jedem Chip")],
+                        [same("µF"), l("÷ 1 000 000", "÷ 1 000 000"), l("10 to 1000 µF at motor drivers and power inputs", "10 bis 1000 µF an Motortreibern und Stromeingängen")],
+                    ],
+                },
+                { type: "h", text: l("Charging takes time", "Laden braucht Zeit") },
+                {
+                    type: "p",
+                    text: l(
+                        "Charge a capacitor through a resistor: at first the current is large, then it shrinks as the capacitor fills. So the voltage rises fast, then ever more slowly. The **time constant** τ = R · C sets the pace; ohms times farads gives seconds. e ≈ 2.718 is a fixed number, and the calculator knows it (`e`, or `exp(x)` for eˣ).",
+                        "Lade einen Kondensator über einen Widerstand: Anfangs ist der Strom groß, dann wird er kleiner, je voller der Kondensator ist. Die Spannung steigt also erst schnell, dann immer langsamer. Die **Zeitkonstante** τ = R · C gibt das Tempo vor; Ohm mal Farad ergibt Sekunden. e ≈ 2,718 ist eine feste Zahl, und der Taschenrechner kennt sie (`e`, oder `exp(x)` für eˣ).",
+                    ),
+                },
+                { type: "formula", tex: l("τ = R · C\ncharging:   U_C = U · (1 − e^(−t/τ))\ndischarging:   U_C = U0 · e^(−t/τ)", "τ = R · C\nLaden:   U_C = U · (1 − e^(−t/τ))\nEntladen:   U_C = U0 · e^(−t/τ)"), note: l("U_C is the capacitor's voltage, U the supply, U0 the voltage at the start of the discharge, t the time.", "U_C ist die Spannung am Kondensator, U die Versorgung, U0 die Spannung zu Beginn des Entladens, t die Zeit.") },
+                {
+                    type: "table",
+                    head: [l("Time", "Zeit"), l("Charging has reached", "Beim Laden erreicht"), l("Discharging is down to", "Beim Entladen übrig")],
+                    rows: [
+                        [same("1 τ"), percentage("63 %"), percentage("37 %")],
+                        [same("2 τ"), percentage("86 %"), percentage("14 %")],
+                        [same("3 τ"), percentage("95 %"), percentage("5 %")],
+                        [same("5 τ"), percentage("99 %"), percentage("1 %")],
+                    ],
+                },
+                { type: "demo", demo: "rc", caption: l("5 V charges C through R. Double R or C and the curve takes twice as long.", "5 V laden C über R. Verdopple R oder C, und die Kurve braucht doppelt so lange.") },
+                { type: "h", text: l("Filtering", "Filtern") },
+                {
+                    type: "p",
+                    text: l(
+                        "Put the resistor in the signal line and the capacitor from its far end to ground, and you have an **RC low-pass filter**. Slow changes get through; fast wiggles are swallowed, because the capacitor has no time to follow them. The border between the two is the cutoff frequency: there a sine wave comes out at about 71 % of its size.",
+                        "Setz den Widerstand in die Signalleitung und den Kondensator von ihrem anderen Ende nach Masse, und du hast einen **RC-Tiefpass**. Langsame Änderungen kommen durch; schnelles Zappeln wird geschluckt, weil der Kondensator nicht so schnell folgen kann. Die Grenze dazwischen ist die Grenzfrequenz: Dort kommt eine Sinusschwingung noch mit etwa 71 % ihrer Größe heraus.",
+                    ),
+                },
+                { type: "formula", tex: "f_c = 1 / (2 · π · R · C)", note: l("f_c in hertz (Hz, per second). A bigger R or C means a lower cutoff: stronger smoothing, but a slower response.", "f_c in Hertz (Hz, pro Sekunde). Größeres R oder C heißt niedrigere Grenzfrequenz: stärkeres Glätten, aber trägere Antwort.") },
+                {
+                    type: "list",
+                    items: [
+                        l("**Smoothing PWM** into a nearly steady voltage: choose f_c far below the PWM frequency.", "**PWM glätten** zu einer fast gleichmäßigen Spannung: f_c weit unter der PWM-Frequenz wählen."),
+                        l("**Calming a sensor line** before the ADC: f_c above the changes you care about, below the noise.", "**Eine Sensorleitung beruhigen**, bevor der ADC misst: f_c über den Änderungen, die dich interessieren, unter dem Rauschen."),
+                        l("**Debouncing a button**: a τ of a few milliseconds rides out the bouncing contact.", "**Einen Taster entprellen**: Ein τ von ein paar Millisekunden überbrückt das Prellen des Kontakts."),
+                    ],
+                },
+                { type: "h", text: l("Decoupling", "Abblocken", "buffering a chip's supply with a capacitor next to it") },
+                {
+                    type: "p",
+                    text: l(
+                        "A chip draws its current in very short bursts, too short for the long wires back to the battery to follow. A **100 nF** ceramic capacitor right at its supply pins hands over the charge from next door. A larger capacitor (100 to 1000 µF) at the motor driver covers the longer dips when motors start. While a capacitor alone delivers the current I for a time Δt, its voltage sags by:",
+                        "Ein Chip zieht seinen Strom in sehr kurzen Stößen, zu kurz, als dass die langen Leitungen zum Akku folgen könnten. Ein **100-nF**-Keramikkondensator direkt an seinen Versorgungspins liefert die Ladung von nebenan. Ein größerer Kondensator (100 bis 1000 µF) am Motortreiber fängt die längeren Einbrüche beim Anlaufen der Motoren ab. Liefert ein Kondensator allein den Strom I für die Zeit Δt, sinkt seine Spannung um:",
+                    ),
+                },
+                { type: "formula", tex: "ΔU = I · Δt / C" },
+                {
+                    type: "callout",
+                    tone: "warn",
+                    text: l(
+                        "Electrolytic capacitors (the larger can-shaped ones) have a plus and a minus side. Fitted backwards or run above their voltage rating they can burst, so take a rating well above the supply, such as 25 V on a 12 V rail. A big capacitor can still be charged after you switch off.",
+                        "Elektrolytkondensatoren (die größeren, becherförmigen) haben eine Plus- und eine Minusseite. Verkehrt herum eingebaut oder über ihrer Spannungsfestigkeit können sie platzen, nimm also deutlich mehr als die Versorgung, etwa 25 V an einer 12-V-Schiene. Ein großer Kondensator kann nach dem Ausschalten noch geladen sein.",
+                    ),
+                },
+                { type: "links", items: [{ label: "SparkFun: Capacitors", href: "https://learn.sparkfun.com/tutorials/capacitors" }] },
+            ],
+            takeaways: [
+                l("Q = C · U: capacitance is charge per volt.", "Q = C · U: Kapazität ist Ladung pro Volt."),
+                l("τ = R · C: 63 % after one τ, 95 % after three.", "τ = R · C: 63 % nach einem τ, 95 % nach drei."),
+                l("An RC low-pass cuts off at f_c = 1 / (2πRC).", "Ein RC-Tiefpass hat die Grenzfrequenz f_c = 1 / (2πRC)."),
+                l("100 nF at every chip, a large capacitor at the motors.", "100 nF an jedem Chip, ein großer Kondensator bei den Motoren."),
+            ],
+        },
+        {
+            kind: "exercise",
+            id: "rc-practice",
+            title: l("Charge, time, filter", "Laden, Zeit, Filter"),
+            summary: l("Six capacitor calculations from one robot board.", "Sechs Kondensator-Rechnungen von einer Roboterplatine."),
+            exercise: {
+                kind: "numeric",
+                scenario: l(
+                    "Your robot's board has capacitors in three places: a soft start that switches on gently, a sensor filter and the motor supply. Work out what each one does. The calculator knows `exp()` and `pi`.",
+                    "Auf der Platine deines Roboters sitzen Kondensatoren an drei Stellen: ein Sanftanlauf, der behutsam einschaltet, ein Sensorfilter und die Motorversorgung. Berechne, was jeder tut. Der Taschenrechner kennt `exp()` und `pi`.",
+                ),
+                given: [
+                    { label: l("Soft start", "Sanftanlauf", "circuit that switches something on gently"), value: value("4.7 kΩ, 100 µF, 5 V", "4,7 kΩ, 100 µF, 5 V") },
+                    { label: l("Sensor filter", "Sensorfilter"), value: same("1 kΩ, 100 nF") },
+                    { label: l("Motor supply", "Motorversorgung"), value: same("1000 µF") },
+                ],
+                calculator: true,
+                parts: [
+                    {
+                        id: "charge",
+                        prompt: l("Soft start: how much charge is on the 100 µF capacitor when it is full (5 V)?", "Sanftanlauf: Wie viel Ladung sitzt auf dem 100-µF-Kondensator, wenn er voll ist (5 V)?"),
+                        answer: 500,
+                        tolerance: 1,
+                        unit: "µC",
+                        hint: l("Q = C · U. Microfarads times volts give microcoulombs.", "Q = C · U. Mikrofarad mal Volt ergibt Mikrocoulomb."),
+                    },
+                    {
+                        id: "tau",
+                        prompt: l("Soft start: what is the time constant τ?", "Sanftanlauf: Wie groß ist die Zeitkonstante τ?"),
+                        answer: 0.47,
+                        tolerance: 0.005,
+                        unit: "s",
+                        hint: value("τ = 4700 Ω · 0.0001 F.", "τ = 4700 Ω · 0,0001 F."),
+                    },
+                    {
+                        id: "one-tau",
+                        prompt: l("What is the voltage after exactly one τ?", "Welche Spannung liegt nach genau einem τ an?"),
+                        answer: 3.16,
+                        tolerance: 0.02,
+                        unit: "V",
+                        hint: l("After one τ a charging capacitor has reached 63 % of the supply.", "Nach einem τ hat ein ladender Kondensator 63 % der Versorgung erreicht."),
+                    },
+                    {
+                        id: "one-second",
+                        prompt: l("And 1 s after switching on?", "Und 1 s nach dem Einschalten?"),
+                        answer: 4.404,
+                        tolerance: 0.02,
+                        unit: "V",
+                        hint: value("U_C = 5 · (1 − exp(−1 / 0.47)).", "U_C = 5 · (1 − exp(−1 / 0,47))."),
+                    },
+                    {
+                        id: "cutoff",
+                        prompt: l("Sensor filter: what is the cutoff frequency?", "Sensorfilter: Wie hoch ist die Grenzfrequenz?"),
+                        answer: 1592,
+                        tolerance: 10,
+                        unit: "Hz",
+                        hint: l("f_c = 1 / (2 · π · R · C) with 100 nF = 0.0000001 F.", "f_c = 1 / (2 · π · R · C) mit 100 nF = 0,0000001 F."),
+                    },
+                    {
+                        id: "dip",
+                        prompt: l("Motor supply: by how much does the voltage sag if the capacitor alone delivers 0.2 A for 1 ms?", "Motorversorgung: Um wie viel sinkt die Spannung, wenn der Kondensator allein 1 ms lang 0,2 A liefert?"),
+                        answer: 0.2,
+                        tolerance: 0.005,
+                        unit: "V",
+                        hint: value("ΔU = I · Δt / C = 0.2 · 0.001 / 0.001.", "ΔU = I · Δt / C = 0,2 · 0,001 / 0,001."),
+                    },
+                ],
+                explain: l(
+                    "Q = 100 µF · 5 V = 500 µC. τ = 4700 Ω · 100 µF = 0.47 s. After one τ: 63 % of 5 V = 3.16 V; after 1 s (about 2.1 τ): 5 · (1 − e^(−2.13)) = 4.40 V. Filter: 1 / (2π · 1000 · 0.0000001) = 1592 Hz. Motor supply: 0.2 A · 1 ms / 1000 µF = 0.2 V, small enough that the microcontroller does not notice.",
+                    "Q = 100 µF · 5 V = 500 µC. τ = 4700 Ω · 100 µF = 0,47 s. Nach einem τ: 63 % von 5 V = 3,16 V; nach 1 s (etwa 2,1 τ): 5 · (1 − e^(−2,13)) = 4,40 V. Filter: 1 / (2π · 1000 · 0,0000001) = 1592 Hz. Motorversorgung: 0,2 A · 1 ms / 1000 µF = 0,2 V, klein genug, dass der Mikrocontroller nichts merkt.",
                 ),
             },
         },
@@ -939,6 +1098,33 @@ export const BEGINNER: CourseContent = {
             prompt: l("A blue LED (Uf = 3.0 V) at 15 mA from 5 V. Which resistor do you use?", "Eine blaue LED (Uf = 3,0 V) mit 15 mA an 5 V. Welchen Widerstand nimmst du?"),
             choices: [{ text: l("About 133 Ω, so 150 Ω from E12", "Etwa 133 Ω, also 150 Ω aus E12"), correct: true }, { text: l("330 Ω", "330 Ω") }, { text: l("20 Ω", "20 Ω") }],
             explain: l("(5 − 3) / 0.015 = 133 Ω; round up to the next E12 value, 150 Ω.", "(5 − 3) / 0,015 = 133 Ω; aufgerundet auf den nächsten E12-Wert: 150 Ω."),
+        },
+        {
+            id: "ex-capacitor-tau",
+            prompt: l("A 10 kΩ resistor charges a 100 µF capacitor. What is the time constant?", "Ein 10-kΩ-Widerstand lädt einen 100-µF-Kondensator. Wie groß ist die Zeitkonstante?"),
+            choices: [{ text: same("1 s"), correct: true }, { text: same("10 s") }, { text: value("0.1 s", "0,1 s") }, { text: same("1 ms") }],
+            explain: value("τ = R · C = 10 000 Ω · 0.0001 F = 1 s.", "τ = R · C = 10 000 Ω · 0,0001 F = 1 s."),
+        },
+        {
+            id: "ex-rc-filter",
+            prompt: l("A sensor signal carries fast noise. What helps?", "Ein Sensorsignal ist von schnellem Rauschen überlagert. Was hilft?"),
+            choices: [
+                { text: l("A resistor in the line and a capacitor from its end to ground", "Ein Widerstand in der Leitung und ein Kondensator von ihrem Ende nach Masse"), correct: true },
+                { text: l("A capacitor in series with the signal line", "Ein Kondensator in Reihe in der Signalleitung"), why: l("That blocks the slow signal and lets the fast noise through.", "Das sperrt das langsame Signal und lässt das schnelle Rauschen durch.") },
+                { text: l("A diode across the sensor", "Eine Diode parallel zum Sensor") },
+            ],
+            explain: l("This RC low-pass lets slow changes through and swallows fast ones.", "Dieser RC-Tiefpass lässt langsame Änderungen durch und schluckt schnelle."),
+        },
+        {
+            id: "ex-decoupling",
+            prompt: l("Why is a 100 nF capacitor placed right next to a chip's supply pins?", "Warum sitzt ein 100-nF-Kondensator direkt neben den Versorgungspins eines Chips?"),
+            choices: [
+                { text: l("It delivers the chip's short bursts of current from close by", "Er liefert die kurzen Stromstöße des Chips aus nächster Nähe"), correct: true },
+                { text: l("It limits the chip's current", "Er begrenzt den Strom des Chips") },
+                { text: l("It protects against a battery plugged in backwards", "Er schützt vor einem falsch herum eingesteckten Akku") },
+                { text: l("It makes 3.3 V out of 5 V", "Er macht aus 5 V 3,3 V") },
+            ],
+            explain: l("The long wires to the battery are too slow for such bursts; the capacitor next door is not.", "Die langen Leitungen zum Akku sind für solche Stöße zu träge, der Kondensator nebenan nicht."),
         },
         {
             id: "ex-flyback",

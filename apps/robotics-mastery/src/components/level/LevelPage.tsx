@@ -12,6 +12,7 @@ import { roboticsApp } from "~/app.config";
 import { FilterView, PidView } from "~/components/exercises/ControlViews";
 import { BridgeView, CircuitView, PwmView } from "~/components/exercises/ElectronicsViews";
 import { ArmView, DriveView, FrameView } from "~/components/exercises/KinematicsViews";
+import { AstarView } from "~/components/exercises/AstarView";
 import { MatchView } from "~/components/exercises/MatchView";
 import { NumericView } from "~/components/exercises/NumericView";
 import { OrderView } from "~/components/exercises/OrderView";
@@ -223,6 +224,8 @@ export function ExerciseSwitch({ level, onSolved }: { level: ExerciseLevel; onSo
             return <FilterView exercise={exercise} onSolved={onSolved} />;
         case "order":
             return <OrderView exercise={exercise} seed={level.id} onSolved={onSolved} />;
+        case "astar":
+            return <AstarView exercise={exercise} onSolved={onSolved} />;
         case "match":
             return <MatchView exercise={exercise} seed={level.id} onSolved={onSolved} />;
     }

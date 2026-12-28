@@ -16,7 +16,7 @@ import {
     type QuizLevel,
 } from "~/content";
 import { LanguageProvider } from "~/contexts/LanguageContext";
-import { correctIndexes } from "~/lib/exercises";
+import { astarChoice, astarExpand, astarStart, correctIndexes } from "~/lib/exercises";
 import { E12_VALUES, transformPoint, type Bridge } from "~/lib/robotics";
 import { catalogs } from "~/locales";
 
@@ -164,6 +164,17 @@ function solve(level: ExerciseLevel, onSolved: (mistakes: number) => void) {
             click("Check");
             return;
         }
+        case "astar": {
+            let state = astarStart(exercise);
+            while (!state.done) {
+                const cell = [...state.open]
+                    .map(key => key.split(",").map(Number) as [number, number])
+                    .find(next => astarChoice(exercise, state, next).ok)!;
+                click(new RegExp(`^Column ${cell[0] + 1}, row ${cell[1] + 1}: open`));
+                state = astarExpand(exercise, state, cell);
+            }
+            return;
+        }
         case "match": {
             for (const pair of exercise.pairs) {
                 fireEvent.click(byText("button[aria-pressed]", plain(pair.left.en)));
@@ -277,6 +288,22 @@ describe("a wrong attempt is not a solution", () => {
         fireEvent.click(buttons[0]!); // S1 alone: the circuit is not closed
         click("Check");
         expect(screen.getByRole("status").textContent).toBe("Not quite: no current flows now.");
+    });
+});
+
+describe("A* by hand", () => {
+    const level = exerciseLevels.find(entry => entry.exercise.kind === "astar")!;
+
+    it("refuses a cell with a larger f, says why, and counts the attempt", () => {
+        const onSolved = vi.fn();
+        render(wrap(<ExerciseSwitch level={level} onSolved={onSolved} />));
+        // (1, 1) has f = 6, while (2, 2) has f = 4.
+        click("Column 1, row 1: open, g = 1");
+        expect(screen.getByRole("status").textContent).toContain("g = 1, h = 5, f = 6");
+        expect(screen.getByText("Attempts: 1")).toBeTruthy();
+        click("Column 2, row 2: open, g = 1");
+        expect(screen.getByRole("status").textContent).toBe("Right: g = 1, h = 3, f = 4.");
+        expect(onSolved).not.toHaveBeenCalled();
     });
 });
 

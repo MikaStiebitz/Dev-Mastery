@@ -12,6 +12,11 @@ import { codeParts } from "~/lib/code";
 import {
     allOk,
     armChecks,
+    astarChoice,
+    astarExpand,
+    astarHeuristic,
+    astarPath,
+    astarStart,
     circuitChecks,
     correctIndexes,
     driveResult,
@@ -19,12 +24,13 @@ import {
     frameChecks,
     matchCorrect,
     numericCorrect,
+    readNumber,
     orderCorrect,
     pidResult,
     pwmCorrect,
     shuffled,
 } from "~/lib/exercises";
-import { DEG, E12_VALUES, adcReading, divider, forwardKinematics, jacobian2, ledCircuit, transformPoint, type Vec2 } from "~/lib/robotics";
+import { DEG, E12_VALUES, adcReading, composePoses, divider, forwardKinematics, jacobian2, ledCircuit, poseMatrix, rcCharge, transformPoint, type Vec2 } from "~/lib/robotics";
 
 import { LANGUAGES } from "~/lib/languages";
 import { catalogs } from "~/locales";
@@ -163,6 +169,20 @@ function checkExercise(exercise: Exercise, where: string) {
                 exercise.items.map(item => item.text),
                 where,
             );
+            break;
+        }
+        case "astar": {
+            const free = ([x, y]: readonly [number, number]) =>
+                x >= 0 && y >= 0 && x < exercise.cols && y < exercise.rows && !exercise.walls.some(([a, b]) => a === x && b === y);
+            expect(free(exercise.start) && free(exercise.goal), `${where}: start and goal lie on free cells`).toBe(true);
+            let state = astarStart(exercise);
+            for (let guard = 0; !state.done && guard < exercise.cols * exercise.rows; guard++) {
+                const next = [...state.open]
+                    .map(key => key.split(",").map(Number) as [number, number])
+                    .find(cell => astarChoice(exercise, state, cell).ok)!;
+                state = astarExpand(exercise, state, next);
+            }
+            expect(state.done, `${where}: the goal is reached`).toBe(true);
             break;
         }
         case "match": {
@@ -343,7 +363,7 @@ describe("across the app", () => {
                 block.type === "demo" ? [block.demo] : [],
             ),
         );
-        for (const demo of ["ohm", "divider", "led", "pwm", "hbridge", "adc", "unit-circle", "frame", "arm-fk", "arm-ik", "diffdrive", "pid", "filter"])
+        for (const demo of ["ohm", "divider", "led", "pwm", "rc", "hbridge", "adc", "unit-circle", "frame", "arm-fk", "arm-ik", "diffdrive", "pid", "filter"])
             expect(used.has(demo as never), demo).toBe(true);
     });
 });
@@ -372,6 +392,117 @@ describe("worked answers agree with the maths", () => {
         near("adc-readings", "half", adcReading(1.65, 3.3, 10));
         near("adc-readings", "steps", (3.3 / 1024) * 1000);
         near("adc-readings", "back", (300 * 3.3) / 1024);
+    });
+
+    it("capacitors", () => {
+        near("rc-practice", "charge", 100 * 5);
+        near("rc-practice", "tau", 4700 * 100e-6);
+        near("rc-practice", "one-tau", rcCharge(5, 4700, 100e-6, 4700 * 100e-6));
+        near("rc-practice", "one-second", rcCharge(5, 4700, 100e-6, 1));
+        near("rc-practice", "cutoff", 1 / (2 * Math.PI * 1000 * 100e-9));
+        near("rc-practice", "dip", (0.2 * 0.001) / 1000e-6);
+    });
+
+    it("takes capacitor answers in the forms a learner would type them", () => {
+        const right = (id: string, text: string) => {
+            const p = part("rc-practice", id);
+            const read = readNumber(text, true, "deg", p.unit);
+            return read.ok && numericCorrect(p, read.value, read.alt);
+        };
+        for (const [id, text] of [
+            ["charge", "500"],
+            ["charge", "500 µC"],
+            ["charge", "500 uC"],
+            ["charge", "0,5 mC"],
+            ["charge", "0.0005 C"],
+            ["charge", "100*5"],
+            ["tau", "0,47 s"],
+            ["tau", "470 ms"],
+            ["tau", "4700*100e-6"],
+            ["one-tau", "3.15"],
+            ["one-tau", "5*(1-exp(-1))"],
+            ["one-tau", "3161 mV"],
+            ["one-second", "5*(1-e^(-1/0.47))"],
+            ["one-second", "4,4 V"],
+            ["cutoff", "1.59 kHz"],
+            ["cutoff", "1,6 kHz"],
+            ["cutoff", "1/(2*pi*1000*100e-9)"],
+            ["dip", "200 mV"],
+            ["dip", "0,2"],
+        ] as const)
+            expect(right(id, text), `${id}: ${text}`).toBe(true);
+        for (const [id, text] of [
+            ["charge", "50"],
+            ["charge", "500 mC"],
+            ["tau", "0.047"],
+            ["tau", "47 ms"],
+            ["one-tau", "1.84"],
+            ["one-second", "0.6"],
+            ["cutoff", "10000"],
+            ["cutoff", "1592 kHz"],
+            ["cutoff", "1592 s"],
+            ["dip", "2"],
+        ] as const)
+            expect(right(id, text), `${id}: ${text}`).toBe(false);
+    });
+
+    it("chains the two transforms", () => {
+        const robot = { x: 2, y: 1, theta: 30 };
+        const sensor = composePoses(robot, { x: 0.4, y: 0.2, theta: 60 });
+        const matrix = poseMatrix(sensor);
+        const names = [["r11", "r12", "tx"], ["r21", "r22", "ty"]] as const;
+        names.forEach((row, r) => row.forEach((id, c) => near("chain-matrices", id, matrix[r]![c]!)));
+        const seen = transformPoint(sensor, [1.5, 0.5]);
+        near("chain-matrices", "px", seen[0]);
+        near("chain-matrices", "py", seen[1]);
+        // With the three digits the matrices show, every entry is still accepted.
+        const shown = (pose: typeof robot) => poseMatrix(pose).map(row => row.map(v => Number(v.toFixed(3))));
+        const a = shown(robot);
+        const b = shown({ x: 0.4, y: 0.2, theta: 60 });
+        names.forEach((row, r) =>
+            row.forEach((id, c) => {
+                const entry = a[r]!.reduce((sum, v, k) => sum + v * b[k]![c]!, 0);
+                expect(numericCorrect(part("chain-matrices", id), entry), id).toBe(true);
+            }),
+        );
+        // The wrong order gives another translation.
+        const swapped = composePoses({ x: 0.4, y: 0.2, theta: 60 }, robot);
+        expect(numericCorrect(part("chain-matrices", "tx"), swapped.x)).toBe(false);
+        expect(numericCorrect(part("chain-matrices", "ty"), swapped.y)).toBe(false);
+    });
+
+    it("A*: every tie may go either way, every other cell is refused, the path is a shortest one", () => {
+        const level = ALL_LEVELS.find(entry => entry.level.id === "astar-steps")!.level;
+        if (level.kind !== "exercise" || level.exercise.kind !== "astar") throw new Error("not A*");
+        const exercise = level.exercise;
+        const seen = new Set<string>();
+        const lengths = new Set<number>();
+        const picks = new Set<number>();
+        const walk = (state: ReturnType<typeof astarStart>, count: number) => {
+            if (state.done) {
+                lengths.add(astarPath(exercise, state).length - 1);
+                picks.add(count);
+                return;
+            }
+            // The same open and closed cells lead to the same end.
+            const id = `${count}|${[...state.closed].sort()}|${[...state.open].sort()}`;
+            if (seen.has(id)) return;
+            seen.add(id);
+            const open = [...state.open].map(key => key.split(",").map(Number) as [number, number]);
+            const f = ([x, y]: [number, number]) => state.g.get(`${x},${y}`)! + astarHeuristic(exercise, [x, y]);
+            const lowest = Math.min(...open.map(f));
+            for (const cell of open) {
+                expect(astarChoice(exercise, state, cell).ok).toBe(f(cell) === lowest);
+                if (f(cell) === lowest) walk(astarExpand(exercise, state, cell), count + 1);
+            }
+            // Walls, expanded cells and cells not seen yet cannot be picked.
+            expect(astarChoice(exercise, state, exercise.start).ok).toBe(false);
+            expect(astarChoice(exercise, state, exercise.walls[0]!).ok).toBe(false);
+        };
+        walk(astarStart(exercise), 0);
+        expect([...lengths]).toEqual([8]);
+        expect(Math.min(...picks)).toBeGreaterThanOrEqual(8);
+        expect(Math.max(...picks)).toBeLessThanOrEqual(16);
     });
 
     it("trigonometry and rotations", () => {

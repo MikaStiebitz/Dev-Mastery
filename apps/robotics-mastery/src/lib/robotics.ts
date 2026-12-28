@@ -494,3 +494,11 @@ export function filterMetrics(signals: ImuSignals, estimate: readonly number[]):
     }
     return { rms: Math.sqrt(sum / Math.max(1, count)), drift: Math.abs(tailSum / Math.max(1, tailCount)) };
 }
+
+/**
+ * The voltage across a capacitor `t` seconds after an RC circuit is switched to `supply` (charging from
+ * 0 V); `r` in ohms, `c` in farads.
+ */
+export function rcCharge(supply: number, r: number, c: number, t: number): number {
+    return supply * (1 - Math.exp(-t / (r * c)));
+}
