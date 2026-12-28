@@ -2,11 +2,10 @@ import { ADVANCED_FIRST } from "./advanced1";
 import { ADVANCED_SECOND } from "./advanced2";
 import { BEGINNER_FIRST } from "./beginner1";
 import { BEGINNER_SECOND } from "./beginner2";
-import { PRO_ASYNC } from "./async";
 import { L } from "./build";
-import { ADVANCED_THIRD, BEGINNER_THIRD, PRO_THIRD } from "./more";
-import { PRO_FIRST } from "./pro1";
-import { PRO_SECOND } from "./pro2";
+import { ADVANCED_THIRD, BEGINNER_THIRD } from "./more";
+import { PRO_FREE } from "./pro1";
+import { PRO_PAID } from "./proPaid";
 import type { Course, Level } from "./types";
 
 export const COURSES: readonly Course[] = [
@@ -38,7 +37,7 @@ export const COURSES: readonly Course[] = [
             "Smart pointers, interior mutability, trait objects, threads, lifetimes in types, unsafe, idioms and async/await.",
             "Smart Pointer, innere Veränderlichkeit, Trait-Objekte, Threads, Lifetimes in Typen, unsafe, Idiome und async/await.",
         ),
-        levels: [...PRO_FIRST, ...PRO_SECOND, ...PRO_THIRD, ...PRO_ASYNC],
+        levels: [...PRO_FREE, ...PRO_PAID],
     },
 ];
 

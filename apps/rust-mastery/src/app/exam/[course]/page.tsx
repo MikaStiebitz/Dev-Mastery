@@ -5,6 +5,7 @@ import { ProGate } from "@mastery/account/Pro";
 import { rustApp } from "~/app.config";
 import { ExamRunner } from "~/components/exam/ExamRunner";
 import { PageLayout } from "~/components/layout/PageLayout";
+import { ProPackContent } from "~/components/ProPack";
 import { PageTitle } from "~/contexts/LanguageContext";
 import { COURSES, findCourseContent } from "~/content/courses";
 
@@ -28,7 +29,13 @@ export default async function ExamPage({ params }: { params: Promise<{ course: s
             <PageTitle id="exam.title" course={content.title} />
             <div className="container mx-auto px-4 py-8 sm:py-12">
                 <ProGate exam locked={rustApp.isProExam(course)}>
-                    <ExamRunner key={course} courseId={course} />
+                    {rustApp.isProExam(course) ? (
+                        <ProPackContent key={course}>
+                            <ExamRunner courseId={course} />
+                        </ProPackContent>
+                    ) : (
+                        <ExamRunner key={course} courseId={course} />
+                    )}
                 </ProGate>
             </div>
         </PageLayout>

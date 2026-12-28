@@ -16,8 +16,11 @@ import { emptyAnswer } from "~/lib/check";
 
 import { solutionOf } from "./solutions";
 
+import { hasProPack } from "./proPack";
+
 describe("the exam draw", () => {
-    for (const course of COURSES) {
+    // Without the Pro pack the pro course is only its two free levels.
+    for (const course of COURSES.filter(course => hasProPack || course.id !== "pro")) {
         it(`${course.id}: draws ${EXAM_SIZE} distinct tasks from many levels, the same for the same seed`, () => {
             const sheet = drawExam(course, 42);
             expect(sheet).toHaveLength(EXAM_SIZE);

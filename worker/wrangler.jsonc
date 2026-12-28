@@ -87,7 +87,15 @@
         // The Pro AI tutor per account: answers and dictation. A person asks a few times a minute;
         // the daily allowance (AI_DAILY_MESSAGES_PER_USER) is what bounds the cost.
         { "name": "RL_AI_USER", "namespace_id": "1014", "simple": { "limit": 12, "period": 60 } },
+        // Paid course packs per account. One request per course and visit, so 30 a minute is a lot.
+        { "name": "RL_CONTENT_USER", "namespace_id": "1015", "simple": { "limit": 30, "period": 60 } },
     ],
+
+    // The paid course packs (src/contentRoutes.ts), uploaded by the private content repository. The
+    // bucket has no public access; this Worker is the only way in. It must exist before a deploy
+    // (`wrangler r2 bucket create dev-mastery-pro`). Remove this block and the route answers
+    // `content_unavailable`.
+    "r2_buckets": [{ "binding": "PRO_CONTENT", "bucket_name": "dev-mastery-pro" }],
 
     // Workers AI, for the Pro tutor (src/aiRoutes.ts). Works on Workers Free with 10,000 neurons a day
     // (roughly 1,000 tutor answers, measured at about 8 neurons each); past that, Workers Paid bills $0.011 per 1,000 neurons. Remove

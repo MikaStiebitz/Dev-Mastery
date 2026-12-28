@@ -41,6 +41,8 @@ function fail(message) {
 function rootOf(name) {
     if (!name) return fail(`Name an app: ${fs.readdirSync(APPS).join(", ")} or shared.`);
     if (name === "shared") return SHARED_ROOT;
+    // A folder with its own `src`, as a paid course pack has (docs/pro-content.md).
+    if (name.includes("/")) return fs.existsSync(path.resolve(name, "src")) ? path.resolve(name) : fail(`No src in ${name}.`);
     const root = [name, `${name}-mastery`].map(folder => path.join(APPS, folder)).find(folder => fs.existsSync(folder));
     return root ?? fail(`No app "${name}" in apps/.`);
 }

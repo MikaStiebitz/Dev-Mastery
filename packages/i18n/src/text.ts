@@ -119,6 +119,19 @@ export function registerCatalog(language: string, catalog: Catalog): void {
 export const loadedCatalog = (language: string): Catalog | undefined => catalogs.get(language);
 
 /**
+ * Translations of content that arrives after the app was built (the paid course packs), by language.
+ * Kept apart from the app's catalog, which may be loaded before or after them.
+ */
+const added = new Map<string, Record<string, string>>();
+
+export function addCatalogTexts(language: string, texts: Readonly<Record<string, string>>): void {
+    added.set(language, { ...added.get(language), ...texts });
+}
+
+const translationOf = (language: string, id: string): string | undefined =>
+    catalogs.get(language)?.text[id] ?? added.get(language)?.[id];
+
+/**
  * An interface string of a shared package (`account:signOut`, `app:nav.menu`) in a language that comes
  * from a catalog; undefined where the caller falls back to its own English.
  */
@@ -141,13 +154,12 @@ function wordsOf(text: Localized, language: string, held = false): string {
     const own = text[language as "es"];
     if (own) return own;
     if (text.same) return wordless(text.en, language);
-    const catalog = catalogs.get(language);
     if (text.message) {
-        const pattern = catalog?.text[textId(messagePattern(text.message.strings), text.context)];
+        const pattern = translationOf(language, textId(messagePattern(text.message.strings), text.context));
         // Without a translation the sentence is English, and so are the texts inside it
         return pattern ? fillPattern(pattern, text.message, language, held) : wordless(text.en, language);
     }
-    return catalog?.text[textId(text.en, text.context)] || wordless(text.en, language);
+    return translationOf(language, textId(text.en, text.context)) || wordless(text.en, language);
 }
 
 /**

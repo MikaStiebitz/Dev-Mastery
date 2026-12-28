@@ -5,6 +5,7 @@ import { ProGate } from "@mastery/account/Pro";
 import { rustApp } from "~/app.config";
 import { LevelView } from "~/components/LevelView";
 import { PageLayout } from "~/components/layout/PageLayout";
+import { ProPackContent } from "~/components/ProPack";
 import { PageTitle } from "~/contexts/LanguageContext";
 import { ALL_LEVELS, findLevelContent } from "~/content/courses";
 import { pageUrl } from "~/lib/site";
@@ -35,7 +36,9 @@ export default async function LevelPage({ params }: { params: Promise<{ id: stri
             <PageTitle texts={[entry.level.title, entry.course.title]} />
             <div className="container mx-auto px-4 py-8 sm:py-12">
                 <ProGate locked={rustApp.isProLevel(id)}>
-                    <LevelView key={id} levelId={id} />
+                    <ProPackContent key={id} levelId={id}>
+                        <LevelView levelId={id} />
+                    </ProPackContent>
                 </ProGate>
             </div>
         </PageLayout>

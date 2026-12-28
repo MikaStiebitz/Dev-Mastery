@@ -50,6 +50,7 @@ import { routeDirectory } from "./directory/routes";
 import { routeFeed } from "./feed/routes";
 import { runFeed } from "./feed/run";
 import { routeAi } from "./aiRoutes";
+import { routeContent } from "./contentRoutes";
 import { routeCertificates, routePublicCertificates } from "./certificateRoutes";
 import { routePublicSupporters, routeSupporters } from "./supporterRoutes";
 import { routeProfile, routePublicProfiles } from "./profileRoutes";
@@ -546,6 +547,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (path.startsWith("/v1/profile/")) return routeProfile(request, env, auth, path, method);
     // The Pro AI tutor: answers, today's allowance, speech to text. See aiRoutes.ts.
     if (path.startsWith("/v1/ai/")) return routeAi(request, env, auth.session, path, method, url);
+    // The paid course packs, for accounts with Pro. See contentRoutes.ts.
+    if (path.startsWith("/v1/content/")) return routeContent(request, env, auth.session, path, method, url);
 
     return errorResponse("not_found", 404, request, env);
 }

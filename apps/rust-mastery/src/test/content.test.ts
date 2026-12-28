@@ -13,6 +13,7 @@ import { highlight, tokenize } from "~/lib/highlight";
 import { LANGUAGES } from "~/lib/languages";
 import { catalogs } from "~/locales";
 
+import { hasProPack, packLevels, PLAYABLE_LEVELS, stubTexts } from "./proPack";
 import { solutionOf } from "./solutions";
 
 function forEachText(task: Task, visit: (text: Text, where: string) => void) {
@@ -46,7 +47,7 @@ const shown = (text: Text, language: string) =>
 
 beforeAll(() => loadCatalogs(catalogs));
 
-const tasks = ALL_LEVELS.flatMap(entry => entry.level.tasks.map(task => ({ entry, task })));
+const tasks = PLAYABLE_LEVELS.flatMap(entry => entry.level.tasks.map(task => ({ entry, task })));
 
 describe("the course content", () => {
     it("has three courses in the three tiers, with the levels the app config lists", () => {
@@ -55,9 +56,15 @@ describe("the course content", () => {
         expect(ALL_LEVELS.length).toBeGreaterThanOrEqual(20);
     });
 
+    it.skipIf(!hasProPack)("has a pack that matches the paid stubs, in order", () => {
+        expect(packLevels.map(level => ({ id: level.id, title: level.title.en, summary: level.summary.en }))).toEqual(
+            stubTexts,
+        );
+    });
+
     it("gives every level a lesson and four to six tasks, with unique ids", () => {
         const levelIds = new Set<string>();
-        for (const { level } of ALL_LEVELS) {
+        for (const { level } of PLAYABLE_LEVELS) {
             expect(levelIds.has(level.id), `duplicate level ${level.id}`).toBe(false);
             levelIds.add(level.id);
             expect(level.id).toMatch(/^[a-z][a-z0-9-]{0,63}$/);
@@ -73,7 +80,7 @@ describe("the course content", () => {
         const filled = (id: string) => (text: Text, where: string) =>
             expect(textIn(text, language).trim(), `${id} ${where}`).not.toBe("");
         for (const { entry, task } of tasks) forEachText(task, filled(`${entry.level.id}/${task.id}`));
-        for (const { level } of ALL_LEVELS) forEachLevelText(level, filled(level.id));
+        for (const { level } of PLAYABLE_LEVELS) forEachLevelText(level, filled(level.id));
         for (const course of COURSES) {
             filled(course.id)(course.title, "title");
             filled(course.id)(course.description, "description");
@@ -97,7 +104,7 @@ describe("the course content", () => {
     });
 
     it("shows the same program in every language: only the words of a comment change", () => {
-        const programs = ALL_LEVELS.flatMap(({ level }) =>
+        const programs = PLAYABLE_LEVELS.flatMap(({ level }) =>
             level.lesson.filter((block): block is Extract<LessonBlock, { type: "code" }> => block.type === "code"),
         );
         const codeOf = (program: string) =>
@@ -209,7 +216,7 @@ describe("the course content", () => {
 
     it("highlights every code sample without losing a character", () => {
         const samples: string[] = [];
-        for (const { level } of ALL_LEVELS) {
+        for (const { level } of PLAYABLE_LEVELS) {
             for (const block of level.lesson) {
                 if (block.type === "code") samples.push(...CODES.map(language => programText(block.code, language)));
                 if (block.type === "error") samples.push(block.message);

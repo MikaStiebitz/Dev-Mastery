@@ -9,6 +9,7 @@ import { useAppAiLearner } from "@mastery/app/aiLearner";
 import { useMemo, type ReactNode } from "react";
 
 import { rustApp } from "~/app.config";
+import { ProPackPrefetch } from "~/components/ProPack";
 import { useI18n } from "~/contexts/LanguageContext";
 import { ACCOUNT_API_URL } from "~/env";
 import { RUST_EXTRAS_APP, rustExtrasSource } from "~/lib/extrasSync";
@@ -41,6 +42,7 @@ export function AccountRoot({ children, baseUrl = ACCOUNT_API_URL }: { children:
             language={language}>
             <AccountDialogProvider>
                 <ExtrasSync baseUrl={baseUrl} />
+                <ProPackPrefetch />
                 {children}
                 <AiAssistant app="rust" />
             </AccountDialogProvider>

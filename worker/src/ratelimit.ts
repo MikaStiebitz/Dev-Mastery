@@ -267,3 +267,12 @@ export async function withdrawalGate(env: Env, ip: string, email: string): Promi
     ]);
     return sender && target && everybody ? ALLOWED : { ok: false, retryAfter: 60 };
 }
+
+/**
+ * Paid course packs, per account. An app asks once per course and visit, so this only stops one
+ * account from fetching the same files in a loop.
+ */
+export async function contentGate(env: Env, userId: number): Promise<Gate> {
+    const allowed = await perLocation(env.RL_CONTENT_USER, `content:${userId}`);
+    return allowed ? ALLOWED : { ok: false, retryAfter: 30 };
+}

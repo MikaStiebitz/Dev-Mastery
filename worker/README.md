@@ -837,6 +837,19 @@ https with a domain. Name and bio go through the same word filter as other publi
 profile and its links offline, set `hidden = 1` on its row. Migration `0017`: apply it before the
 merge that needs it; until then there are no profiles and the board works as before.
 
+## Paid course packs (Pro)
+
+The paid levels are not in this repository. Each course is one JavaScript module in the private R2
+bucket `dev-mastery-pro` (`packs/<app>/<course>.js`), built and uploaded by the private content
+repository with `packages/account/tools/pack.mjs`. `GET /v1/content/:app/:course` hands it to a signed-in
+account that has Pro; `?have=<ETag>` answers 204 when the client's copy is current.
+
+Create the bucket once, before the first deploy with this binding, and give it no public access:
+
+```bash
+npx wrangler r2 bucket create dev-mastery-pro
+```
+
 ## The "what's new" feed
 
 `GET /v1/feed` (JSON) and `GET /v1/feed.xml?lang=de|en` (RSS), shown on devmastery.org/agentic/news.

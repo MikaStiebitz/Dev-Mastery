@@ -4,10 +4,11 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { RichText } from "~/components/RichText";
-import { ALL_LEVELS } from "~/content/courses";
 import type { Localized } from "~/content/types";
 import { LANGUAGES } from "~/lib/languages";
 import { catalogs } from "~/locales";
+
+import { PLAYABLE_LEVELS } from "./proPack";
 
 beforeAll(() => loadCatalogs(catalogs));
 afterEach(cleanup);
@@ -29,7 +30,7 @@ describe("the marks in a text", () => {
     });
 
     it.each(LANGUAGES.map(language => language.code))("never stand on the page as characters in %s", language => {
-        const texts = ALL_LEVELS.flatMap(({ level }) => [
+        const texts = PLAYABLE_LEVELS.flatMap(({ level }) => [
             level.summary,
             ...textsIn(level.lesson.filter(block => block.type !== "code")),
             ...textsIn(level.tasks),

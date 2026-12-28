@@ -7,10 +7,11 @@ import { promisify } from "node:util";
 
 import { describe, expect, it } from "vitest";
 
-import { ALL_LEVELS } from "~/content/courses";
 import { programText } from "~/content/program";
 import { isLocalized, type Task } from "~/content/types";
 import { applyFix, fillBlanks } from "~/lib/check";
+
+import { PLAYABLE_LEVELS } from "./proPack";
 
 /**
  * Checks every program in the course against a real `rustc`: the programs that should compile do, the
@@ -114,7 +115,7 @@ const same = (a: string, b: string) => a.replace(/\s+$/g, "") === b.replace(/\s+
 
 describe.skipIf(!enabled)("every program of the course, against rustc", () => {
     describe.concurrent("lessons", { timeout: TIMEOUT }, () => {
-        for (const { level } of ALL_LEVELS) {
+        for (const { level } of PLAYABLE_LEVELS) {
             level.lesson.forEach((block, index) => {
                 if (block.type !== "code") return;
                 const program = programText(block.code, "en");
@@ -134,7 +135,7 @@ describe.skipIf(!enabled)("every program of the course, against rustc", () => {
     });
 
     describe.concurrent("tasks", { timeout: TIMEOUT }, () => {
-        for (const { level } of ALL_LEVELS) {
+        for (const { level } of PLAYABLE_LEVELS) {
             for (const task of level.tasks) {
                 const name = `${level.id}/${task.id} (${task.kind})`;
                 for (const [label, program, expectation] of expectations(task)) {

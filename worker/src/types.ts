@@ -54,6 +54,11 @@ export interface Env {
     /** Checkout, portal and restore calls, per account: each one is a Stripe API request. */
     RL_BILLING_USER?: RateLimit;
 
+    /** Downloading paid course packs, per account. */
+    RL_CONTENT_USER?: RateLimit;
+    /** The paid course packs (private bucket). Optional: without it they answer `content_unavailable`. */
+    PRO_CONTENT?: R2Bucket;
+
     /** The AI tutor, per account: answers and transcriptions. */
     RL_AI_USER?: RateLimit;
     /** Workers AI, for the Pro tutor. Optional: without it the tutor answers `ai_unavailable`. */
