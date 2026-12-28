@@ -45,6 +45,22 @@ export function certificates(app: MasteryApp, progress: AppProgress): readonly C
 }
 
 /**
+ * The earned certificates as the account keeps them: which courses, and the day of each. That is what
+ * the hub's /certificates lists and publishes. The name on a certificate is not part of it and stays
+ * on the device.
+ */
+export function syncedCertificates(
+    app: MasteryApp,
+    progress: AppProgress,
+): { kept: string[]; issued: Record<string, string> } {
+    const earned = certificates(app, progress);
+    return {
+        kept: earned.map(certificate => certificate.course),
+        issued: Object.fromEntries(earned.map(certificate => [certificate.course, certificate.earnedAt])),
+    };
+}
+
+/**
  * The day a certificate was issued (`YYYY-MM-DD`) as its owner reads it. Persian readers get it in the
  * Persian calendar, which is what `Intl` writes for every other date of the apps; only the windows of the
  * seasonal events stay Gregorian, because they are named after Gregorian months.

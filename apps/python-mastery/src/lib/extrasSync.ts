@@ -1,5 +1,7 @@
 import { emptyExtras, type Extras, type ExtrasApp, type ExtrasSource } from "@mastery/account/extras";
+import { syncedCertificates } from "@mastery/app/certificate";
 
+import { pythonApp } from "~/app.config";
 import { COURSE_IDS } from "~/content";
 import { passPercent } from "~/lib/exam";
 import { progressStore } from "~/lib/progress";
@@ -10,8 +12,8 @@ import { progressStore } from "~/lib/progress";
  * as "passed, and the best score out of 100". The rules (which course ids exist, how two copies
  * merge) are the account package's and the Worker's (`worker/src/extras.ts`).
  *
- * Certificates are not synced: the name on one stays on the device, and whether a course is
- * certified follows from its levels and its exam, which both sync.
+ * Earned certificates go along (course and day, never the name), so the hub can list them and give
+ * them a public page.
  */
 
 /** The ids the Worker's registry must name too: `test/extrasSync.test.ts` checks them. */
@@ -37,6 +39,7 @@ export const pythonExtrasSource: ExtrasSource = {
                 lastTaskIds: [],
             };
         }
+        extras.certificates = syncedCertificates(pythonApp, progressStore.read());
         return extras;
     },
 
