@@ -8,6 +8,8 @@
  * general is right on both.
  */
 
+import { hmacSha256 } from "./hash";
+
 export const GENRES = ["scifi", "fantasy", "mystery", "classic", "history"] as const;
 export type Genre = (typeof GENRES)[number];
 
@@ -62,6 +64,8 @@ export interface Delivery {
     status: "delivered" | "failed";
     attempts: number;
     response_status: number;
+    /** When this attempt was sent, in seconds since 1970. It is part of what is signed. */
+    timestamp: number;
     signature: string;
     payload: string;
     at: string;
@@ -86,6 +90,29 @@ export interface Token {
     refresh: string;
     userId: number;
     expiresAt: number;
+    /** The authorization code this token (or the one it was refreshed from) was issued for. */
+    code?: string;
+}
+
+/** An OAuth authorization code: short-lived, for one exchange, bound to the PKCE challenge. */
+export interface AuthCode {
+    value: string;
+    userId: number;
+    redirectUri: string;
+    challenge: string;
+    expiresAt: number;
+    used: boolean;
+}
+
+/** A request that reached the learner's own webhook receiver, and what the receiver decided. */
+export interface Incoming {
+    id: number;
+    receivedAt: number;
+    timestamp: number;
+    signature: string;
+    body: string;
+    verdict?: "accepted" | "rejected";
+    reason?: string;
 }
 
 export interface World {
@@ -98,11 +125,13 @@ export interface World {
     events: FeedEvent[];
     exports: ExportJob[];
     tokens: Token[];
+    codes: AuthCode[];
+    inbox: Incoming[];
     /** Idempotency-Key → what the first request with it answered. */
     idempotency: Record<string, { fingerprint: string; status: number; body: string; headers: Record<string, string> }>;
     /** How many calls /flaky has seen. */
     flakyCalls: number;
-    nextIds: { book: number; loan: number; user: number; webhook: number; delivery: number; export: number; token: number };
+    nextIds: { book: number; loan: number; user: number; webhook: number; delivery: number; export: number; token: number; code: number };
 }
 
 export type SeedName = "A" | "B";
@@ -200,6 +229,36 @@ function feed(count: number): FeedEvent[] {
 /** The simulated clock starts here: Monday 7 December 2026, 09:00 UTC. */
 export const CLOCK_START = Date.UTC(2026, 11, 7, 9, 0, 0) / 1000;
 
+/** The signing secret of the learner's receiver: the four requests in its inbox are checked with it. */
+export const RECEIVER_SECRET = "whsec_library_demo";
+
+/**
+ * What arrived at the receiver shortly before the session: a genuine event (1), a genuine one that was
+ * recorded and sent again an hour later (2), one whose body was changed on the way (3), and a copy of
+ * the first, still inside the five minutes (4). The same in both datasets.
+ */
+function inbox(): Incoming[] {
+    const event = (id: string, type: string, at: number, loan: number, book: number) =>
+        JSON.stringify({ id, type, created_at: new Date(at * 1000).toISOString(), data: { loan_id: loan, book_id: book } });
+    const arrive = (id: number, receivedAt: number, timestamp: number, body: string, signed = body): Incoming => ({
+        id,
+        receivedAt,
+        timestamp,
+        signature: `sha256=${hmacSha256(RECEIVER_SECRET, `${timestamp}.${signed}`)}`,
+        body,
+    });
+    const first = CLOCK_START - 240;
+    const old = CLOCK_START - 180;
+    const changed = CLOCK_START - 120;
+    const genuine = event("evt_501", "loan.created", first - 2, 41, 5);
+    return [
+        arrive(1, first, first - 2, genuine),
+        arrive(2, old, old - 3600, event("evt_377", "loan.created", old - 3600, 29, 8)),
+        arrive(3, changed, changed - 1, event("evt_502", "loan.returned", changed - 1, 41, 12), event("evt_502", "loan.returned", changed - 1, 41, 5)),
+        arrive(4, CLOCK_START - 60, first - 2, genuine),
+    ];
+}
+
 export function createWorld(seed: SeedName): World {
     const bookRows = seed === "A" ? BOOKS_A : BOOKS_B;
     const loans: Loan[] = [
@@ -217,9 +276,11 @@ export function createWorld(seed: SeedName): World {
         events: feed(seed === "A" ? 11 : 11),
         exports: [],
         tokens: [],
+        codes: [],
+        inbox: inbox(),
         idempotency: {},
         flakyCalls: 0,
-        nextIds: { book: bookRows.length + 1, loan: loans.length + 1, user: USERS.length + 1, webhook: 1, delivery: 1, export: 1, token: 1 },
+        nextIds: { book: bookRows.length + 1, loan: loans.length + 1, user: USERS.length + 1, webhook: 1, delivery: 1, export: 1, token: 1, code: 1 },
     };
     // The books on loan are not on the shelf.
     for (const loan of loans) {

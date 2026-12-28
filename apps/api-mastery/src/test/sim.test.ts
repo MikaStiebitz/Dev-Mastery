@@ -1,6 +1,8 @@
+import { createHash, createHmac } from "node:crypto";
+
 import { describe, expect, it } from "vitest";
 
-import { hmacSha256, sha256 } from "~/sim/hash";
+import { hmacSha256, sha256, sha256Base64Url } from "~/sim/hash";
 import { parseRawRequest, parseUrl, request, toRawRequest } from "~/sim/http";
 import { Session } from "~/sim/session";
 
@@ -246,11 +248,11 @@ describe("webhooks", () => {
         const hook = s.send(request("POST", "/webhooks", auth, json({ url: "https://hooks.example.com/ok", events: ["loan.created"] })));
         expect(hook.status).toBe(201);
         s.send(request("POST", "/loans", auth, json({ book_id: 5 })));
-        const deliveries = s.send(request("GET", "/webhooks/deliveries", auth)).json as { data: { status: string; signature: string; payload: string }[] };
+        const deliveries = s.send(request("GET", "/webhooks/deliveries", auth)).json as { data: { status: string; signature: string; payload: string; timestamp: number }[] };
         expect(deliveries.data).toHaveLength(1);
         expect(deliveries.data[0]!.status).toBe("delivered");
         const secret = (hook.json as { secret: string }).secret;
-        expect(deliveries.data[0]!.signature).toBe(`sha256=${hmacSha256(secret, deliveries.data[0]!.payload)}`);
+        expect(deliveries.data[0]!.signature).toBe(`sha256=${hmacSha256(secret, `${deliveries.data[0]!.timestamp}.${deliveries.data[0]!.payload}`)}`);
     });
 
     it("fails a broken endpoint and redelivers after the fix", () => {
@@ -331,6 +333,160 @@ describe("graphql", () => {
         const result = gql(s, 'mutation { addBook(title: "X", authorId: 2, genre: SCIFI, year: 2024) { id title author { name } } }');
         expect(result.data).toEqual({ addBook: { id: "15", title: "X", author: { name: "Ursula Le Guin" } } });
         expect(s.world.books).toHaveLength(15);
+    });
+});
+
+describe("the authorization code flow with PKCE", () => {
+    const FORM = { "Content-Type": "application/x-www-form-urlencoded" };
+    // The example of RFC 7636, appendix B.
+    const VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+    const CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+    const CALLBACK = "https://app.shelf.test/callback";
+    const good = {
+        response_type: "code",
+        client_id: "shelf-app",
+        redirect_uri: CALLBACK,
+        state: "a b&c",
+        code_challenge: CHALLENGE,
+        code_challenge_method: "S256",
+    };
+
+    const authorize = (s: Session, changes: Partial<Record<keyof typeof good, string | undefined>> = {}) => {
+        const params = Object.entries({ ...good, ...changes }).filter((pair): pair is [string, string] => pair[1] !== undefined);
+        return s.send(request("GET", `/oauth/authorize?${new URLSearchParams(params).toString()}`));
+    };
+    const back = (location: string | undefined) => Object.fromEntries(new URL(location!).searchParams);
+    const token = (s: Session, code: string, changes: Record<string, string> = {}) =>
+        s.send(
+            request(
+                "POST",
+                "/oauth/token",
+                FORM,
+                new URLSearchParams({ grant_type: "authorization_code", client_id: "shelf-app", redirect_uri: CALLBACK, code, code_verifier: VERIFIER, ...changes }).toString(),
+            ),
+        );
+    const errorOf = (body: unknown) => (body as { error: string }).error;
+
+    it("computes the S256 challenge of the RFC's example", () => {
+        expect(sha256Base64Url(VERIFIER)).toBe(CHALLENGE);
+        const tool = new Session("A").send(request("POST", "/tools/sha256", {}, `${VERIFIER}\n`));
+        expect(tool.json).toEqual({ hex: createHash("sha256").update(VERIFIER).digest("hex"), base64url: CHALLENGE });
+    });
+
+    it("redirects with code and state, and swaps the code once for a token that works", () => {
+        const s = new Session("A");
+        const redirect = authorize(s);
+        expect(redirect.status).toBe(302);
+        const answer = back(redirect.response.headers["location"]);
+        expect(answer.state).toBe("a b&c");
+        const first = token(s, answer.code!);
+        expect(first.status).toBe(200);
+        const access = (first.json as { access_token: string }).access_token;
+        expect(s.send(request("GET", "/me", { Authorization: `Bearer ${access}` })).json).toMatchObject({ email: "ada@example.com" });
+
+        // A second use is refused, and what the code gave out stops working (RFC 6749, 4.1.2).
+        const again = token(s, answer.code!);
+        expect(again.status).toBe(400);
+        expect(errorOf(again.json)).toBe("invalid_grant");
+        expect(s.send(request("GET", "/me", { Authorization: `Bearer ${access}` })).status).toBe(401);
+    });
+
+    it("never redirects for an unknown app or another address", () => {
+        const s = new Session("A");
+        for (const changes of [{ client_id: "other" }, { client_id: undefined }, { redirect_uri: `${CALLBACK}/` }, { redirect_uri: "https://evil.example/callback" }]) {
+            const answer = authorize(s, changes);
+            expect(answer.status).toBe(400);
+            expect(answer.response.headers["location"]).toBeUndefined();
+        }
+    });
+
+    it("sends every other mistake back to the app as an error", () => {
+        const s = new Session("A");
+        const failure = (changes: Parameters<typeof authorize>[1]) => {
+            const answer = back(authorize(s, changes).response.headers["location"]);
+            expect(answer.code).toBeUndefined();
+            expect(answer.state).toBe("a b&c");
+            return answer.error;
+        };
+        expect(failure({ response_type: "token" })).toBe("unsupported_response_type");
+        expect(failure({ response_type: undefined })).toBe("invalid_request");
+        expect(failure({ code_challenge: undefined })).toBe("invalid_request");
+        expect(failure({ code_challenge_method: undefined })).toBe("invalid_request");
+        expect(failure({ code_challenge_method: "plain" })).toBe("invalid_request");
+        expect(failure({ code_challenge: VERIFIER.slice(1) })).toBe("invalid_request");
+    });
+
+    it("refuses an exchange that does not fit the code", () => {
+        const s = new Session("A");
+        const code = back(authorize(s).response.headers["location"]).code!;
+        expect(errorOf(token(s, code, { code_verifier: "x".repeat(43) }).json)).toBe("invalid_grant");
+        expect(errorOf(token(s, code, { code_verifier: "too-short" }).json)).toBe("invalid_request");
+        expect(errorOf(token(s, code, { code_verifier: "" }).json)).toBe("invalid_request");
+        expect(errorOf(token(s, code, { redirect_uri: "https://app.shelf.test/other" }).json)).toBe("invalid_grant");
+        expect(errorOf(token(s, "code_unknown").json)).toBe("invalid_grant");
+        expect(errorOf(token(s, code, { client_id: "other" }).json)).toBe("invalid_client");
+        s.wait(601);
+        expect(errorOf(token(s, code).json)).toBe("invalid_grant");
+    });
+
+    it("answers the app's callback page when the redirect is followed", () => {
+        expect(new Session("A").send(request("GET", `${CALLBACK}?code=x&state=y`)).status).toBe(200);
+        expect(new Session("A").send(request("GET", "https://app.shelf.test/other")).status).toBe(0);
+    });
+});
+
+describe("caching headers", () => {
+    it("says how long each answer may be reused", () => {
+        const s = new Session("A");
+        const cache = (url: string) => s.send(request("GET", url, { "X-API-Key": "key_demo_123" })).response.headers["cache-control"];
+        expect(cache("/books/1")).toBe("max-age=60");
+        expect(cache("/authors/1")).toBe("max-age=3600");
+        expect(cache("/stats")).toBe("no-store");
+    });
+});
+
+describe("signatures", () => {
+    const hmac = (text: string) => `sha256=${createHmac("sha256", "whsec_library_demo").update(text).digest("hex")}`;
+
+    it("signs the receiver's requests so that only the changed one fails, and only one is old", () => {
+        const inbox = new Session("A").world.inbox;
+        expect(inbox.map(entry => entry.signature === hmac(`${entry.timestamp}.${entry.body}`))).toEqual([true, true, false, true]);
+        expect(inbox.map(entry => entry.receivedAt - entry.timestamp > 300)).toEqual([false, true, false, false]);
+        expect(inbox[3]).toMatchObject({ body: inbox[0]!.body, signature: inbox[0]!.signature, timestamp: inbox[0]!.timestamp });
+        expect(new Set(inbox.slice(0, 3).map(entry => (JSON.parse(entry.body) as { id: string }).id)).size).toBe(3);
+    });
+
+    it("shows the requests as text from which the signature can be computed", () => {
+        const s = new Session("A");
+        const text = s.send(request("GET", "/receiver/inbox")).response.body;
+        const stamps = [...text.matchAll(/^X-Shelf-Timestamp: (\d+)$/gm)].map(match => match[1]);
+        const bodies = [...text.matchAll(/^\{.*\}$/gm)].map(match => match[0]);
+        expect(bodies).toHaveLength(4);
+        const computed = s.send(request("POST", "/tools/hmac", { "X-Secret": "whsec_library_demo" }, `${stamps[0]}.${bodies[0]}\n`));
+        expect(computed.json).toEqual({ signature: s.world.inbox[0]!.signature });
+        expect(text).toContain(`X-Shelf-Signature: ${s.world.inbox[0]!.signature}`);
+    });
+
+    it("asks for the secret, the text and a known reason", () => {
+        const s = new Session("A");
+        expect(s.send(request("POST", "/tools/hmac", {}, "x")).status).toBe(400);
+        expect(s.send(request("POST", "/tools/hmac", { "X-Secret": "k" })).status).toBe(400);
+        expect(s.send(request("POST", "/receiver/inbox/9/accept")).status).toBe(404);
+        expect(s.send(request("POST", "/receiver/inbox/1/reject", JSON_HEADERS, json({ reason: "no" }))).status).toBe(422);
+        expect(s.send(request("GET", "/receiver/inbox/1")).status).toBe(200);
+    });
+
+    it("stamps and signs a redelivery anew, with the same payload", () => {
+        const s = new Session("A");
+        s.send(request("POST", "/webhooks", JSON_HEADERS, json({ url: "https://hooks.example.com/ok", events: ["book.created"] })));
+        s.send(request("POST", "/books", JSON_HEADERS, json({ title: "Hyperion", author_id: 2, genre: "scifi", year: 1989 })));
+        const before = { ...s.world.deliveries[0]! };
+        s.wait(60);
+        s.send(request("POST", "/webhooks/deliveries/1/redeliver"));
+        const after = s.world.deliveries[0]!;
+        expect(after.payload).toBe(before.payload);
+        expect(after.timestamp).toBe(before.timestamp + 60);
+        expect(after.signature).not.toBe(before.signature);
     });
 });
 

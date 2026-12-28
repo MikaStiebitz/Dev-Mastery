@@ -198,13 +198,32 @@ export const DOCS: readonly EndpointDoc[] = [
         ),
     },
     {
+        id: "oauth-authorize",
+        method: "GET",
+        path: "/oauth/authorize",
+        summary: L("The page where a user lets an app in. It redirects back to the app with a code.", "Die Seite, auf der ein Nutzer eine App hereinlässt. Sie leitet mit einem Code zur App zurück."),
+        params: [
+            { name: "response_type", in: "query", text: same("code"), required: true },
+            { name: "client_id", in: "query", text: same("shelf-app"), required: true },
+            { name: "redirect_uri", in: "query", text: L("Exactly https://app.shelf.test/callback", "Genau https://app.shelf.test/callback"), required: true },
+            { name: "state", in: "query", text: L("A random value of yours; it comes back with the redirect", "Ein eigener Zufallswert, er kommt mit der Weiterleitung zurück") },
+            { name: "code_challenge", in: "query", text: L("BASE64URL of the SHA-256 of your code_verifier", "BASE64URL des SHA-256 deines code_verifier"), required: true },
+            { name: "code_challenge_method", in: "query", text: same("S256"), required: true },
+        ],
+        statuses: [
+            [302, L("Location is the redirect_uri with code and state, or with error and error_description", "Location ist die redirect_uri mit code und state, oder mit error und error_description")],
+            [400, L("An unknown client_id or redirect_uri: no redirect", "Unbekannte client_id oder redirect_uri: keine Weiterleitung")],
+        ],
+    },
+    {
         id: "oauth-token",
         method: "POST",
         path: "/oauth/token",
         summary: L("Get a token the OAuth way, or swap a refresh token for a new one.", "Ein Token auf OAuth-Art holen oder ein Refresh-Token gegen ein neues tauschen."),
         params: [
             { name: "Content-Type", in: "header", text: same("application/x-www-form-urlencoded"), required: true },
-            { name: "grant_type", in: "form", text: L("password or refresh_token", "password oder refresh_token"), required: true },
+            { name: "grant_type", in: "form", text: L("authorization_code, refresh_token or password", "authorization_code, refresh_token oder password"), required: true },
+            { name: "code, redirect_uri, client_id, code_verifier", in: "form", text: L("For grant_type=authorization_code. A code works once.", "Für grant_type=authorization_code. Ein Code gilt nur einmal.") },
             { name: "username, password", in: "form", text: L("For grant_type=password", "Für grant_type=password") },
             { name: "refresh_token", in: "form", text: L("For grant_type=refresh_token. It works once.", "Für grant_type=refresh_token. Es gilt nur einmal.") },
         ],
@@ -283,6 +302,45 @@ export const DOCS: readonly EndpointDoc[] = [
         ],
     },
     {
+        id: "tools-sha256",
+        method: "POST",
+        path: "/tools/sha256",
+        summary: L("The SHA-256 of a text, as your own code library would compute it.", "Der SHA-256 eines Textes, wie ihn deine eigene Code-Bibliothek berechnen würde."),
+        params: [{ name: "text", in: "body", text: L("The text to hash, as it is, without quotes", "Der zu hashende Text, so wie er ist, ohne Anführungszeichen"), required: true }],
+        example: "hello",
+        statuses: [
+            [200, L("The hash as hex and as base64url", "Der Hash als hex und als base64url")],
+            [400, L("The body is empty", "Der Body ist leer")],
+        ],
+    },
+    {
+        id: "tools-hmac",
+        method: "POST",
+        path: "/tools/hmac",
+        summary: L("The HMAC-SHA-256 of a text with a secret key, as your own code library would compute it.", "Der HMAC-SHA-256 eines Textes mit einem geheimen Schlüssel, wie ihn deine eigene Code-Bibliothek berechnen würde."),
+        params: [
+            { name: "X-Secret", in: "header", text: L("The secret key", "Der geheime Schlüssel"), required: true },
+            { name: "text", in: "body", text: L("The text to sign, exactly. A line break at the end does not count.", "Der zu signierende Text, ganz genau. Ein Zeilenumbruch am Ende zählt nicht."), required: true },
+        ],
+        statuses: [
+            [200, L("signature, written like the X-Shelf-Signature header", "signature, geschrieben wie der Header X-Shelf-Signature")],
+            [400, L("The secret or the body is missing", "Das Secret oder der Body fehlt")],
+        ],
+    },
+    {
+        id: "receiver",
+        method: "GET / POST",
+        path: "/receiver/inbox, /receiver/inbox/{id}/accept, /receiver/inbox/{id}/reject",
+        summary: L("Your own webhook receiver: the requests that reached it, and your decision on each.", "Dein eigener Webhook-Empfänger: die Requests, die bei ihm ankamen, und deine Entscheidung zu jedem."),
+        params: [{ name: "reason", in: "body", text: L("For reject: bad_signature, too_old or duplicate", "Für reject: bad_signature, too_old oder duplicate") }],
+        example: '{ "reason": "duplicate" }',
+        statuses: [
+            [200, L("The requests as they arrived, or your decision", "Die Requests, wie sie ankamen, oder deine Entscheidung")],
+            [409, L("You accepted this request before: that cannot be taken back", "Du hast diesen Request schon angenommen: Das lässt sich nicht zurücknehmen")],
+            [422, L("The reason is missing or unknown", "Der Grund fehlt oder ist unbekannt")],
+        ],
+    },
+    {
         id: "events",
         method: "GET",
         path: "/events",
@@ -334,11 +392,11 @@ export const DOCS: readonly EndpointDoc[] = [
         summary: L("What was sent to your webhooks, and a way to send it again.", "Was an deine Webhooks geschickt wurde, und eine Möglichkeit, es noch einmal zu schicken."),
         auth: "writes",
         statuses: [
-            [200, L("Each delivery has status, attempts, response_status, payload and signature", "Jede Zustellung hat status, attempts, response_status, payload und signature")],
+            [200, L("Each delivery has status, attempts, response_status, payload, timestamp and signature", "Jede Zustellung hat status, attempts, response_status, payload, timestamp und signature")],
         ],
         note: L(
-            "The signature is sha256=<HMAC-SHA-256 of the payload, keyed with the webhook's secret>.",
-            "Die Signatur ist sha256=<HMAC-SHA-256 des Payloads, mit dem Secret des Webhooks als Schlüssel>.",
+            "Sent as X-Shelf-Timestamp and X-Shelf-Signature. The signature is sha256=<HMAC-SHA-256 of timestamp.payload, keyed with the webhook's secret>.",
+            "Gesendet als X-Shelf-Timestamp und X-Shelf-Signature. Die Signatur ist sha256=<HMAC-SHA-256 von timestamp.payload, mit dem Secret des Webhooks als Schlüssel>.",
         ),
     },
     {

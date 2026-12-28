@@ -1,6 +1,8 @@
-import { asRecord, bearerOf, errorCode, eventsSeen, got, header, L, loginAs, m, namesETag, nextLink, objective, patientAfter, responseHeader, rushedAfter, seenIds, unchanged, usedRefreshedToken } from "./dsl";
-import type { CourseDef } from "./types";
-import { DEMO_API_KEY } from "~/sim/server";
+import { asRecord, askedWhileFresh, bearerOf, errorCode, eventsSeen, got, header, L, loginAs, m, namesETag, nextLink, objective, patientAfter, responseHeader, rushedAfter, seenIds, tokenOf, unchanged, usedRefreshedToken } from "./dsl";
+import type { CourseDef, Ctx } from "./types";
+import { parseForm, parseUrl, queryValue } from "~/sim/http";
+import { DEMO_API_KEY, OAUTH_CLIENT_ID, OAUTH_REDIRECT_URI } from "~/sim/server";
+import type { Exchange } from "~/sim/session";
 
 /**
  * Advanced: the parts of an API that are about trust and manners. Logging in and tokens, API keys,
@@ -9,6 +11,27 @@ import { DEMO_API_KEY } from "~/sim/server";
  */
 
 const FORM = { "Content-Type": "application/x-www-form-urlencoded" };
+
+const AUTHORIZE = `/oauth/authorize?response_type=code&client_id=${OAUTH_CLIENT_ID}&redirect_uri=${OAUTH_REDIRECT_URI}&state=af0ifjsldkj`;
+
+/** The successful swaps of an authorization code for a token. The server checks the verifier. */
+const codeExchanges = (c: Ctx): Exchange[] => got(c, "POST", "/oauth/token", 200).filter(entry => parseForm(entry.request.body).grant_type === "authorization_code");
+
+/** True when this answer redirected back to the app with a code and the `state` that was sent. */
+function redirectsWithCode(entry: Exchange): boolean {
+    const location = responseHeader(entry, "location");
+    if (!location) return false;
+    const back = parseUrl(location);
+    return Boolean(queryValue(back, "code")) && Boolean(queryValue(back, "state"));
+}
+
+/** Seconds between the first time this address was read and a later request. */
+const since = (c: Ctx, path: string, entry: Exchange) => entry.at - (got(c, "GET", path, 200)[0]?.at ?? Infinity);
+
+/** What the Cache-Control task reads, then keeps or throws away. */
+const revalidatedBook = (c: Ctx) => got(c, "GET", "/books/1", 304).some(entry => namesETag(entry, "If-None-Match") && since(c, "/books/1", entry) >= 120);
+const refetchedStats = (c: Ctx) => got(c, "GET", "/stats", 200).some(entry => since(c, "/stats", entry) >= 120);
+const askedTooSoon = (c: Ctx) => askedWhileFresh(c, "/books/1") || askedWhileFresh(c, "/authors/1");
 
 export const advanced: CourseDef = {
     id: "advanced",
@@ -252,6 +275,79 @@ export const advanced: CourseDef = {
         },
         {
             kind: "challenge",
+            id: "oauth-pkce",
+            title: L("Log in without the password: PKCE", "Einloggen ohne Passwort: PKCE"),
+            story: L(
+                "A phone app wants to read Ada's account. It must never see her password.",
+                "Eine Handy-App will Adas Konto lesen. Ihr Passwort darf sie nie sehen.",
+            ),
+            lesson: [
+                L(
+                    "Real apps use the **authorization code flow**. The app sends your browser to the provider's authorize page, you log in there and agree, and the provider redirects back to the app with a **code**: short-lived and good for one use. The app then swaps the code for tokens at the token endpoint.",
+                    "Echte Apps benutzen den **Authorization-Code-Flow**. Die App schickt deinen Browser auf die Autorisierungsseite des Anbieters, du loggst dich dort ein und stimmst zu, und der Anbieter leitet mit einem **Code** zur App zurück: kurzlebig und nur einmal gültig. Dann tauscht die App den Code am Token-Endpunkt gegen Tokens.",
+                ),
+                L(
+                    "The code travels through the address bar, where others may see it. **PKCE** (say \"pixy\") makes a stolen code useless. First the app invents a random secret, the `code_verifier` (43 to 128 characters). The authorize request carries only its hash: `code_challenge = BASE64URL(SHA-256(code_verifier))`, with `code_challenge_method=S256`. The swap then needs the verifier itself, which only your app has.",
+                    "Der Code reist durch die Adressleiste, wo andere ihn sehen können. **PKCE** (gesprochen \"Pixie\") macht einen gestohlenen Code wertlos. Zuerst denkt sich die App ein zufälliges Geheimnis aus, den `code_verifier` (43 bis 128 Zeichen). Der Autorisierungs-Request trägt nur dessen Hash: `code_challenge = BASE64URL(SHA-256(code_verifier))`, mit `code_challenge_method=S256`. Für den Tausch braucht es dann den Verifier selbst, und den hat nur deine App.",
+                ),
+                L(
+                    "The app also sends a random `state` and checks that the same value comes back: so the redirect answers a request that the app itself started. In this practice network Ada is already logged in and agrees, so the authorize request answers with the redirect at once. A real app hashes with its own library; here `POST /tools/sha256` does it for you.",
+                    "Außerdem schickt die App ein zufälliges `state` mit und prüft, dass derselbe Wert zurückkommt: So gehört die Weiterleitung zu einem Request, den die App selbst gestartet hat. In diesem Übungsnetz ist Ada schon eingeloggt und stimmt zu, darum antwortet der Autorisierungs-Request sofort mit der Weiterleitung. Eine echte App hasht mit ihrer eigenen Bibliothek, hier erledigt das `POST /tools/sha256`.",
+                ),
+            ],
+            goal: L(
+                "Get a token with the authorization code flow and PKCE (client_id shelf-app, redirect_uri https://app.shelf.test/callback), then call /me with it.",
+                "Hol dir mit dem Authorization-Code-Flow und PKCE ein Token (client_id shelf-app, redirect_uri https://app.shelf.test/callback) und ruf damit /me auf.",
+            ),
+            hints: [
+                L(
+                    "Invent a `code_verifier`, for example `shelf-app-practice-verifier-0123456789-abcdef`. Send it as the body of `POST /tools/sha256` and copy `base64url`.",
+                    "Denk dir einen `code_verifier` aus, zum Beispiel `shelf-app-practice-verifier-0123456789-abcdef`. Schick ihn als Body von `POST /tools/sha256` und kopiere `base64url`.",
+                ),
+                L(
+                    "Add `code_challenge=…` and `code_challenge_method=S256` to the authorize request. The answer is a 302: the code is in its `Location` header.",
+                    "Ergänze im Autorisierungs-Request `code_challenge=…` und `code_challenge_method=S256`. Die Antwort ist eine 302: Der Code steht in ihrem `Location`-Header.",
+                ),
+                L(
+                    "`POST /oauth/token` with a form body: `grant_type=authorization_code&code=…&redirect_uri=https://app.shelf.test/callback&client_id=shelf-app&code_verifier=…`",
+                    "`POST /oauth/token` mit einem Formular-Body: `grant_type=authorization_code&code=…&redirect_uri=https://app.shelf.test/callback&client_id=shelf-app&code_verifier=…`",
+                ),
+                L("Then `GET /me` with `Authorization: Bearer <access_token>`.", "Dann `GET /me` mit `Authorization: Bearer <access_token>`."),
+            ],
+            docs: ["oauth-authorize", "tools-sha256", "oauth-token", "me"],
+            starter: { method: "GET", url: AUTHORIZE },
+            objectives: [
+                objective(
+                    "code",
+                    L("An authorize request with an S256 code_challenge and a state brought back a code", "Ein Autorisierungs-Request mit S256-code_challenge und state brachte einen Code zurück"),
+                    c => c.exchanges.some(entry => entry.method === "GET" && entry.path === "/oauth/authorize" && entry.status === 302 && redirectsWithCode(entry)),
+                ),
+                objective(
+                    "exchange",
+                    L("The code and its code_verifier were swapped for a token (200)", "Der Code und sein code_verifier wurden gegen ein Token getauscht (200)"),
+                    c => codeExchanges(c).length > 0,
+                ),
+                objective(
+                    "me",
+                    L("/me answered 200 to that token", "/me antwortete mit 200 auf dieses Token"),
+                    c => codeExchanges(c).some(swap => got(c, "GET", "/me", 200).some(entry => entry.id > swap.id && bearerOf(entry) === tokenOf(swap))),
+                ),
+            ],
+            solve: api => {
+                const verifier = "shelf-app-practice-verifier-0123456789-abcdef";
+                const hashed = api.send("POST", "/tools/sha256", { body: verifier });
+                const challenge = String(asRecord(hashed.json)!.base64url);
+                const redirect = api.send("GET", `${AUTHORIZE}&code_challenge=${challenge}&code_challenge_method=S256`);
+                const code = queryValue(parseUrl(responseHeader(redirect, "location")!), "code")!;
+                const swap = api.send("POST", "/oauth/token", {
+                    headers: FORM,
+                    body: `grant_type=authorization_code&code=${code}&redirect_uri=${OAUTH_REDIRECT_URI}&client_id=${OAUTH_CLIENT_ID}&code_verifier=${verifier}`,
+                });
+                api.send("GET", "/me", { headers: { Authorization: `Bearer ${tokenOf(swap)}` } });
+            },
+        },
+        {
+            kind: "challenge",
             id: "page-through",
             title: L("Read every page", "Jede Seite lesen"),
             story: L(
@@ -383,6 +479,70 @@ export const advanced: CourseDef = {
             solve: api => {
                 const first = api.send("GET", "/books/1");
                 api.send("GET", "/books/1", { headers: { "If-None-Match": responseHeader(first, "etag")! } });
+            },
+        },
+        {
+            kind: "challenge",
+            id: "cache-control",
+            title: L("Fresh or stale?", "Frisch oder veraltet?"),
+            story: L(
+                "Your app shows book 1, its author and the library's numbers. The user comes back to that screen two minutes later.",
+                "Deine App zeigt Buch 1, seinen Autor und die Zahlen der Bibliothek. Zwei Minuten später kommt der Nutzer auf diesen Bildschirm zurück.",
+            ),
+            lesson: [
+                L(
+                    "A server can say how long an answer may be reused. `Cache-Control: max-age=60` means: your copy is **fresh** for 60 seconds. While it is fresh a good client does not ask at all, which beats even a 304.",
+                    "Ein Server kann sagen, wie lange eine Antwort wiederverwendet werden darf. `Cache-Control: max-age=60` heißt: Deine Kopie ist 60 Sekunden lang **frisch**. Solange sie frisch ist, fragt ein guter Client gar nicht nach, was sogar eine 304 schlägt.",
+                ),
+                L(
+                    "After that the copy is **stale**. Do not throw it away yet: ask with `If-None-Match`. A **304** says it is still right, and it is fresh again.",
+                    "Danach ist die Kopie **veraltet**. Wirf sie noch nicht weg: Frag mit `If-None-Match` nach. Eine **304** sagt, dass sie noch stimmt, und damit ist sie wieder frisch.",
+                ),
+                L(
+                    "`no-store` means: keep no copy at all, so you fetch it in full every time. `no-cache` is different: you may keep a copy, but you must check with the server before each use. `private` allows only the user's own cache, not a shared one on the way.",
+                    "`no-store` heißt: gar keine Kopie behalten, du holst es also jedes Mal vollständig. `no-cache` ist etwas anderes: Du darfst eine Kopie behalten, musst aber vor jeder Benutzung beim Server nachfragen. `private` erlaubt nur den Cache des Nutzers selbst, keinen geteilten auf dem Weg.",
+                ),
+            ],
+            goal: L(
+                "Read /books/1, /authors/1 and /stats (key key_demo_123). Wait 2 minutes. Then bring all three up to date with only the requests that are needed.",
+                "Lies /books/1, /authors/1 und /stats (Key key_demo_123). Warte 2 Minuten. Bring dann alle drei auf den neuesten Stand, nur mit den Requests, die nötig sind.",
+            ),
+            hints: [
+                L("Look at the `Cache-Control` header of each of the three responses.", "Schau dir bei jeder der drei Responses den Header `Cache-Control` an."),
+                L("After the first three requests, press 1 min twice.", "Drücke nach den ersten drei Requests zweimal auf 1 min."),
+                L(
+                    "Book 1 (`max-age=60`) is stale: GET it with `If-None-Match`. Author 1 (`max-age=3600`) is still fresh: send nothing. /stats (`no-store`): fetch it again.",
+                    "Buch 1 (`max-age=60`) ist veraltet: GET mit `If-None-Match`. Autor 1 (`max-age=3600`) ist noch frisch: Schick nichts. /stats (`no-store`): noch einmal holen.",
+                ),
+            ],
+            docs: ["get-book", "authors", "stats"],
+            clock: true,
+            starter: { method: "GET", url: "/books/1" },
+            hidden: false,
+            objectives: [
+                objective(
+                    "read",
+                    L("Book 1, author 1 and /stats were each read (200)", "Buch 1, Autor 1 und /stats wurden je gelesen (200)"),
+                    c => ["/books/1", "/authors/1", "/stats"].every(path => got(c, "GET", path, 200).length > 0),
+                ),
+                objective("revalidated", L("After 2 minutes, book 1 was checked with If-None-Match (304)", "Nach 2 Minuten wurde Buch 1 mit If-None-Match geprüft (304)"), revalidatedBook),
+                objective("refetched", L("After 2 minutes, /stats was fetched in full again", "Nach 2 Minuten wurde /stats noch einmal vollständig geholt"), refetchedStats),
+                objective(
+                    "frugal",
+                    L("Nothing was requested while your copy of it was still fresh", "Nichts wurde angefragt, solange deine Kopie davon noch frisch war"),
+                    // Only once there was something to decide: before the first request nothing is fresh.
+                    c => revalidatedBook(c) && refetchedStats(c) && got(c, "GET", "/authors/1", 200).length > 0 && !askedTooSoon(c),
+                    askedTooSoon,
+                ),
+            ],
+            solve: api => {
+                const stats = { headers: { "X-API-Key": DEMO_API_KEY } };
+                const book = api.send("GET", "/books/1");
+                api.send("GET", "/authors/1");
+                api.send("GET", "/stats", stats);
+                api.wait(120);
+                api.send("GET", "/books/1", { headers: { "If-None-Match": responseHeader(book, "etag")! } });
+                api.send("GET", "/stats", stats);
             },
         },
         {
@@ -567,10 +727,10 @@ export const advanced: CourseDef = {
                 objective("all", L("Books 1 to 8 were each read (200)", "Die Bücher 1 bis 8 wurden je gelesen (200)"), c => [1, 2, 3, 4, 5, 6, 7, 8].every(id => got(c, "GET", `/books/${id}`, 200).length > 0)),
                 objective(
                     "polite",
-                    L("After every 429 you waited before the next request", "Nach jeder 429 hast du vor dem nächsten Request gewartet"),
+                    L("After every 429 you waited at least as long as Retry-After says", "Nach jeder 429 hast du mindestens so lange gewartet, wie Retry-After sagt"),
                     // Ticks once a 429 was met politely, or when all eight were read without ever running into the limit.
-                    c => patientAfter(c, 429, "any") || (!c.exchanges.some(entry => entry.status === 429) && [1, 2, 3, 4, 5, 6, 7, 8].every(id => got(c, "GET", `/books/${id}`, 200).length > 0)),
-                    c => rushedAfter(c, 429, "any"),
+                    c => patientAfter(c, 429) || (!c.exchanges.some(entry => entry.status === 429) && [1, 2, 3, 4, 5, 6, 7, 8].every(id => got(c, "GET", `/books/${id}`, 200).length > 0)),
+                    c => rushedAfter(c, 429),
                 ),
             ],
             solve: api => {
@@ -632,7 +792,7 @@ export const advanced: CourseDef = {
             kind: "quiz",
             id: "auth-quiz",
             title: L("Quiz: trust and reliability", "Quiz: Vertrauen und Zuverlässigkeit"),
-            story: L("Six questions to check the model in your head.", "Sechs Fragen, um das Bild in deinem Kopf zu prüfen."),
+            story: L("Eight questions to check the model in your head.", "Acht Fragen, um das Bild in deinem Kopf zu prüfen."),
             lesson: [
                 L(
                     "Authentication is who you are, authorization is what you may do. Caching, conditional requests and idempotency are about doing less work and being safe to repeat.",
@@ -699,6 +859,29 @@ export const advanced: CourseDef = {
                         { text: L("To skip the login", "Um den Login zu überspringen") },
                     ],
                     explain: L("The server answers a repeated key with the first answer, without repeating the work.", "Der Server beantwortet einen wiederholten Key mit der ersten Antwort, ohne die Arbeit zu wiederholen."),
+                },
+                {
+                    id: "pkce",
+                    prompt: L("What does PKCE protect against?", "Wovor schützt PKCE?"),
+                    options: [
+                        { text: L("A password that is too easy to guess", "Vor einem zu leicht zu erratenden Passwort") },
+                        { text: L("An access token that has expired", "Vor einem abgelaufenen Access-Token") },
+                        { text: L("Someone who got hold of the authorization code and wants tokens for it", "Vor jemandem, der den Authorization-Code abgefangen hat und Tokens dafür will"), correct: true },
+                    ],
+                    explain: L("Without the code_verifier, which never went through the address bar, the code is worth nothing.", "Ohne den code_verifier, der nie durch die Adressleiste ging, ist der Code nichts wert."),
+                },
+                {
+                    id: "max-age",
+                    prompt: L(
+                        "A minute ago you received an answer with `Cache-Control: max-age=300`. You need the data again. What does a good client do?",
+                        "Vor einer Minute hast du eine Antwort mit `Cache-Control: max-age=300` bekommen. Du brauchst die Daten wieder. Was tut ein guter Client?",
+                    ),
+                    options: [
+                        { text: L("Use the stored copy without asking the server", "Die gespeicherte Kopie benutzen, ohne den Server zu fragen"), correct: true },
+                        { text: L("Ask the server with `If-None-Match`", "Den Server mit `If-None-Match` fragen") },
+                        { text: L("Download the whole answer again", "Die ganze Antwort neu herunterladen") },
+                    ],
+                    explain: L("For 300 seconds the copy is fresh. Revalidating is for copies that have become stale.", "300 Sekunden lang ist die Kopie frisch. Nachprüfen ist für Kopien, die veraltet sind."),
                 },
             ],
         },

@@ -10,15 +10,17 @@
  */
 
 import { executeGraphQL, SCHEMA_SDL } from "./graphql";
-import { hmacSha256, shortHash } from "./hash";
+import { hmacSha256, sha256, sha256Base64Url, shortHash } from "./hash";
 import {
     API_HOST,
     API_ORIGIN,
+    buildQuery,
     isJsonContentType,
     mediaType,
     normalizeHeaders,
     parseForm,
     parseUrl,
+    queryValue,
     statusText,
     tryParseJson,
     byteLength,
@@ -34,6 +36,7 @@ import {
     type Book,
     type Delivery,
     type Genre,
+    type Incoming,
     type Loan,
     type SeedName,
     type User,
@@ -73,6 +76,10 @@ export const DEMO_API_KEY = "key_demo_123";
 export const ALLOWED_ORIGINS = ["https://shop.example", "https://app.shelf.test"] as const;
 export const WEBHOOK_EVENTS = ["book.created", "loan.created", "loan.returned"] as const;
 export const WEBHOOK_HOST = "hooks.example.com";
+/** The one app registered with the authorization server: a public client, so it has no secret. */
+export const OAUTH_CLIENT_ID = "shelf-app";
+export const OAUTH_REDIRECT_URI = "https://app.shelf.test/callback";
+export const REJECT_REASONS = ["bad_signature", "too_old", "duplicate"] as const;
 const CORS_METHODS = "GET, POST, PATCH, OPTIONS";
 const CORS_HEADERS = "Content-Type, Authorization, Idempotency-Key";
 
@@ -522,7 +529,8 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
         if (!author) return notFound("author");
         if (rest.length === 1) {
             const expand = url.query.find(([key]) => key === "expand")?.[1];
-            return json(200, expand === "books" ? { ...author, books: world.books.filter(book => book.author_id === id).map(bookView) } : author);
+            const view = expand === "books" ? { ...author, books: world.books.filter(book => book.author_id === id).map(bookView) } : author;
+            return json(200, view, { "cache-control": "max-age=3600" });
         }
         if (rest.length === 2 && rest[1] === "books") {
             return json(200, { data: world.books.filter(book => book.author_id === id).map(bookView) });
@@ -532,13 +540,14 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
 
     // ── Accounts and tokens ─────────────────────────────────────────────────
 
-    const issueToken = (user: User) => {
+    const issueToken = (user: User, code?: string) => {
         const n = world.nextIds.token++;
         const token = {
             value: `tok_u${user.id}_${n}`,
             refresh: `ref_u${user.id}_${n}`,
             userId: user.id,
             expiresAt: clock + (config.tokenTtlSec ?? 3600),
+            ...(code ? { code } : {}),
         };
         world.tokens.push(token);
         return token;
@@ -576,8 +585,8 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
             return oauthError(400, "invalid_request", "The token endpoint expects a form body: Content-Type: application/x-www-form-urlencoded.");
         }
         const form = parseForm(req.body);
-        const respond = (user: User) => {
-            const token = issueToken(user);
+        const respond = (user: User, code?: string) => {
+            const token = issueToken(user, code);
             return json(
                 200,
                 {
@@ -599,9 +608,136 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
             if (!old) return oauthError(400, "invalid_grant", "The refresh token is not valid.");
             // A refresh token works once: the old pair is retired.
             world.tokens.splice(world.tokens.indexOf(old), 1);
-            return respond(world.users.find(entry => entry.id === old.userId)!);
+            return respond(world.users.find(entry => entry.id === old.userId)!, old.code);
         }
-        return oauthError(400, "unsupported_grant_type", "grant_type must be 'password' or 'refresh_token'.");
+        if (form.grant_type === "authorization_code") {
+            // RFC 6749, 4.1.3, and the PKCE check of RFC 7636, 4.6.
+            const missing = ["code", "redirect_uri", "client_id", "code_verifier"].filter(name => !form[name]);
+            if (missing.length > 0) return oauthError(400, "invalid_request", `Missing: ${missing.join(", ")}.`);
+            if (form.client_id !== OAUTH_CLIENT_ID) return oauthError(400, "invalid_client", "There is no app with this client_id.");
+            const grant = world.codes.find(entry => entry.value === form.code);
+            if (!grant || grant.expiresAt <= clock) return oauthError(400, "invalid_grant", "The authorization code is not valid or has expired.");
+            if (grant.used) {
+                // A code presented twice may have been stolen: what it gave out stops working.
+                world.tokens = world.tokens.filter(token => token.code !== grant.value);
+                return oauthError(400, "invalid_grant", "This authorization code was already used. Start again at /oauth/authorize.");
+            }
+            if (form.redirect_uri !== grant.redirectUri) return oauthError(400, "invalid_grant", "redirect_uri is not the one the code was issued for.");
+            if (!/^[A-Za-z0-9._~-]{43,128}$/.test(form.code_verifier!)) {
+                return oauthError(400, "invalid_request", "code_verifier must be 43 to 128 characters of A-Z a-z 0-9 - . _ ~");
+            }
+            if (sha256Base64Url(form.code_verifier!) !== grant.challenge) {
+                return oauthError(400, "invalid_grant", "code_verifier does not match the code_challenge of this code.");
+            }
+            grant.used = true;
+            return respond(world.users.find(entry => entry.id === grant.userId)!, grant.value);
+        }
+        return oauthError(400, "unsupported_grant_type", "grant_type must be 'authorization_code', 'refresh_token' or 'password'.");
+    }
+
+    /**
+     * The authorization endpoint (RFC 6749, 4.1.1) with PKCE required (RFC 7636). In a browser this
+     * is the provider's login and consent page; here Ada is signed in already and approves at once.
+     */
+    function authorize(req: HttpRequest, url: ParsedUrl): Reply {
+        if (req.method !== "GET") return allow("GET", "HEAD", "OPTIONS");
+        // An unknown app or address gets no redirect: the answer must never go to an unchecked URL.
+        const refuse = (description: string) => json(400, { error: "invalid_request", error_description: description });
+        if (queryValue(url, "client_id") !== OAUTH_CLIENT_ID) return refuse(`Unknown client_id. The registered app is '${OAUTH_CLIENT_ID}'.`);
+        if (queryValue(url, "redirect_uri") !== OAUTH_REDIRECT_URI) return refuse(`redirect_uri must be exactly '${OAUTH_REDIRECT_URI}'.`);
+
+        const state = queryValue(url, "state");
+        const back = (params: [string, string][]) => {
+            const pairs: [string, string][] = state === undefined ? params : [...params, ["state", state]];
+            return reply(302, "", { location: `${OAUTH_REDIRECT_URI}?${buildQuery(pairs)}`, "cache-control": "no-store" });
+        };
+        const error = (code: string, description: string) =>
+            back([
+                ["error", code],
+                ["error_description", description],
+            ]);
+
+        const responseType = queryValue(url, "response_type");
+        if (!responseType) return error("invalid_request", "response_type=code is required.");
+        if (responseType !== "code") return error("unsupported_response_type", "Only response_type=code is supported.");
+        const challenge = queryValue(url, "code_challenge");
+        if (!challenge) return error("invalid_request", "code_challenge is required (PKCE).");
+        if (queryValue(url, "code_challenge_method") !== "S256") return error("invalid_request", "code_challenge_method must be S256.");
+        if (!/^[A-Za-z0-9_-]{43}$/.test(challenge)) {
+            return error("invalid_request", "code_challenge must be the base64url SHA-256 of the code_verifier.");
+        }
+
+        const user = world.users.find(entry => entry.id === 1) ?? world.users[0]!;
+        const code = {
+            value: `code_${shortHash(`code-${world.nextIds.code++}`)}`,
+            userId: user.id,
+            redirectUri: OAUTH_REDIRECT_URI,
+            challenge,
+            expiresAt: clock + 600,
+            used: false,
+        };
+        world.codes.push(code);
+        return back([["code", code.value]]);
+    }
+
+    // ── Hashing (what a client's or a receiver's own library would do) ──────
+
+    function tools(req: HttpRequest, rest: string[]): Reply {
+        const [tool] = rest;
+        if (rest.length !== 1 || (tool !== "sha256" && tool !== "hmac")) return notFound();
+        if (req.method !== "POST") return allow("POST", "OPTIONS");
+        // A line break left at the end when pasting is not part of the text.
+        const message = req.body.replace(/[\r\n]+$/, "");
+        if (!message) return fail(400, "empty_body", "Put the text to hash into the body.");
+        if (tool === "sha256") return json(200, { hex: sha256(message), base64url: sha256Base64Url(message) });
+        const secret = req.headers["x-secret"];
+        if (!secret) return fail(400, "missing_secret", "Send the secret key in the X-Secret header.");
+        return json(200, { signature: `sha256=${hmacSha256(secret, message)}` });
+    }
+
+    // ── The learner's own webhook receiver ──────────────────────────────────
+
+    const logged = (entry: Incoming) =>
+        [
+            `# request ${entry.id}, received at ${entry.receivedAt}`,
+            "POST /ok HTTP/1.1",
+            `Host: ${WEBHOOK_HOST}`,
+            "Content-Type: application/json",
+            `X-Shelf-Timestamp: ${entry.timestamp}`,
+            `X-Shelf-Signature: ${entry.signature}`,
+            "",
+            entry.body,
+            "",
+        ].join("\n");
+
+    function receiver(req: HttpRequest, rest: string[]): Reply {
+        const [box, idText, action] = rest;
+        if (box !== "inbox" || rest.length > 3) return notFound();
+        const asText = (entries: readonly Incoming[]) => reply(200, entries.map(logged).join("\n"), { "content-type": "text/plain; charset=utf-8" });
+        if (idText === undefined) return req.method === "GET" ? asText(world.inbox) : allow("GET", "HEAD", "OPTIONS");
+        const entry = world.inbox.find(item => String(item.id) === idText);
+        if (!entry) return notFound("request");
+        if (action === undefined) return req.method === "GET" ? asText([entry]) : allow("GET", "HEAD", "OPTIONS");
+        if (action !== "accept" && action !== "reject") return notFound();
+        if (req.method !== "POST") return allow("POST", "OPTIONS");
+        if (entry.verdict === "accepted") {
+            return fail(409, "already_processed", "You accepted this request and processed its event. That cannot be taken back.");
+        }
+        if (action === "accept") {
+            entry.verdict = "accepted";
+            delete entry.reason;
+            return json(200, { id: entry.id, verdict: entry.verdict });
+        }
+        const body = readJson(req);
+        if (!body.ok) return body.reply;
+        const { reason } = body.value;
+        if (typeof reason !== "string" || !(REJECT_REASONS as readonly string[]).includes(reason)) {
+            const issue = `must be one of: ${REJECT_REASONS.join(", ")}`;
+            return fail(422, "validation_failed", "A rejection needs a reason.", [{ field: "reason", issue }]);
+        }
+        entry.verdict = "rejected";
+        entry.reason = reason;
+        return json(200, { id: entry.id, verdict: entry.verdict, reason });
     }
 
     function me(req: HttpRequest): Reply {
@@ -729,12 +865,13 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
         if (!key) return fail(401, "missing_api_key", "Send your API key in the X-API-Key header.", undefined, { "www-authenticate": "ApiKey" });
         // A key the server does not know is a failed authentication (401), not a lack of rights (403).
         if (key !== DEMO_API_KEY) return fail(401, "invalid_api_key", "This API key is not valid.", undefined, { "www-authenticate": "ApiKey" });
-        return json(200, {
+        const counts = {
             books: world.books.length,
             authors: world.authors.length,
             members: world.users.filter(user => user.role === "member").length,
             active_loans: world.loans.filter(loan => loan.status === "active").length,
-        });
+        };
+        return json(200, counts, { "cache-control": "no-store" });
     }
 
     function emit(type: string, data: Record<string, unknown>) {
@@ -749,7 +886,9 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
     function deliver(hook: Webhook, type: string, data: Record<string, unknown>, existing?: Delivery): Delivery {
         // A redelivery is the same event again, so a receiver can recognise it by its id.
         const payload = existing?.payload ?? JSON.stringify({ id: `evt_${world.deliveries.length + 1}`, type, created_at: isoNow(), data });
-        const signature = `sha256=${hmacSha256(hook.secret, payload)}`;
+        // Every attempt is stamped and signed anew, so a receiver can turn away old requests.
+        const timestamp = clock;
+        const signature = `sha256=${hmacSha256(hook.secret, `${timestamp}.${payload}`)}`;
         const target = parseUrl(hook.url);
         let status = 0;
         if (target.host === WEBHOOK_HOST) status = target.path === "/ok" ? 200 : target.path === "/broken" ? 500 : 404;
@@ -761,6 +900,7 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
             status: delivered ? "delivered" : "failed",
             attempts: (existing?.attempts ?? 0) + (delivered ? 1 : 3),
             response_status: status,
+            timestamp,
             signature,
             payload,
             at: isoNow(),
@@ -930,7 +1070,12 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
             case "auth":
                 return rest[0] === "login" && rest.length === 1 ? login(req) : notFound();
             case "oauth":
-                return rest[0] === "token" && rest.length === 1 ? oauthToken(req) : notFound();
+                if (rest.length !== 1) return notFound();
+                return rest[0] === "token" ? oauthToken(req) : rest[0] === "authorize" ? authorize(req, url) : notFound();
+            case "tools":
+                return tools(req, rest);
+            case "receiver":
+                return receiver(req, rest);
             case "me":
                 return me(req);
             case "users":
@@ -973,8 +1118,12 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
             case "users":
                 return id ? "GET, DELETE, OPTIONS" : "GET, POST, OPTIONS";
             case "auth":
-            case "oauth":
+            case "tools":
                 return "POST, OPTIONS";
+            case "oauth":
+                return id === "authorize" ? "GET, HEAD, OPTIONS" : "POST, OPTIONS";
+            case "receiver":
+                return url.path.endsWith("/accept") || url.path.endsWith("/reject") ? "POST, OPTIONS" : "GET, HEAD, OPTIONS";
             case "graphql":
                 return id === "schema" ? "GET, OPTIONS" : "POST, OPTIONS";
             case "exports":
@@ -998,6 +1147,13 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
             server: "shelf/1.0",
             "x-request-id": `req_${String(requestCounter).padStart(4, "0")}`,
         };
+
+        // Where the authorization server sends the browser back to: the practice app's own page.
+        if (url.scheme === "https" && url.host === parseUrl(OAUTH_REDIRECT_URI).host && url.path === parseUrl(OAUTH_REDIRECT_URI).path) {
+            const text = "Your app's callback page. Read code (or error) and state from its address.";
+            const headers = { ...base, "content-type": "text/plain; charset=utf-8", "content-length": String(byteLength(text)) };
+            return { status: 200, statusText: statusText(200), headers, body: text };
+        }
 
         if (url.host && url.host !== API_HOST) {
             return {

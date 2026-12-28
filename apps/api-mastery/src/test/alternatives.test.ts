@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { ALL_LEVELS, EXAMS } from "~/content";
 import type { TaskBase } from "~/content/types";
 import { grade, startTask, type Grade } from "~/lib/grade";
-import { request } from "~/sim/http";
+import { sha256Base64Url } from "~/sim/hash";
+import { parseUrl, queryValue, request } from "~/sim/http";
 import { negotiate } from "~/sim/server";
 import { Session } from "~/sim/session";
 
@@ -330,6 +331,10 @@ describe("the simulator keeps to HTTP", () => {
         expect(allow("/webhooks/1")).toBe("GET, PATCH, DELETE, OPTIONS");
         expect(allow("/loans/1")).toBe("GET, PATCH, OPTIONS");
         expect(allow("/graphql/schema")).toBe("GET, OPTIONS");
+        expect(allow("/oauth/authorize")).toBe("GET, HEAD, OPTIONS");
+        expect(allow("/tools/hmac")).toBe("POST, OPTIONS");
+        expect(allow("/receiver/inbox")).toBe("GET, HEAD, OPTIONS");
+        expect(allow("/receiver/inbox/1/accept")).toBe("POST, OPTIONS");
         // The 405 for a method the URL does not take names the same list.
         const refused = session.send(request("GET", "/auth/login"));
         expect(refused.status).toBe(405);
@@ -385,5 +390,195 @@ describe("the simulator keeps to HTTP", () => {
         expect(ask("query Q($id: ID) { book(id: $id) { title } }").errors?.[0]?.message).toBe(
             'Variable "$id" of type "ID" used in position expecting type "ID!".',
         );
+    });
+});
+
+describe("the full Retry-After of the rate limit", () => {
+    const read = (id: number): Step => ["GET", `/books/${id}`];
+    const toTheLimit = [1, 2, 3, 4, 5, 6].map(read);
+    const rest = [read(6), read(7), read(8)];
+
+    it("takes the wait in one piece or in several", () => {
+        expect(play("rate-limit", [...toTheLimit, 10, ...rest]).complete).toBe(true);
+        expect(play("rate-limit", [...toTheLimit, 5, 5, ...rest]).complete).toBe(true);
+        expect(play("rate-limit", [...toTheLimit, 30, ...rest]).complete).toBe(true);
+    });
+
+    it("refuses a shorter wait and says the run is lost", () => {
+        for (const short of [1, 5, 9]) {
+            const result = play("rate-limit", [...toTheLimit, short, ...rest]);
+            expect(result.done[1], `after ${short} s`).toBe(false);
+            expect(result.lost, `after ${short} s`).toEqual([1]);
+        }
+        // Creeping up to the full time with requests in between is hammering too.
+        expect(play("rate-limit", [...toTheLimit, 5, read(6), 5, ...rest]).lost).toEqual([1]);
+    });
+});
+
+const VERIFIER = "0123456789012345678901234567890123456789abc";
+
+/** The authorize request with the challenge of `VERIFIER`, and the code exchange for what it returns. */
+const authorize = (
+    extra = "",
+    base = "response_type=code&client_id=shelf-app&redirect_uri=https%3A%2F%2Fapp.shelf.test%2Fcallback&state=xyz",
+): Step => [
+    "GET",
+    `/oauth/authorize?${base}&code_challenge=${sha256Base64Url(VERIFIER)}&code_challenge_method=S256${extra}`,
+];
+const codeFrom = (session: Session, index = 0) => {
+    const redirect = session.exchanges.filter(entry => entry.path === "/oauth/authorize")[index]!;
+    return queryValue(parseUrl(redirect.response.headers["location"]!), "code")!;
+};
+const swap =
+    (verifier = VERIFIER) =>
+    (session: Session): Step => [
+        "POST",
+        "/oauth/token",
+        FORM,
+        `grant_type=authorization_code&client_id=shelf-app&code=${codeFrom(session)}&redirect_uri=https://app.shelf.test/callback&code_verifier=${verifier}`,
+    ];
+const me = (session: Session): Step => ["GET", "/me", { Authorization: `Bearer ${field(session, "access_token")}` }];
+
+describe("the PKCE level", () => {
+    it("takes any verifier and state, with or without the hashing tool, the redirect followed or not", () => {
+        const result = play("oauth-pkce", [
+            authorize(),
+            session => ["GET", session.exchanges[0]!.response.headers["location"]!],
+            swap(),
+            me,
+        ]);
+        expect(result.complete).toBe(true);
+        expect(result.mistakes).toBe(0);
+    });
+
+    it("is not solved with the password grant, or without a state", () => {
+        const password = play("oauth-pkce", [
+            ["POST", "/oauth/token", FORM, "grant_type=password&username=ada%40example.com&password=pages-1"],
+            me,
+        ]);
+        expect(password.done).toEqual([false, false, false]);
+        const stateless = "response_type=code&client_id=shelf-app&redirect_uri=https://app.shelf.test/callback";
+        const result = play("oauth-pkce", [authorize("", stateless), swap(), me]);
+        expect(result.done).toEqual([false, true, true]);
+    });
+
+    it("gets no token for a wrong verifier, and none for the challenge sent as the verifier", () => {
+        expect(play("oauth-pkce", [authorize(), swap(`${VERIFIER}x`), me]).done).toEqual([true, false, false]);
+        expect(play("oauth-pkce", [authorize(), swap(sha256Base64Url(VERIFIER)), me]).done).toEqual([
+            true,
+            false,
+            false,
+        ]);
+    });
+});
+
+describe("the Cache-Control level", () => {
+    const key = { "X-API-Key": "key_demo_123" };
+    const first: Step[] = [
+        ["GET", "/books/1"],
+        ["GET", "/authors/1"],
+        ["GET", "/stats", key],
+    ];
+    const revalidate = (session: Session): Step => [
+        "GET",
+        "/books/1",
+        { "If-None-Match": session.exchanges[0]!.response.headers["etag"]! },
+    ];
+    const stats: Step = ["GET", "/stats", key];
+
+    it("takes the wait in pieces and the requests in any order", () => {
+        const result = play("cache-control", [
+            ...first.slice().reverse(),
+            60,
+            60,
+            stats,
+            session => revalidate({ exchanges: [session.exchanges[2]!] } as unknown as Session),
+        ]);
+        expect(result.complete).toBe(true);
+        expect(play("cache-control", [...first, 300, revalidate, stats]).complete).toBe(true);
+    });
+
+    it("marks the run lost when a fresh copy was asked for again", () => {
+        expect(play("cache-control", [...first, 120, revalidate, stats, ["GET", "/authors/1"]]).lost).toEqual([3]);
+        expect(play("cache-control", [...first, 30, revalidate]).lost).toEqual([3]);
+        // Once renewed by the 304, the book is fresh for another minute.
+        expect(play("cache-control", [...first, 120, revalidate, stats, revalidate]).lost).toEqual([3]);
+    });
+
+    it("wants the wait, the condition for the book and the full stats", () => {
+        expect(play("cache-control", first).done).toEqual([true, false, false, false]);
+        expect(play("cache-control", [...first, 60, revalidate, stats]).done).toEqual([true, false, false, false]);
+        expect(play("cache-control", [...first, 120, ["GET", "/books/1"], stats]).done).toEqual([
+            true,
+            false,
+            true,
+            false,
+        ]);
+        expect(play("cache-control", [...first, 120, revalidate]).done).toEqual([true, true, false, false]);
+    });
+});
+
+describe("the signature level", () => {
+    const hmac =
+        (id: number, secret = "whsec_library_demo") =>
+        (session: Session): Step => {
+            const entry = session.world.inbox[id - 1]!;
+            return [
+                "POST",
+                "/tools/hmac",
+                { "X-Secret": secret, "Content-Type": "text/plain" },
+                `${entry.timestamp}.${entry.body}`,
+            ];
+        };
+    const accept = (id: number): Step => ["POST", `/receiver/inbox/${id}/accept`];
+    const reject = (id: number, reason: string): Step => [
+        "POST",
+        `/receiver/inbox/${id}/reject`,
+        JSON_TYPE,
+        `{"reason":"${reason}"}`,
+    ];
+    const others = [reject(2, "too_old"), reject(3, "bad_signature")];
+
+    it("takes either delivery of the genuine event as the one to keep, in any order", () => {
+        expect(play("webhook-verify", [...others, reject(1, "duplicate"), hmac(4), accept(4)]).complete).toBe(true);
+    });
+
+    it("lets a rejection be corrected, but not an acceptance", () => {
+        const corrected = play("webhook-verify", [
+            reject(2, "bad_signature"),
+            hmac(1),
+            accept(1),
+            reject(4, "duplicate"),
+            ...others,
+        ]);
+        expect(corrected.complete).toBe(true);
+        const session = startTask(task("webhook-verify"));
+        session.send(request("POST", "/receiver/inbox/3/accept"));
+        expect(
+            session.send(request("POST", "/receiver/inbox/3/reject", JSON_TYPE, '{"reason":"bad_signature"}')).status,
+        ).toBe(409);
+    });
+
+    it("is lost by trusting the forged, the old, the second or an unchecked request", () => {
+        expect(play("webhook-verify", [accept(3)]).lost).toEqual([0, 3]);
+        expect(play("webhook-verify", [hmac(2), accept(2)]).lost).toEqual([4]);
+        expect(play("webhook-verify", [hmac(1), accept(1), accept(4)]).lost).toEqual([1, 2]);
+        expect(play("webhook-verify", [accept(1), reject(4, "duplicate"), ...others]).lost).toEqual([0]);
+        expect(play("webhook-verify", [hmac(1, "guess"), accept(1)]).lost).toEqual([0]);
+        // Computing it afterwards is not verifying before acting.
+        expect(play("webhook-verify", [accept(1), hmac(1)]).lost).toEqual([0]);
+    });
+
+    it("does not take rejecting everything, or the wrong reasons", () => {
+        const all = play("webhook-verify", [reject(1, "duplicate"), ...others, reject(4, "duplicate")]);
+        expect(all.done).toEqual([false, false, false, true, true]);
+        const swapped = play("webhook-verify", [
+            hmac(1),
+            accept(1),
+            reject(2, "duplicate"),
+            reject(3, "too_old"),
+            reject(4, "too_old"),
+        ]);
+        expect(swapped.done).toEqual([true, true, false, false, false]);
     });
 });

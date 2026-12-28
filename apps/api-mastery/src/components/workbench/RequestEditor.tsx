@@ -12,7 +12,7 @@ import { TabBar } from "./Tabs";
 
 type EditorTab = "params" | "headers" | "body" | "raw";
 
-const HEADER_NAMES = ["Accept", "Authorization", "Content-Type", "If-Match", "If-None-Match", "Idempotency-Key", "Origin", "Access-Control-Request-Method", "X-API-Key"];
+const HEADER_NAMES = ["Accept", "Authorization", "Content-Type", "If-Match", "If-None-Match", "Idempotency-Key", "Origin", "Access-Control-Request-Method", "X-API-Key", "X-Secret"];
 
 const fieldClass =
     "bg-gm-void border-gm-line text-gm-ink placeholder:text-gm-ink-dim focus-visible:outline-gm-cyan min-h-10 w-full rounded-xl border-2 px-3 font-[family-name:var(--font-code)] text-sm focus-visible:outline-3 focus-visible:outline-offset-2";

@@ -213,6 +213,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 parts: [
                     ["max-age=3600", L("Fresh for an hour", "Eine Stunde frisch")],
                     ["no-store", L("Never keep it (private data)", "Nie speichern (private Daten)")],
+                    ["no-cache", L("Keep it, but check with the server before each use", "Speichern, aber vor jeder Benutzung beim Server nachfragen")],
                     ["private / public", L("Only the browser / shared caches too", "Nur der Browser / auch geteilte Caches")],
                     ["stale-while-revalidate=60", L("Serve old, refresh in the background", "Altes ausliefern, im Hintergrund erneuern")],
                 ],
@@ -240,10 +241,11 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("The server calls you when something happens, instead of you polling.", "Der Server ruft dich an, wenn etwas passiert, statt dass du abfragst."),
                 parts: [
                     [L("Signature header", "Signatur-Header"), L("Verify it (HMAC) before you trust the body", "Prüfe die Signatur (HMAC), bevor du dem Body traust")],
+                    [L("Signed timestamp", "Signierter Zeitstempel"), L("Reject old requests: it stops replays", "Lehne alte Requests ab: das stoppt Replays")],
                     [L("Respond 2xx fast", "Schnell mit 2xx antworten"), L("Do the work afterwards, or it is retried", "Arbeite danach, sonst wird wiederholt")],
                     [L("Dedupe by event id", "Doppelte an der Ereignis-ID erkennen"), L("Deliveries can repeat", "Zustellungen können sich wiederholen")],
                 ],
-                examples: [["expected = hmac(secret, raw_body)\nassert compare_digest(expected, signature)", L("Compare in constant time", "In konstanter Zeit vergleichen")]],
+                examples: [["expected = hmac(secret, timestamp + \".\" + raw_body)\nassert compare_digest(expected, signature)\nassert now - int(timestamp) <= 300", L("Compare in constant time", "In konstanter Zeit vergleichen")]],
             },
             {
                 id: "graphql",

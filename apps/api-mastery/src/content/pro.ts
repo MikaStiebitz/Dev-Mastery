@@ -1,5 +1,6 @@
-import { asRecord, got, header, L, loginAs, m, objective, responseHeader, same } from "./dsl";
+import { asRecord, got, header, L, loginAs, m, objective, responseHeader, same, sent } from "./dsl";
 import type { CourseDef, Ctx } from "./types";
+import { RECEIVER_SECRET } from "~/sim/world";
 import type { Exchange } from "~/sim/session";
 
 /**
@@ -27,6 +28,21 @@ const titlesWhere = (c: Ctx, keep: (genre: string) => boolean) =>
         .sort();
 
 const sameTitles = (a: string[], b: string[]) => a.length === b.length && a.every((title, index) => title === b[index]);
+
+/** The receiver's inbox (world.ts): 1 and 4 are the same genuine event, 2 is old, 3 was changed. */
+const incoming = (c: Ctx, id: number) => c.world.inbox.find(entry => entry.id === id)!;
+const acceptedGenuine = (c: Ctx) => [1, 4].filter(id => incoming(c, id).verdict === "accepted").length;
+const refusedAs = (c: Ctx, id: number, reason: string) => incoming(c, id).verdict === "rejected" && incoming(c, id).reason === reason;
+
+/** True when every acceptance came after the learner had computed exactly the signature it carried. */
+function acceptedOnlyChecked(c: Ctx): boolean {
+    return sent(c, "POST", /^\/receiver\/inbox\/\d+\/accept$/)
+        .filter(accept => accept.status === 200)
+        .every(accept => {
+            const signature = incoming(c, Number(accept.path.split("/")[3])).signature;
+            return got(c, "POST", "/tools/hmac", 200).some(entry => entry.id < accept.id && asRecord(entry.json)?.signature === signature);
+        });
+}
 
 export const pro: CourseDef = {
     id: "pro",
@@ -269,14 +285,95 @@ export const pro: CourseDef = {
             },
         },
         {
+            kind: "challenge",
+            id: "webhook-verify",
+            title: L("Check the signature", "Prüf die Signatur"),
+            story: L(
+                "Four requests arrived at your receiver, and all claim to come from the library. Not all of them should be believed.",
+                "Vier Requests sind bei deinem Empfänger angekommen, und alle behaupten, von der Bibliothek zu kommen. Nicht allen solltest du glauben.",
+            ),
+            lesson: [
+                L(
+                    "A receiver is a public address: anyone can POST to it. So each delivery is signed. `X-Shelf-Timestamp` says when it was sent (in seconds since 1970), and `X-Shelf-Signature` holds `sha256=` plus an **HMAC-SHA-256** of `timestamp.body`, keyed with your secret. An **HMAC** is a fingerprint of a text that only someone with the secret key can compute.",
+                    "Ein Empfänger ist eine öffentliche Adresse: Jeder kann an ihn POSTen. Deshalb ist jede Zustellung signiert. `X-Shelf-Timestamp` sagt, wann sie gesendet wurde (in Sekunden seit 1970), und `X-Shelf-Signature` enthält `sha256=` plus ein **HMAC-SHA-256** von `timestamp.body`, mit deinem Secret als Schlüssel. Ein **HMAC** ist ein Fingerabdruck eines Textes, den nur berechnen kann, wer den geheimen Schlüssel hat.",
+                ),
+                L(
+                    "To verify, take the timestamp, a dot, and the body exactly as it arrived, character for character. Compute the HMAC with your secret and compare it with the header (real code compares in constant time). If they differ, refuse it as `bad_signature`.",
+                    "Zum Prüfen nimmst du den Zeitstempel, einen Punkt und den Body genau so, wie er ankam, Zeichen für Zeichen. Berechne den HMAC mit deinem Secret und vergleiche ihn mit dem Header (echter Code vergleicht in konstanter Zeit). Weichen sie ab, lehne mit `bad_signature` ab.",
+                ),
+                L(
+                    "A correct signature is not enough: someone who recorded a real request can send it again, a **replay**. So refuse a request that arrives more than 5 minutes (300 seconds) after its timestamp, as `too_old`. The timestamp is signed, so nobody can freshen it. Inside those 5 minutes the event's `id` protects you: the same id again is a `duplicate`.",
+                    "Eine richtige Signatur reicht nicht: Wer einen echten Request mitgeschnitten hat, kann ihn noch einmal senden, ein **Replay**. Lehne deshalb einen Request, der mehr als 5 Minuten (300 Sekunden) nach seinem Zeitstempel ankommt, mit `too_old` ab. Der Zeitstempel ist mitsigniert, also kann ihn niemand auffrischen. Innerhalb dieser 5 Minuten schützt dich die `id` des Ereignisses: Dieselbe ID noch einmal ist ein `duplicate`.",
+                ),
+            ],
+            goal: L(
+                "Your secret is `whsec_library_demo`. Read the requests in /receiver/inbox, accept the genuine, fresh event exactly once, and reject every other request with the right reason.",
+                "Dein Secret ist `whsec_library_demo`. Lies die Requests in /receiver/inbox, nimm das echte, frische Ereignis genau einmal an und lehne jeden anderen Request mit dem richtigen Grund ab.",
+            ),
+            hints: [
+                L(
+                    "`POST /tools/hmac` computes the HMAC: header `X-Secret: whsec_library_demo`, and as the body the timestamp, a dot and the request's body line.",
+                    "`POST /tools/hmac` berechnet den HMAC: Header `X-Secret: whsec_library_demo` und als Body den Zeitstempel, einen Punkt und die Body-Zeile des Requests.",
+                ),
+                L("Compare the result with `X-Shelf-Signature` before you accept anything.", "Vergleiche das Ergebnis mit `X-Shelf-Signature`, bevor du irgendetwas annimmst."),
+                L(
+                    "Subtract `X-Shelf-Timestamp` from the time of arrival: more than 300 is `too_old`. An event id you have accepted already is a `duplicate`.",
+                    "Zieh `X-Shelf-Timestamp` von der Ankunftszeit ab: mehr als 300 ist `too_old`. Eine Ereignis-ID, die du schon angenommen hast, ist ein `duplicate`.",
+                ),
+                L(
+                    "`POST /receiver/inbox/1/accept`, or `POST /receiver/inbox/2/reject` with `{ \"reason\": \"…\" }`.",
+                    "`POST /receiver/inbox/1/accept` oder `POST /receiver/inbox/2/reject` mit `{ \"reason\": \"…\" }`.",
+                ),
+            ],
+            docs: ["receiver", "tools-hmac"],
+            starter: { method: "GET", url: "/receiver/inbox" },
+            hidden: false,
+            objectives: [
+                objective(
+                    "checked",
+                    L("You computed the matching signature before accepting an event", "Du hast die passende Signatur berechnet, bevor du ein Ereignis angenommen hast"),
+                    c => acceptedGenuine(c) > 0 && acceptedOnlyChecked(c),
+                    c => !acceptedOnlyChecked(c),
+                ),
+                objective("once", L("The genuine, fresh event was accepted exactly once", "Das echte, frische Ereignis wurde genau einmal angenommen"), c => acceptedGenuine(c) === 1, c => acceptedGenuine(c) > 1),
+                objective(
+                    "copy",
+                    L("Its second delivery was rejected as duplicate", "Seine zweite Zustellung wurde als duplicate abgelehnt"),
+                    c => acceptedGenuine(c) === 1 && (refusedAs(c, 1, "duplicate") || refusedAs(c, 4, "duplicate")),
+                    c => acceptedGenuine(c) > 1,
+                ),
+                objective(
+                    "changed",
+                    L("The changed request was rejected as bad_signature", "Der veränderte Request wurde als bad_signature abgelehnt"),
+                    c => refusedAs(c, 3, "bad_signature"),
+                    c => incoming(c, 3).verdict === "accepted",
+                ),
+                objective(
+                    "old",
+                    L("The replayed old request was rejected as too_old", "Der erneut gesendete alte Request wurde als too_old abgelehnt"),
+                    c => refusedAs(c, 2, "too_old"),
+                    c => incoming(c, 2).verdict === "accepted",
+                ),
+            ],
+            solve: api => {
+                api.send("GET", "/receiver/inbox");
+                const genuine = api.world.inbox[0]!;
+                api.send("POST", "/tools/hmac", { headers: { "X-Secret": RECEIVER_SECRET }, body: `${genuine.timestamp}.${genuine.body}` });
+                api.send("POST", "/receiver/inbox/1/accept");
+                api.send("POST", "/receiver/inbox/2/reject", { json: { reason: "too_old" } });
+                api.send("POST", "/receiver/inbox/3/reject", { json: { reason: "bad_signature" } });
+                api.send("POST", "/receiver/inbox/4/reject", { json: { reason: "duplicate" } });
+            },
+        },
+        {
             kind: "quiz",
             id: "webhooks-quiz",
             title: L("Quiz: webhooks", "Quiz: Webhooks"),
             story: L("Anyone on the internet can POST to your receiver. How do you know it is the library?", "Jeder im Internet kann an deinen Empfänger POSTen. Woher weißt du, dass es die Bibliothek ist?"),
             lesson: [
                 L(
-                    "Each delivery carries a **signature**: `sha256=` plus an **HMAC-SHA-256** of the exact payload, keyed with your webhook's secret. You compute the same HMAC over the body you received. If it matches, the sender knew the secret and the body was not changed on the way. If it does not, throw the request away.",
-                    "Jede Zustellung trägt eine **Signatur**: `sha256=` plus ein **HMAC-SHA-256** des exakten Payloads, mit dem Secret deines Webhooks als Schlüssel. Du berechnest denselben HMAC über den empfangenen Body. Stimmt er überein, kannte der Absender das Secret und der Body wurde unterwegs nicht verändert. Stimmt er nicht, wirf den Request weg.",
+                    "Each delivery carries a **signature**: `sha256=` plus an **HMAC-SHA-256** of its timestamp, a dot and the exact payload, keyed with your webhook's secret. You compute the same HMAC over what you received. If it matches, the sender knew the secret and nothing was changed on the way. If it does not, throw the request away.",
+                    "Jede Zustellung trägt eine **Signatur**: `sha256=` plus ein **HMAC-SHA-256** aus ihrem Zeitstempel, einem Punkt und dem exakten Payload, mit dem Secret deines Webhooks als Schlüssel. Du berechnest denselben HMAC über das Empfangene. Stimmt er überein, kannte der Absender das Secret und unterwegs wurde nichts verändert. Stimmt er nicht, wirf den Request weg.",
                 ),
                 L(
                     "An **HMAC** is a fingerprint of a text that can only be computed with a secret key. Without the secret nobody can make one that fits.",
@@ -323,6 +420,16 @@ export const pro: CourseDef = {
                         { text: L("In every URL you share", "In jeder URL, die du teilst") },
                     ],
                     explain: L("Whoever has the secret can forge signatures.", "Wer das Secret hat, kann Signaturen fälschen."),
+                },
+                {
+                    id: "why-timestamp",
+                    prompt: L("Why is the timestamp part of what is signed?", "Warum wird der Zeitstempel mitsigniert?"),
+                    options: [
+                        { text: L("So events arrive in the right order", "Damit Ereignisse in der richtigen Reihenfolge ankommen") },
+                        { text: L("So nobody can give a recorded request a new time and send it again", "Damit niemand einem mitgeschnittenen Request eine neue Zeit geben und ihn erneut senden kann"), correct: true },
+                        { text: L("So the signature becomes longer", "Damit die Signatur länger wird") },
+                    ],
+                    explain: L("A changed timestamp breaks the signature, and an unchanged old one is refused as too old.", "Ein geänderter Zeitstempel passt nicht mehr zur Signatur, und ein unveränderter alter wird als zu alt abgelehnt."),
                 },
                 {
                     id: "polling-vs-hook",
