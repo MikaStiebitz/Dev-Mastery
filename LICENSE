@@ -2,7 +2,7 @@
 
 Copyright (c) 2025-2026 Mika Stiebitz (Mikkon Studios)
 
-Permission is hereby granted to use, copy, and modify a copy of this code/software and associated documentation (the "Software"), subject to the following conditions:
+Permission is hereby granted to use, copy, and modify a copy of this code/software, associated documentation and learning content (together the "Software"), subject to the following conditions. The learning content is part of the Software and includes courses, lessons, levels, exercises and their solutions, exam tasks, texts, translations, images, graphics and audio.
 
 1. The Software may be downloaded, used, and modified for private, non-commercial purposes.
 
@@ -10,6 +10,18 @@ Permission is hereby granted to use, copy, and modify a copy of this code/softwa
 
 3. Integration of the Software or parts thereof into other applications or projects that are made publicly available requires explicit written permission from the copyright holder.
 
-4. This copyright notice and permission notice shall be included in all copies or substantial portions of the Software.
+4. Publishing the Software or parts of it, or making them available to others, requires explicit written permission from the copyright holder. This applies to unchanged and to changed copies, whether they are offered for a fee or free of charge. It includes re-uploading courses, exercises, texts or images to another website, repository, app or learning platform.
+
+5. This copyright notice and permission notice shall be included in all copies or substantial portions of the Software.
+
+The conditions above do not restrict:
+
+- forks of this repository on GitHub, to the extent GitHub's Terms of Service allow them (viewing and forking through GitHub's own features);
+- sharing your own solutions, your certificates and the share cards the apps create;
+- showing the apps in videos, streams, screenshots or articles;
+- contributions sent back to this repository;
+- what mandatory law allows in any case.
+
+Third-party material in this repository stays under its own licences.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

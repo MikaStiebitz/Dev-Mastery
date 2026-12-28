@@ -92,12 +92,19 @@ function TermsDe() {
                 kann sie jeder an dieselbe Adresse.
             </p>
 
-            <h2>4. Konto und Dauer</h2>
+            <h2>4. Konto, Dauer und Nutzung</h2>
             <p>
                 Pro gehört zu dem Konto, mit dem du kaufst, und gilt auf jedem Gerät, auf dem du angemeldet bist. Es ist
                 nicht übertragbar. Pro gilt ohne zeitliche Begrenzung, solange Dev Mastery betrieben wird. Sollten wir
                 Dev Mastery einstellen, kündigen wir das mindestens drei Monate vorher auf dieser Seite und, wenn du
                 eine E-Mail-Adresse hinterlegt hast, per E-Mail an.
+            </p>
+            <p>
+                Pro ist für dich persönlich, gib deinen Zugang nicht an andere weiter. Kurse, Aufgaben, Musterlösungen,
+                Prüfungen, Texte und Bilder darfst du zum eigenen Lernen nutzen, aber nicht weitergeben, veröffentlichen
+                oder verkaufen, auch nicht verändert und auch nicht kostenlos. Deine Zertifikate, deine eigenen Lösungen
+                und die Teilen-Karten aus den Apps darfst du natürlich zeigen und teilen. Was das Gesetz ohnehin
+                erlaubt, bleibt erlaubt.
             </p>
             <p>
                 Löschst du dein Konto, endet auch Pro. Die Kaufbelege bewahren wir aus Steuergründen auf, siehe{" "}
@@ -248,12 +255,19 @@ function TermsEn() {
                 <Mail />. Anyone can report it to the same address.
             </p>
 
-            <h2>4. Account and duration</h2>
+            <h2>4. Account, duration and use</h2>
             <p>
                 Pro belongs to the account you buy it with and works on every device where you are signed in. It cannot
                 be transferred. Pro has no time limit and lasts as long as Dev Mastery runs. Should we shut Dev Mastery
                 down, we announce it at least three months ahead on this page and, if you added an email address, by
                 email.
+            </p>
+            <p>
+                Pro is for you personally; do not pass your access on to others. You may use courses, exercises, model
+                solutions, exams, texts and images for your own learning, but you may not pass them on, publish or sell
+                them, not changed and not for free either. You are of course welcome to show and share your
+                certificates, your own solutions and the share cards from the apps. Whatever the law allows anyway stays
+                allowed.
             </p>
             <p>
                 Deleting your account ends Pro too. We keep the purchase records for tax reasons, see{" "}
