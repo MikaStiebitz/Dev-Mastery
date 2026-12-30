@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pickBrowserVoice, voiceScore } from "../src/voice/browserVoice";
 import { detectLanguage, GREETINGS, SPOKEN_LANGUAGES } from "../src/voice/languages";
 import { resetVoiceSettingsForTests, updateVoiceSettings, voiceSettings } from "../src/voice/settings";
-import { createSpeaker, stopSpeaking } from "../src/voice/speaker";
+import { kokoro, supertonic, parakeetUnderstands, utterances } from "../src/voice/naturalVoice";
+import { createSpeaker, stopSpeaking, speechModel } from "../src/voice/speaker";
 import { SentenceCutter, speakableText, speechChunks } from "../src/voice/text";
 
 /** What the tutor says aloud: in which voice, in which language, and cut into which sentences. */
@@ -237,6 +238,8 @@ describe("voice settings", () => {
         expect(voiceSettings()).toEqual({
             engine: "browser",
             naturalVoice: 0,
+            kokoroVoice: 0,
+            parakeet: false,
             browserVoices: {},
             rate: 1,
             listen: null,
@@ -247,4 +250,27 @@ describe("voice settings", () => {
 
 it("greets in every language on offer, and recognises it", () => {
     for (const [code] of SPOKEN_LANGUAGES) expect(detectLanguage(GREETINGS[code]!, code)).toBe(code);
+});
+
+it("remembers local recognition and routes speech to a compatible model", () => {
+    updateVoiceSettings({ engine: "kokoro", kokoroVoice: 2, parakeet: true });
+    resetVoiceSettingsForTests();
+    expect(voiceSettings()).toMatchObject({ engine: "kokoro", kokoroVoice: 2, parakeet: true });
+    expect(speechModel("en-GB")).toBe(kokoro);
+    expect(speechModel("zh-CN")).toBe(kokoro);
+    expect(speechModel("de-AT")).toBe(supertonic);
+    expect(speechModel("fa")).toBeNull();
+    expect(parakeetUnderstands("de-CH")).toBe(true);
+    expect(parakeetUnderstands("tr")).toBe(false);
+    expect(SPOKEN_LANGUAGES.filter(([code]) => parakeetUnderstands(code))).toHaveLength(25);
+});
+
+it("removes long silences and separates a long interview answer only at a pause", () => {
+    const samples = new Float32Array(24 * 16000);
+    expect(utterances(samples)).toEqual([]);
+    samples.fill(0.03, 4 * 16000, 17 * 16000);
+    samples.fill(0.04, 18 * 16000, 22 * 16000);
+    const clips = utterances(samples);
+    expect(clips.map(clip => clip.length)).toEqual([13 * 16000 + 6400, 4 * 16000 + 6400]);
+    expect(clips[0]![3200]).toBeCloseTo(0.24);
 });

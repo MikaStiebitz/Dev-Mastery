@@ -7,11 +7,15 @@ import { AudioLines, Languages, Lock, MessageSquareText, Square, Volume2 } from 
 import { Button } from "@mastery/ui/button";
 import { cn } from "@mastery/ui/cn";
 
+import { canRecord } from "../../speech";
 import { AI_SESSION_TURNS } from "../../ai";
 import type { AiStringKey, AiTranslate } from "../../aiStrings";
-import { NATURAL_VOICES, naturalVoiceSpeaks, useNaturalVoiceState } from "../../voice/naturalVoice";
+import { languageName } from "../../voice/languages";
+import { NATURAL_VOICES, kokoro, kokoroVoices, parakeetUnderstands, supertonic } from "../../voice/naturalVoice";
+import { speechModel } from "../../voice/speaker";
 import { useVoiceSettings } from "../../voice/settings";
 import { speakableText } from "../../voice/text";
+import { InterviewSetup } from "./InterviewSetup";
 import { NaturalVoiceOffer } from "./NaturalVoice";
 import { ListenLanguage, useTalkLanguage } from "./parts";
 import type { Conversation } from "./useConversation";
@@ -54,11 +58,17 @@ export function TalkView({
     const { language, t, trial } = tutor;
     const { session } = conversation;
     /** What is spoken here, by both sides. */
-    const spoken = useTalkLanguage(language);
+    const preferred = useTalkLanguage(language);
     const [purpose, setPurpose] = useState<Purpose>(session?.kind ?? "free");
-    const talk = useTalk(tutor, conversation, spoken, active);
+    const [interviewLanguage, setInterviewLanguage] = useState<string | null>(null);
+    const spoken = session?.interview?.language ?? (purpose === "interview" ? interviewLanguage : null) ?? preferred;
+    const local = useVoiceSettings().parakeet && !trial && parakeetUnderstands(spoken);
+    const [autoLanguage, setAutoLanguage] = useState(false);
+    const talk = useTalk(tutor, conversation, spoken, active, autoLanguage && !trial && !local);
+    const canChooseAutomatic = !trial && !local && canRecord();
     const { running, phase, heard, notice } = talk;
     const label = t(phase === "speaking" && talk.handsFree ? "talkInterrupt" : PHASE_LABEL[phase]);
+    const actionLabel = t(phase === "thinking" ? "talkSpeaking" : PHASE_LABEL[phase]);
 
     // Between two turns the whole answer stands there, for whoever wants to read it again.
     const lastEntry = conversation.entries.at(-1);
@@ -66,6 +76,7 @@ export function TalkView({
     const resting = phase === "idle" && lastAnswer !== "";
     const caption = resting ? lastAnswer : talk.caption;
     const locked = (id: Purpose) => trial && id !== "free";
+    const setupInterview = !running && !session && purpose === "interview" && !trial;
 
     if (!talk.available) {
         return <p className="text-gm-ink-soft flex-1 px-4 py-4 text-sm leading-relaxed">{t("talkNoMic")}</p>;
@@ -108,7 +119,7 @@ export function TalkView({
                 )}
                 {running ? (
                     <div className="flex flex-1 flex-col items-center justify-center gap-4 py-4">
-                        <Orb phase={phase} level={talk.level} label={label} small={resting} onTap={talk.tap} />
+                        <Orb phase={phase} level={talk.level} label={actionLabel} small={resting} onTap={talk.tap} />
                         <p className="text-gm-ink text-sm font-semibold" role="status">
                             {label}
                         </p>
@@ -117,8 +128,37 @@ export function TalkView({
                 ) : (
                     <div className="space-y-4">
                         {heard ? words : <p className="text-gm-ink-soft text-sm leading-relaxed">{t("talkIntro")}</p>}
-                        <TalkSettings language={language} spoken={spoken} t={t} onVoiceSettings={onVoiceSettings} />
-                        {active && !trial && <NaturalVoiceOffer language={spoken} t={t} />}
+                        <TalkSettings
+                            language={language}
+                            spoken={spoken}
+                            local={local}
+                            languageMode={
+                                setupInterview || (autoLanguage && !local)
+                                    ? "hidden"
+                                    : session?.interview
+                                      ? "fixed"
+                                      : "select"
+                            }
+                            t={t}
+                            onVoiceSettings={onVoiceSettings}
+                        />
+                        {canChooseAutomatic && (
+                            <label className="border-gm-line flex cursor-pointer items-start gap-2.5 border-b px-1 pb-3 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={autoLanguage}
+                                    onChange={event => setAutoLanguage(event.target.checked)}
+                                    className="accent-gm-lime focus-visible:outline-gm-cyan mt-1 size-4 shrink-0"
+                                />
+                                <span className="text-gm-ink">
+                                    {t("talkAutoLanguage")}
+                                    <span className="text-gm-ink-dim mt-1 block text-xs leading-relaxed">
+                                        {t("talkAutoLanguageNote")}
+                                    </span>
+                                </span>
+                            </label>
+                        )}
+                        {active && !trial && <NaturalVoiceOffer key={spoken} language={spoken} t={t} />}
                         {!session && (
                             <fieldset className="space-y-2">
                                 <legend className="text-gm-ink pb-2 text-sm font-semibold">{t("talkPurpose")}</legend>
@@ -126,8 +166,8 @@ export function TalkView({
                                     <label
                                         key={id}
                                         className={cn(
-                                            "border-gm-line bg-gm-void has-focus-visible:outline-gm-cyan hover:border-gm-grape-hi flex cursor-pointer items-start gap-2.5 rounded-xl border-2 px-3 py-2 transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2",
-                                            purpose === id && "border-gm-grape-hi bg-gm-deep",
+                                            "has-focus-visible:outline-gm-cyan hover:bg-gm-deep flex cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 motion-reduce:transition-none",
+                                            purpose === id && "bg-gm-deep",
                                         )}>
                                         <input
                                             type="radio"
@@ -151,6 +191,15 @@ export function TalkView({
                                 ))}
                             </fieldset>
                         )}
+                        {setupInterview && (
+                            <InterviewSetup
+                                t={t}
+                                language={spoken}
+                                onLanguageChange={setInterviewLanguage}
+                                disabled={conversation.busy || !tutor.affordable("session")}
+                                onStart={interview => talk.begin("interview", interview)}
+                            />
+                        )}
                     </div>
                 )}
             </div>
@@ -161,8 +210,12 @@ export function TalkView({
                         {notice}
                     </p>
                 )}
-                {!running && (
-                    <Button type="button" className="w-full" onClick={() => talk.begin(purpose)}>
+                {!running && !setupInterview && (
+                    <Button
+                        type="button"
+                        className="w-full"
+                        onClick={() => talk.begin(purpose)}
+                        disabled={conversation.busy}>
                         <AudioLines className="h-4 w-4" aria-hidden="true" />
                         {t("talkStart")}
                     </Button>
@@ -195,36 +248,51 @@ export function TalkView({
 function TalkSettings({
     language,
     spoken,
+    languageMode,
+    local,
     t,
     onVoiceSettings,
 }: {
     language: string;
     spoken: string;
+    local: boolean;
+    languageMode: "select" | "fixed" | "hidden";
     t: AiTranslate;
     onVoiceSettings(): void;
 }) {
-    const { engine, naturalVoice } = useVoiceSettings();
-    const { phase } = useNaturalVoiceState();
-    const natural =
-        engine === "natural" &&
-        naturalVoiceSpeaks(spoken) &&
-        phase !== "absent" &&
-        phase !== "unsupported" &&
-        phase !== "failed";
+    const { naturalVoice, kokoroVoice } = useVoiceSettings();
+    supertonic.useState();
+    kokoro.useState();
+    const model = speechModel(spoken);
+    const voice =
+        model === kokoro
+            ? "Kokoro · " + kokoroVoices(spoken)[kokoroVoice]
+            : model === supertonic
+              ? "Supertonic · " + NATURAL_VOICES[naturalVoice]
+              : t("browserTitle");
     return (
         <div className="border-gm-line bg-gm-void divide-gm-line divide-y-2 rounded-2xl border-2">
-            <div className="space-y-1 px-3 py-2">
-                <div className="flex items-center gap-2.5">
-                    <Languages className="text-gm-gold h-4 w-4 shrink-0" aria-hidden="true" />
-                    <p className="text-gm-ink min-w-0 flex-1 text-sm font-semibold">{t("talkLanguage")}</p>
-                    <ListenLanguage language={language} t={t} />
+            {languageMode !== "hidden" && (
+                <div className="space-y-1 px-3 py-2">
+                    <div className="flex items-center gap-2.5">
+                        <Languages className="text-gm-gold h-4 w-4 shrink-0" aria-hidden="true" />
+                        <p className="text-gm-ink min-w-0 flex-1 text-sm font-semibold">{t("talkLanguage")}</p>
+                        {languageMode === "select" ? (
+                            <ListenLanguage language={language} t={t} />
+                        ) : (
+                            <span className="text-gm-ink-soft text-xs" lang={spoken}>
+                                {languageName(spoken)}
+                            </span>
+                        )}
+                    </div>
+                    <p className="text-gm-ink-dim ps-6.5 text-xs leading-relaxed">{t("talkLanguageText")}</p>
                 </div>
-                <p className="text-gm-ink-dim ps-6.5 text-xs leading-relaxed">{t("talkLanguageText")}</p>
-            </div>
+            )}
             <div className="flex items-center gap-2.5 py-1 ps-3 pe-1">
                 <Volume2 className="text-gm-gold h-4 w-4 shrink-0" aria-hidden="true" />
                 <p className="text-gm-ink min-w-0 flex-1 text-sm font-semibold">
-                    {natural ? `${t("naturalTitle")} (${NATURAL_VOICES[naturalVoice]})` : t("browserTitle")}
+                    {voice}
+                    {local && <span className="text-gm-lime block text-xs">Parakeet V3</span>}
                 </p>
                 <Button type="button" variant="ghost" size="sm" onClick={onVoiceSettings}>
                     {t("voiceChange")}

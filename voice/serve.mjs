@@ -23,7 +23,10 @@ const headers = (await readFile(join(dist, "_headers"), "utf8"))
     .filter(line => /^\s+\S+:/.test(line))
     .map(line => {
         const [name, ...value] = line.trim().split(": ");
-        return [name, value.join(": ").replace("frame-ancestors", "frame-ancestors http://localhost:*")];
+        return [
+            name,
+            value.join(": ").replace("frame-ancestors", "frame-ancestors http://localhost:* http://127.0.0.1:*"),
+        ];
     });
 
 createServer(async (request, response) => {

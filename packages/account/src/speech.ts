@@ -93,6 +93,23 @@ export function speechLocale(language: string): string {
         zh: "zh-CN",
         ja: "ja-JP",
         ko: "ko-KR",
+        bg: "bg-BG",
+        cs: "cs-CZ",
+        da: "da-DK",
+        el: "el-GR",
+        et: "et-EE",
+        fi: "fi-FI",
+        hr: "hr-HR",
+        hu: "hu-HU",
+        id: "id-ID",
+        lt: "lt-LT",
+        lv: "lv-LV",
+        mt: "mt-MT",
+        ro: "ro-RO",
+        sk: "sk-SK",
+        sl: "sl-SI",
+        sv: "sv-SE",
+        vi: "vi-VN",
     };
     return regions[language] ?? language;
 }
@@ -172,19 +189,31 @@ export interface Recording {
 }
 
 /** Record from the microphone, for the Worker's speech-to-text. Rejects when access is refused. */
-export async function startRecording(onAutoStop: () => void): Promise<Recording> {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+export async function startRecording(onAutoStop: () => void, monitor = false): Promise<Recording> {
+    const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+            echoCancellation: monitor ? ("all" as unknown as boolean) : true,
+            noiseSuppression: true,
+            autoGainControl: true,
+        },
+    });
+    const release = () => stream.getTracks().forEach(track => track.stop());
     const type = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"].find(
         candidate => typeof MediaRecorder.isTypeSupported !== "function" || MediaRecorder.isTypeSupported(candidate),
     );
-    const recorder = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32_000 } : undefined);
+    let recorder: MediaRecorder;
+    try {
+        recorder = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32_000 } : undefined);
+        recorder.start();
+    } catch (error) {
+        release();
+        throw error;
+    }
     const chunks: Blob[] = [];
     recorder.ondataavailable = event => {
         if (event.data.size > 0) chunks.push(event.data);
     };
-    const release = () => stream.getTracks().forEach(track => track.stop());
     const timer = window.setTimeout(onAutoStop, MAX_RECORDING_MS);
-    recorder.start();
     return {
         stream,
         stop: () =>
@@ -198,6 +227,10 @@ export async function startRecording(onAutoStop: () => void): Promise<Recording>
                 recorder.onstop = () => {
                     release();
                     resolve(chunks.length ? new Blob(chunks, { type: recorder.mimeType || "audio/webm" }) : null);
+                };
+                recorder.onerror = () => {
+                    release();
+                    resolve(null);
                 };
                 recorder.stop();
             }),

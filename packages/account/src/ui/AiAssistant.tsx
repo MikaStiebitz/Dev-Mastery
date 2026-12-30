@@ -212,9 +212,10 @@ function Panel({ app, language, t, inLevel, onClose, large, onLarge, trial = fal
                     tutor={tutor}
                     inLevel={inLevel}
                     active={tab === "practice" && front === null}
-                    onSession={kind => {
+                    sessionBusy={conversation.busy}
+                    onSession={(kind, interview) => {
                         show("chat");
-                        void conversation.startSession(kind);
+                        void conversation.startSession(kind, { interview });
                     }}
                     onReview={code => {
                         show("chat");

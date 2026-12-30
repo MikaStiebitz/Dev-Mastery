@@ -25,7 +25,7 @@ import { useAiPageState } from "../../aiContext";
 import { AI_SUBJECT_LABELS, type AiStringKey, type AiTranslate } from "../../aiStrings";
 import { looksLikeCode, snippetSize, splitCode, withSnippet } from "../../code/snippet";
 import { canSpeak } from "../../voice/browserVoice";
-import { detectLanguage } from "../../voice/languages";
+import { detectLanguage, languageName } from "../../voice/languages";
 import { createSpeaker, primeSpeech, stopSpeaking } from "../../voice/speaker";
 import { TrialOver } from "../AiTrial";
 import { CodeBlock } from "./CodeBlock";
@@ -62,7 +62,11 @@ export function ChatView({
     const list = useRef<HTMLDivElement>(null);
     const field = useRef<HTMLTextAreaElement>(null);
     const id = useId();
-    const mic = useMicrophone(tutor, text => setDraft(current => `${current} ${text}`.trim()));
+    const mic = useMicrophone(
+        tutor,
+        text => setDraft(current => `${current} ${text}`.trim()),
+        session?.interview?.language,
+    );
     const subjects = AI_SUBJECT_LABELS[app] ?? AI_SUBJECT_LABELS.hub!;
     const subject = subjects[language] ?? subjects[language.split("-")[0]!] ?? subjects.en!;
     const trialOver = trial && remaining === 0 && !busy;
@@ -119,9 +123,9 @@ export function ChatView({
             return;
         }
         // Whoever wants to hear answers may want to hear them in a better voice.
-        if (!trial) setOfferIn(detectLanguage(entry.content, language));
+        if (!trial) setOfferIn(detectLanguage(entry.content, session?.interview?.language ?? language));
         primeSpeech();
-        const speaker = createSpeaker(language, {
+        const speaker = createSpeaker(session?.interview?.language ?? language, {
             onEnd: () => setReading(current => (current === entry.id ? null : current)),
         });
         if (!speaker) return;
@@ -133,9 +137,23 @@ export function ChatView({
     return (
         <>
             {session && (
-                <div className="border-gm-line bg-gm-deep flex items-center gap-2 border-b-2 px-4 py-2">
-                    <p className="text-gm-ink min-w-0 flex-1 text-xs leading-snug font-semibold">
-                        {session.kind === "interview" ? t("interview") : t("teach")}
+                <div className="border-gm-line bg-gm-deep relative flex items-center gap-2 border-b-2 px-4 py-2">
+                    <div className="bg-gm-grape-hi absolute inset-x-0 bottom-0 flex h-0.5" aria-hidden="true">
+                        <span
+                            className="bg-gm-lime motion-safe:transition-[width] motion-safe:duration-300"
+                            style={{
+                                width: Math.min(100, ((session.turn + 1) * 100) / AI_SESSION_TURNS[session.kind]) + "%",
+                            }}
+                        />
+                    </div>
+                    <p className="text-gm-ink min-w-0 flex-1 text-xs leading-snug font-semibold [overflow-wrap:anywhere]">
+                        {session.interview ? (
+                            <bdi>{session.interview.role}</bdi>
+                        ) : session.kind === "interview" ? (
+                            t("interview")
+                        ) : (
+                            t("teach")
+                        )}
                         <span className="text-gm-ink-dim font-normal">
                             {separator(language)}
                             {t("sessionStep", {
@@ -224,7 +242,7 @@ export function ChatView({
 
             {offerIn && (
                 <div className="px-3 pb-3 empty:hidden">
-                    <NaturalVoiceOffer language={offerIn} t={t} />
+                    <NaturalVoiceOffer key={offerIn} language={offerIn} t={t} />
                 </div>
             )}
             {trialOver && <TrialOver t={t} />}
@@ -411,7 +429,12 @@ export function ChatView({
                     )}
                 </form>
                 <div className="flex items-center gap-3">
-                    {mic.available && <ListenLanguage language={language} t={t} className="w-32 shrink-0" />}
+                    {mic.available &&
+                        (session?.interview ? (
+                            <bdi className="text-gm-ink-soft text-xs">{languageName(session.interview.language)}</bdi>
+                        ) : (
+                            <ListenLanguage language={language} t={t} className="w-32 shrink-0" />
+                        ))}
                     <p className="text-gm-ink-dim min-w-0 flex-1 text-[0.68rem] leading-snug">{t("privacy")}</p>
                 </div>
             </div>

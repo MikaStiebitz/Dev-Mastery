@@ -21,19 +21,21 @@ const voice = vi.hoisted(() => ({
     install: vi.fn(),
 }));
 
-vi.mock("../src/voice/naturalVoice", async original => ({
-    ...(await original<object>()),
-    checkNaturalVoice: voice.check,
-    installNaturalVoice: voice.install,
-    useNaturalVoiceState: () =>
-        useSyncExternalStore(
-            listener => {
-                voice.listeners.add(listener);
-                return () => voice.listeners.delete(listener);
-            },
-            () => voice.state,
-        ),
-}));
+vi.mock("../src/voice/naturalVoice", async original => {
+    const model = {
+        check: voice.check,
+        install: voice.install,
+        useState: () =>
+            useSyncExternalStore(
+                listener => {
+                    voice.listeners.add(listener);
+                    return () => voice.listeners.delete(listener);
+                },
+                () => voice.state,
+            ),
+    };
+    return { ...(await original<object>()), supertonic: model, kokoro: { ...model } };
+});
 
 const BYTES = 160e6;
 const t: AiTranslate = (key, values) =>
@@ -106,4 +108,13 @@ it("says what went wrong and lets the learner try again", async () => {
     expect(screen.getByText(aiStringsEn.naturalErrorNetwork)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(voice.install).toHaveBeenCalledTimes(2);
+});
+
+it.each(["en-US", "zh"])("offers Kokoro for %s and activates it only after installation", async language => {
+    voice.install.mockResolvedValue({ phase: "ready", bytes: 193e6 });
+    show(language);
+    expect(screen.getByText(/Kokoro/)).toBeTruthy();
+    expect(voiceSettings().engine).toBe("browser");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /Download once/ })));
+    expect(voiceSettings().engine).toBe("kokoro");
 });

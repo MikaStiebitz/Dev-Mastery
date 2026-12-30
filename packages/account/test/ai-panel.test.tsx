@@ -139,7 +139,7 @@ describe("practice rounds", () => {
         fireEvent.click(button(/^Practice round/));
         expect(screen.getByRole("heading", { name: "Your AI tutor comes with Pro" })).toBeTruthy();
         fireEvent.click(button("Back"));
-        expect(button(/^Mock job interview/)).toBeTruthy();
+        expect(button("Start interview")).toBeTruthy();
         expect(worker.asked).toHaveLength(0);
     });
 });
@@ -148,11 +148,28 @@ describe("conversations with a goal", () => {
     it("runs an interview in the chat: five answers, then it is over", async () => {
         const worker = await openTutor(["Q1?", "Good. Q2?", "Q3?", "Q4?", "Q5?", "Your feedback.", "A branch is…"]);
         fireEvent.click(screen.getByRole("tab", { name: "Practise" }));
-        fireEvent.click(button(/^Mock job interview/));
+        fireEvent.click(button("Start interview"));
+        expect(worker.asked).toHaveLength(0);
+        fireEvent.change(screen.getByRole("textbox", { name: "Target role" }), {
+            target: { value: "Frontend Engineer" },
+        });
+        fireEvent.click(screen.getByRole("radio", { name: "System design" }));
+        fireEvent.change(screen.getByRole("combobox", { name: "Interview language" }), {
+            target: { value: "de" },
+        });
+        fireEvent.change(screen.getByRole("combobox", { name: "Experience level" }), {
+            target: { value: "senior" },
+        });
+        fireEvent.click(button("Start interview"));
         await screen.findByText("Q1?");
         expect(worker.asked[0]).toMatchObject({
             mode: "session",
-            session: { kind: "interview", turn: 0 },
+            language: "de",
+            session: {
+                kind: "interview",
+                turn: 0,
+                interview: { role: "Frontend Engineer", focus: "design", level: "senior" },
+            },
             messages: [],
         });
         const send = async (text: string, reply: string) => {
@@ -163,7 +180,12 @@ describe("conversations with a goal", () => {
         await send("One", "Good. Q2?");
         expect(worker.asked[1]).toMatchObject({
             mode: "session",
-            session: { kind: "interview", turn: 1 },
+            language: "de",
+            session: {
+                kind: "interview",
+                turn: 1,
+                interview: { role: "Frontend Engineer", focus: "design", level: "senior" },
+            },
             messages: [
                 { role: "assistant", content: "Q1?" },
                 { role: "user", content: "One" },
@@ -313,7 +335,7 @@ describe("talking", () => {
         await act(async () => Recognition.last.hear("What is a pointer?"));
         await waitFor(() => expect(worker.asked).toHaveLength(2));
         expect((worker.asked[1]!.messages as { content: string }[]).map(({ content }) => content)).toEqual([
-            "Explain a branch to me. —",
+            "[Learner interrupted the spoken reply.]",
             "What is a pointer?",
         ]);
     });

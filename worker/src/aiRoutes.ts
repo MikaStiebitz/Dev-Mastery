@@ -58,6 +58,17 @@ import type { SessionUser } from "./db";
 const MAX_CHAT_BYTES = 48 * 1024;
 /** About a minute of speech as Opus in WebM, with plenty of room. */
 const MAX_AUDIO_BYTES = 1536 * 1024;
+const AUDIO_TYPES: ReadonlySet<string> = new Set([
+    "application/octet-stream",
+    "audio/webm",
+    "audio/ogg",
+    "audio/mp4",
+    "audio/wav",
+    "audio/x-wav",
+    "audio/mpeg",
+    "audio/flac",
+    "audio/aac",
+]);
 const SPEECH_MODEL = "@cf/openai/whisper-large-v3-turbo";
 /** Cached explanations are kept this long, so a page whose text changed stops being served. */
 const CACHE_DAYS = 30;
@@ -535,8 +546,8 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 /**
- * Speech to text for a browser that has no speech recognition of its own (Firefox). The body is the
- * recording as it is (WebM/Opus, Ogg, MP4 or WAV). Counted in seconds of audio, after the fact, since
+ * Speech to text for automatic language detection and browsers without native recognition. The body is
+ * the audio recording (typically WebM/Opus, Ogg or MP4). Counted in seconds of audio, after the fact, since
  * only the model knows how long the recording was; refused up front once today's seconds are used up.
  * `?language=` is what the learner said they speak; left out, the model finds out by itself. `?app=`
  * names the subject, whose words ("rebase", "LEFT JOIN") the model then expects instead of guessing.
@@ -556,12 +567,15 @@ async function handleTranscribe(request: Request, env: Env, session: SessionUser
         return errorResponse("ai_busy", 503, request, env, { "Retry-After": "3600" });
     }
 
+    const type = request.headers.get("Content-Type")?.split(";")[0]?.trim().toLowerCase();
+    if (type && !AUDIO_TYPES.has(type)) return errorResponse("unsupported_media_type", 415, request, env);
     const bytes = await readCapped(request, MAX_AUDIO_BYTES);
     if (bytes === TOO_LARGE) return errorResponse("payload_too_large", 413, request, env);
     if (bytes === null || bytes.byteLength < 100) return errorResponse("malformed", 400, request, env);
 
     const language = url.searchParams.get("language") ?? "";
-    const terms = AI_SPEECH_TERMS[url.searchParams.get("app") ?? ""];
+    const app = url.searchParams.get("app") ?? "";
+    const terms = Object.hasOwn(AI_SPEECH_TERMS, app) ? AI_SPEECH_TERMS[app] : undefined;
     let result: { text?: unknown; transcription_info?: { duration?: unknown; language?: unknown } };
     try {
         result = (await env.AI!.run(

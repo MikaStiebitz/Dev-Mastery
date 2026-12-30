@@ -11,6 +11,7 @@ import {
     startRecording,
     type Recording,
 } from "../../speech";
+import { parakeetUnderstands, transcribeLocally } from "../../voice/naturalVoice";
 import { stopSpeaking } from "../../voice/speaker";
 import { useVoiceSettings } from "../../voice/settings";
 import type { Tutor } from "./useTutor";
@@ -33,51 +34,66 @@ export interface Microphone {
 
 /**
  * Listens once and hands over what was said, in the language the learner chose to speak. The browser's own
- * recognition where it works, else a recording that the Worker turns into text (Pro only).
+ * recognition, opted-in local Parakeet, or the Worker's transcription service for Pro accounts.
  */
-export function useMicrophone(tutor: Tutor, onHeard: (text: string) => void): Microphone {
+export function useMicrophone(tutor: Tutor, onHeard: (text: string) => void, sessionLanguage?: string): Microphone {
     const { t, trial, transcribe, errorText } = tutor;
-    const listenIn = useVoiceSettings().listen ?? tutor.language;
+    const settings = useVoiceSettings();
+    const listenIn = sessionLanguage ?? settings.listen ?? tutor.language;
+    const local = !trial && settings.parakeet && parakeetUnderstands(listenIn);
     const [state, setState] = useState<Microphone["state"]>("off");
     const [interim, setInterim] = useState("");
     const [notice, setNotice] = useState<string | null>(null);
     const heardRef = useRef(onHeard);
     heardRef.current = onHeard;
     const dictation = useRef<{ stop(): void; dropped: boolean } | null>(null);
+    const pending = useRef<AbortController | null>(null);
     const recording = useRef<Recording | null>(null);
 
     const finishRecording = useCallback(async () => {
         const active = recording.current;
         recording.current = null;
-        if (!active) return;
+        const owner = pending.current;
+        if (!active || !owner) return;
         setState("transcribing");
         const audio = await active.stop();
-        const result = audio && (await transcribe(audio, listenIn));
+        const signal = owner.signal;
+        if (signal.aborted) return;
+        const result =
+            audio && (local ? await transcribeLocally(audio, signal) : await transcribe(audio, listenIn, signal));
+        if (signal.aborted) return;
+        pending.current = null;
         setState("off");
         if (!result) return;
-        if (!result.ok) setNotice(errorText(result.code));
+        if (!result.ok) setNotice(local ? t("localError") : errorText(result.code));
         else if (!result.text) setNotice(t("errorNoSpeech"));
         else heardRef.current(result.text);
-    }, [errorText, listenIn, t, transcribe]);
+    }, [errorText, listenIn, local, t, transcribe]);
 
     const record = useCallback(async () => {
         // Speech to text on the Worker is Pro only, so a trial never records.
-        if (trial || !canRecord()) return;
+        if (trial || !canRecord() || pending.current) return;
+        const owner = new AbortController();
+        pending.current = owner;
         try {
-            recording.current = await startRecording(() => void finishRecording());
+            const active = await startRecording(() => void finishRecording());
+            if (owner.signal.aborted) return active.cancel();
+            recording.current = active;
             setState("recording");
         } catch {
+            if (owner.signal.aborted) return;
+            pending.current = null;
             setNotice(t("errorMic"));
         }
     }, [finishRecording, t, trial]);
 
     const start = useCallback(
         (auto = false) => {
-            if (dictation.current || recording.current) return;
+            if (dictation.current || pending.current) return;
             stopSpeaking();
             setNotice(null);
             setInterim("");
-            if (canRecognizeSpeech()) {
+            if (canRecognizeSpeech() && !local) {
                 let heard = "";
                 let fallBack = false;
                 const session = { stop: () => undefined as void, dropped: false };
@@ -90,7 +106,7 @@ export function useMicrophone(tutor: Tutor, onHeard: (text: string) => void): Mi
                     onError: code => {
                         if (RECOGNITION_FALLBACK_ERRORS.has(code) && !trial && canRecord()) {
                             // The browser's own recognition does not work here: record instead, now and from now on.
-                            disableNativeRecognition();
+                            if (code !== "language-not-supported") disableNativeRecognition();
                             fallBack = true;
                         } else if (code === "not-allowed") setNotice(auto ? t("tapToTalk") : t("errorMic"));
                         else if (code === "audio-capture") setNotice(t("errorNoMic"));
@@ -115,7 +131,7 @@ export function useMicrophone(tutor: Tutor, onHeard: (text: string) => void): Mi
             }
             void record();
         },
-        [listenIn, record, t, trial],
+        [listenIn, local, record, t, trial],
     );
 
     const stop = useCallback(() => {
@@ -128,14 +144,16 @@ export function useMicrophone(tutor: Tutor, onHeard: (text: string) => void): Mi
             dictation.current.dropped = true;
             dictation.current.stop();
         }
+        pending.current?.abort();
+        pending.current = null;
         recording.current?.cancel();
         recording.current = null;
-        setState(current => (current === "recording" ? "off" : current));
+        setState("off");
     }, []);
 
     useEffect(() => cancel, [cancel]);
 
-    const available = canRecognizeSpeech() || (!trial && canRecord());
+    const available = (!local && canRecognizeSpeech()) || (!trial && canRecord());
     return useMemo(
         () => ({ available, state, interim, notice, start, stop, cancel }),
         [available, cancel, interim, notice, start, state, stop],
