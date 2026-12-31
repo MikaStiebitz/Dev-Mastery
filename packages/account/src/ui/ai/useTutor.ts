@@ -25,7 +25,7 @@ export interface Tutor {
         onDelta: (text: string) => void,
         signal?: AbortSignal,
     ): Promise<ApiResult<AiAnswer>>;
-    transcribe(audio: Blob, language: string | null): Promise<ApiResult<{ text: string }>>;
+    transcribe(audio: Blob, language: string | null, signal?: AbortSignal): Promise<ApiResult<{ text: string }>>;
     /** What went wrong, in the learner's language. */
     errorText(code: string): string;
 }
@@ -85,7 +85,7 @@ export function useTutor(app: string, language: string, t: AiTranslate, trial: b
     );
 
     const transcribe = useCallback<Tutor["transcribe"]>(
-        (audio, spoken) => latest.current.authed(token => client.transcribe(token, audio, spoken, app)),
+        (audio, spoken, signal) => latest.current.authed(token => client.transcribe(token, audio, spoken, app, signal)),
         [app, client],
     );
 

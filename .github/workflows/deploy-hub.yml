@@ -15,7 +15,7 @@ name: Deploy Dev Mastery hub to Cloudflare
 #   robotics apps/robotics-mastery (/robotics) -> Worker robotics-mastery-hub, route devmastery.org/robotics/*
 #   network apps/network-mastery (/network) -> Worker network-mastery-hub, route devmastery.org/network/*
 #   voice voice (/voice) -> Worker dev-mastery-voice, route devmastery.org/voice/* (the AI tutor's natural
-#         voice, voice/README.md; its 160 MB are only downloaded and uploaded when that folder changed)
+#         voice, voice/README.md; its speech models are only downloaded and uploaded when that folder changed)
 #
 # A route wins over the custom domain, so /git/... and /sql/... reach the games and everything else the
 # hub. The games keep their own deploys on their own domains (deploy.yml, deploy-sql.yml); this

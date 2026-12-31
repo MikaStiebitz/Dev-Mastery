@@ -5,9 +5,11 @@ import { useSyncExternalStore } from "react";
 /** How the tutor speaks and listens, chosen once and kept in this browser for every app on the domain. */
 export interface VoiceSettings {
     /** The natural voice (`naturalVoice.ts`), or one of the browser's own. */
-    engine: "browser" | "natural";
+    engine: "browser" | "natural" | "kokoro";
     /** Which of the natural voices, 0 to 9. */
     naturalVoice: number;
+    kokoroVoice: number;
+    parakeet: boolean;
     /** The browser voice picked per language (its `voiceURI`); without a pick the best one is used. */
     browserVoices: Readonly<Record<string, string>>;
     /** 1 is normal speed. */
@@ -24,6 +26,8 @@ const KEY = "dev-mastery-voice";
 const DEFAULTS: VoiceSettings = {
     engine: "browser",
     naturalVoice: 0,
+    kokoroVoice: 0,
+    parakeet: false,
     browserVoices: {},
     rate: 1,
     listen: null,
@@ -40,7 +44,9 @@ function parse(raw: string | null): VoiceSettings {
                   )
                 : [];
         return {
-            engine: value.engine === "natural" ? "natural" : "browser",
+            engine: value.engine === "natural" || value.engine === "kokoro" ? value.engine : "browser",
+            kokoroVoice: value.kokoroVoice === 1 || value.kokoroVoice === 2 ? value.kokoroVoice : 0,
+            parakeet: value.parakeet === true,
             naturalVoice:
                 typeof value.naturalVoice === "number" && Number.isInteger(value.naturalVoice)
                     ? Math.min(Math.max(value.naturalVoice, 0), 9)

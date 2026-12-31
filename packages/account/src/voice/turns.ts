@@ -13,6 +13,8 @@ const list = (words: string) => new Set(words.split(/\s+/));
 const WAIT = list(
     `stop stopp halt warte wart moment sekunde wait hold para espera alto momento attends attendez arrête aspetta
     fermo wacht czekaj stój bekle dur dakika saniye стоп подожди погоди чекай зачекай قف انتظر توقف صبر وایسا
+    спри изчакай počkej počkejte vent stands περίμενε oota odota pysähdy čekaj stani várj állj
+    tunggu berhenti palauk sustok pagaidi apstājies stenna așteaptă oprește počkaj počkajte počakaj vänta stanna đợi dừng
     रुको रुकिए ठहरो रुकें 待って 待って下さい ストップ 잠깐 잠깐만 멈춰 等等 等一下 停`,
 );
 /** What may stand around such a word without changing it. */
@@ -25,6 +27,8 @@ const LISTENING = list(
     `ja jo mhm hm hmm mm aha ah oh ach so achso ok okay oke genau klar gut stimmt verstehe super cool alles yes yeah
     yep right sure i see got it uh huh sí si vale claro ya entiendo bien oui d'accord certo capito tak dobrze sim
     entendi tá evet tamam anladım peki да ага угу понятно так نعم طيب أجل بله آره باشه اوکی हाँ ठीक है अच्छा जी
+    добре ano jasně jo fint ναι εντάξει jah selge joo selvä da razumijem igen értem iya baik taip supratau jā skaidrs
+    iva bine înțeleg áno rozumiem razumem precis okej vâng rồi
     はい うん ええ 네 예 응 嗯 对 好 好的`,
 );
 

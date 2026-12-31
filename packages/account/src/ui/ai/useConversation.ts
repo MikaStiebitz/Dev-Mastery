@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { AI_SESSION_TURNS, type AiChatMessage, type AiMode, type AiSessionKind } from "../../ai";
+import { AI_SESSION_TURNS, type AiChatMessage, type AiMode, type AiSessionKind, type InterviewSetup } from "../../ai";
 import { learnerProgress, pageContext, useAiPageState } from "../../aiContext";
 import { withSnippet } from "../../code/snippet";
 import { speakableText } from "../../voice/text";
@@ -31,6 +31,7 @@ export interface Session {
     turn: number;
     /** The conversation before this entry is not part of it. */
     firstId: number;
+    interview?: InterviewSetup;
 }
 
 export interface SendOptions {
@@ -40,6 +41,7 @@ export interface SendOptions {
     spoken?: boolean;
     /** The language of a conversation by voice, when it is not the app's. */
     language?: string;
+    interview?: InterviewSetup;
     onDelta?(text: string): void;
 }
 
@@ -181,8 +183,14 @@ export function useConversation(tutor: Tutor): Conversation {
             };
             const turn = running ? running.turn + 1 : 0;
             let current: Session | null = null;
-            if (start) current = { kind: start, turn: 0, firstId: userEntry.id };
-            else if (asked === "session") current = running;
+            if (start) {
+                current = {
+                    kind: start,
+                    turn: 0,
+                    firstId: userEntry.id,
+                    ...(start === "interview" && options.interview ? { interview: options.interview } : {}),
+                };
+            } else if (asked === "session") current = running;
             if (mode !== "chat" && !start) setSession(null);
 
             const history: AiChatMessage[] = [...now.current.entries, userEntry]
@@ -210,6 +218,8 @@ export function useConversation(tutor: Tutor): Conversation {
             let streamed = "";
             const show = (change: Partial<Entry>) =>
                 setEntries(all => all.map(entry => (entry.id === answerId ? { ...entry, ...change } : entry)));
+            const { interview } = current ?? {};
+            const language = interview?.language ?? options.language;
             const result = await ask(
                 {
                     mode: asked,
@@ -217,11 +227,28 @@ export function useConversation(tutor: Tutor): Conversation {
                     messages: asked === "chat" || (asked === "session" && !start) ? history : [],
                     ...(progress ? { progress } : {}),
                     ...(spoken ? { spoken } : {}),
-                    ...(options.language ? { language: options.language } : {}),
-                    ...(current ? { session: { kind: current.kind, turn } } : {}),
+                    ...(language ? { language } : {}),
+                    ...(current
+                        ? {
+                              session: {
+                                  kind: current.kind,
+                                  turn,
+                                  ...(interview
+                                      ? {
+                                            interview: {
+                                                role: interview.role,
+                                                focus: interview.focus,
+                                                level: interview.level,
+                                            },
+                                        }
+                                      : {}),
+                              },
+                          }
+                        : {}),
                     ...(asked === "review" ? { code: question } : {}),
                 },
                 delta => {
+                    if (abort.current !== controller) return;
                     streamed += delta;
                     show({ content: streamed });
                     options.onDelta?.(delta);
@@ -229,10 +256,12 @@ export function useConversation(tutor: Tutor): Conversation {
                 controller.signal,
             );
             // `stop`, `clear` and unmounting have let go of it already.
-            if (abort.current === controller) {
-                abort.current = null;
-                setBusy(false);
+            if (abort.current !== controller) {
+                setEntries(all => all.filter(entry => entry.id !== answerId || entry.content));
+                return { ok: false, aborted: true, message: "" } as const;
             }
+            abort.current = null;
+            setBusy(false);
 
             if (result.ok) {
                 if (mode === "hint") {
@@ -250,7 +279,7 @@ export function useConversation(tutor: Tutor): Conversation {
             }
             const aborted = result.code === "aborted";
             const message = aborted ? "" : errorText(result.code);
-            if (start) setSession(null);
+            if (start) setSession(open => (open?.firstId === current?.firstId ? null : open));
             if (aborted) setEntries(all => all.filter(entry => entry.id !== answerId || entry.content));
             else show({ content: streamed || message, error: !streamed });
             return { ok: false, aborted, message } as const;
@@ -281,7 +310,8 @@ export function useConversation(tutor: Tutor): Conversation {
             const last = all.at(-1);
             if (last?.role !== "assistant" || last.error || heard.length >= speakableText(last.content).length)
                 return all;
-            return [...all.slice(0, -1), { ...last, heard: `${heard} —` }];
+            const interruption = "[Learner interrupted the spoken reply.]";
+            return [...all.slice(0, -1), { ...last, heard: heard ? `${heard} ${interruption}` : interruption }];
         });
     }, []);
     const clear = useCallback(() => {

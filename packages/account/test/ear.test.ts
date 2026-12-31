@@ -21,7 +21,16 @@ describe("the words", () => {
     it("knows an interruption from an aha", () => {
         for (const text of ["ja genau", "mhm", "okay", "d'accord", "네"])
             expect(isInterruption(text, true)).toBe(false);
-        for (const text of ["stopp", "warte mal", "un momento", "待って", "was heißt das"])
+        for (const text of [
+            "stopp",
+            "warte mal",
+            "un momento",
+            "vänta",
+            "περίμενε",
+            "počkej",
+            "待って",
+            "was heißt das",
+        ])
             expect(isInterruption(text, false)).toBe(true);
         expect(isInterruption("warum", false)).toBe(false);
         expect(isInterruption("warum", true)).toBe(true);
@@ -118,6 +127,15 @@ describe("an open microphone (Chrome and Edge on a computer)", () => {
         expect(turns()).toEqual(["done", "turn:ich wollte fragen ob rebase gefährlich ist"]);
     });
 
+    it("updates end-of-turn timing when an unchanged transcript becomes final", async () => {
+        await open();
+        Recognition.last.hear("was ist ein branch", false);
+        await vi.advanceTimersByTimeAsync(100);
+        Recognition.last.hear("was ist ein branch", true, 0);
+        await vi.advanceTimersByTimeAsync(750);
+        expect(turns()).toEqual(["done", "turn:was ist ein branch"]);
+    });
+
     it("hears an interruption with its first words, but neither an aha nor the tutor", async () => {
         await open();
         Recognition.last.hear("was ist ein branch", true);
@@ -180,6 +198,64 @@ describe("an open microphone (Chrome and Edge on a computer)", () => {
         ear.listen();
         await vi.advanceTimersByTimeAsync(31_000);
         expect(turns().at(-1)).toBe("quiet");
+        expect(track.stop).toHaveBeenCalled();
+    });
+
+    it("monitors locally during playback and preserves the beginning of a sustained interruption", async () => {
+        let volume = 0.001;
+        vi.stubGlobal(
+            "AudioContext",
+            class {
+                state = "running";
+                createMediaStreamSource() {
+                    return { connect: vi.fn() };
+                }
+                createAnalyser() {
+                    return { getFloatTimeDomainData: (array: Float32Array) => array.fill(volume) };
+                }
+                async resume() {}
+                async close() {}
+            },
+        );
+        vi.stubGlobal(
+            "MediaRecorder",
+            class {
+                state = "recording";
+                ondataavailable?: (event: { data: Blob }) => void;
+                onstop?: () => void;
+                start() {}
+                stop() {
+                    this.ondataavailable?.({ data: new Blob(["voice"]) });
+                    this.onstop?.();
+                }
+            },
+        );
+        const transcribe = vi.fn(async () => ({ ok: true as const, text: "Ein Branch ist ein Zeiger. Was ist HEAD?" }));
+        ear = openEar(
+            { language: "de", local: true, preferTranscription: true, patience: () => 1, transcribe },
+            {
+                onWords: vi.fn(),
+                onDone: () => log.push("done"),
+                onTurn: text => log.push(text),
+                onInterrupt: () => log.push("interrupt"),
+                onQuiet: vi.fn(),
+                onError: vi.fn(),
+            },
+        );
+        ear.watch();
+        ear.said("Ein Branch ist ein Zeiger.");
+        await vi.advanceTimersByTimeAsync(500);
+        expect(getUserMedia.mock.calls[0]![0].audio.echoCancellation).toBe("all");
+        expect(Recognition.all).toHaveLength(0);
+        volume = 0.1;
+        await vi.advanceTimersByTimeAsync(100);
+        expect(log).toEqual([]);
+        await vi.advanceTimersByTimeAsync(550);
+        expect(log).toEqual(["interrupt"]);
+        volume = 0;
+        await vi.advanceTimersByTimeAsync(1400);
+        expect(log).toEqual(["interrupt", "done", "Was ist HEAD?"]);
+        expect(transcribe).toHaveBeenCalledTimes(1);
         expect(track.stop).toHaveBeenCalled();
     });
 

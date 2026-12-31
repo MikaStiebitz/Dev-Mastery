@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
     ArrowLeft,
+    ArrowRight,
     Briefcase,
     Check,
     Code2,
@@ -19,7 +20,7 @@ import {
 import { Button } from "@mastery/ui/button";
 import { cn } from "@mastery/ui/cn";
 
-import { AI_MODE_COST, AI_ROUND_VARIANTS, type AiSessionKind } from "../../ai";
+import { AI_MODE_COST, AI_ROUND_VARIANTS, type AiSessionKind, type InterviewSetup as Setup } from "../../ai";
 import { learnerProgress, pageContext, useAiPageState } from "../../aiContext";
 import {
     countRound,
@@ -32,6 +33,7 @@ import {
 } from "../../aiPractice";
 import type { AiTranslate } from "../../aiStrings";
 import { snippetSize } from "../../code/snippet";
+import { InterviewSetup } from "./InterviewSetup";
 import { AiInline, AiMarkdown } from "./markdown";
 import { SnippetEditor } from "./SnippetEditor";
 import { ProTag, type Icon } from "./parts";
@@ -48,6 +50,7 @@ export function PracticeView({
     tutor,
     inLevel,
     active,
+    sessionBusy,
     onSession,
     onReview,
     onAsk,
@@ -56,7 +59,8 @@ export function PracticeView({
     tutor: Tutor;
     inLevel: boolean;
     active: boolean;
-    onSession(kind: AiSessionKind): void;
+    sessionBusy: boolean;
+    onSession(kind: AiSessionKind, setup?: Setup): void;
     onReview(code: string): void;
     /** Ask about a question in the chat. */
     onAsk(text: string): void;
@@ -64,7 +68,7 @@ export function PracticeView({
 }) {
     const { app, t, trial } = tutor;
     const { level, learner } = useAiPageState();
-    const [view, setView] = useState<"home" | "quiz" | "code">("home");
+    const [view, setView] = useState<"home" | "quiz" | "code" | "interview">("home");
     const [questions, setQuestions] = useState<readonly PracticeQuestion[]>([]);
     const [source, setSource] = useState<"round" | "deck">("round");
     const [loading, setLoading] = useState(false);
@@ -137,6 +141,26 @@ export function PracticeView({
         setView("home");
     };
 
+    if (view === "interview") {
+        return (
+            <>
+                <BackRow t={t} onBack={home}>
+                    <h3 className="text-gm-ink text-sm font-semibold">{t("interview")}</h3>
+                </BackRow>
+                <div className="gm-scroll flex-1 overflow-y-auto px-4 py-4">
+                    <InterviewSetup
+                        t={t}
+                        language={tutor.language}
+                        disabled={trial || sessionBusy || !tutor.affordable("session")}
+                        onStart={setup => {
+                            home();
+                            onSession("interview", setup);
+                        }}
+                    />
+                </div>
+            </>
+        );
+    }
     if (view === "quiz") {
         return (
             <Quiz
@@ -172,57 +196,84 @@ export function PracticeView({
 
     const pro = (start: () => void) => (trial ? onPro : start);
     return (
-        <div className="gm-scroll flex-1 space-y-2.5 overflow-y-auto px-4 py-4">
-            <p className="text-gm-ink-soft pb-1 text-sm leading-relaxed">{t("practiceIntro")}</p>
-            <Exercise
-                icon={Dumbbell}
-                title={t("round")}
-                text={inLevel ? t("roundLevel") : t("roundProgress")}
-                note={t("costs", { count: AI_MODE_COST.round })}
-                locked={trial}
-                disabled={!trial && !tutor.affordable("round")}
-                onClick={pro(() => void startRound())}
-            />
-            <Exercise
-                icon={History}
-                title={t("deck")}
-                text={
-                    due.length
-                        ? t(due.length === 1 ? "deckDueOne" : "deckDue", { count: due.length })
-                        : deck.length
-                          ? t("deckLater")
-                          : t("deckEmpty")
-                }
-                note={t("costsNothing")}
-                locked={trial && !deck.length}
-                disabled={!due.length && !(trial && !deck.length)}
-                onClick={trial && !deck.length ? onPro : startDeck}
-            />
-            <Exercise
-                icon={Briefcase}
-                title={t("interview")}
-                text={t("interviewText")}
-                locked={trial}
-                disabled={!trial && !tutor.affordable("session")}
-                onClick={pro(() => onSession("interview"))}
-            />
-            <Exercise
-                icon={Presentation}
-                title={t("teach")}
-                text={t("teachText")}
-                locked={trial}
-                disabled={!trial && !tutor.affordable("session")}
-                onClick={pro(() => onSession("teach"))}
-            />
-            <Exercise
-                icon={Code2}
-                title={t("review")}
-                text={t("reviewText")}
-                note={t("costs", { count: AI_MODE_COST.review })}
-                locked={trial}
-                disabled={!trial && !tutor.affordable("review")}
-                onClick={pro(() => setView("code"))}
-            />
+        <div className="gm-scroll flex-1 space-y-5 overflow-y-auto px-4 py-4">
+            <section className="group bg-gm-deep overflow-hidden rounded-2xl px-4 py-5">
+                <div className="mb-3 flex items-center gap-4" aria-hidden="true">
+                    <Briefcase className="text-gm-lime size-5 shrink-0" />
+                    <div className="flex h-6 flex-1 items-center justify-end gap-1 overflow-hidden">
+                        {[
+                            5, 9, 14, 9, 5, 9, 6, 13, 22, 17, 8, 4, 8, 12, 16, 24, 16, 11, 7, 5, 9, 14, 20, 16, 9, 5, 8,
+                            6,
+                        ].map((height, index) => (
+                            <span
+                                key={index}
+                                className={cn(
+                                    "w-1 shrink rounded-full motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-focus-within:scale-y-50 motion-safe:group-hover:scale-y-50 motion-safe:starting:scale-y-0",
+                                    index < 12 ? "bg-gm-grape-hi" : "bg-gm-lime",
+                                )}
+                                style={{ height, transitionDelay: index * 14 + "ms" }}
+                            />
+                        ))}
+                    </div>
+                </div>
+                <h3 className="text-gm-ink text-xl leading-snug font-semibold">{t("interview")}</h3>
+                <p className="text-gm-ink-soft mt-1 text-sm leading-relaxed">{t("interviewIntro")}</p>
+                <Button
+                    type="button"
+                    className="mt-4"
+                    disabled={!trial && (sessionBusy || !tutor.affordable("session"))}
+                    onClick={pro(() => setView("interview"))}>
+                    {t("interviewStart")}
+                    {trial ? (
+                        <Lock className="size-4" aria-hidden="true" />
+                    ) : (
+                        <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+                    )}
+                </Button>
+            </section>
+            <div className="divide-gm-line divide-y">
+                <Exercise
+                    icon={Dumbbell}
+                    title={t("round")}
+                    text={inLevel ? t("roundLevel") : t("roundProgress")}
+                    note={t("costs", { count: AI_MODE_COST.round })}
+                    locked={trial}
+                    disabled={!trial && !tutor.affordable("round")}
+                    onClick={pro(() => void startRound())}
+                />
+                <Exercise
+                    icon={History}
+                    title={t("deck")}
+                    text={
+                        due.length
+                            ? t(due.length === 1 ? "deckDueOne" : "deckDue", { count: due.length })
+                            : deck.length
+                              ? t("deckLater")
+                              : t("deckEmpty")
+                    }
+                    note={t("costsNothing")}
+                    locked={trial && !deck.length}
+                    disabled={!due.length && !(trial && !deck.length)}
+                    onClick={trial && !deck.length ? onPro : startDeck}
+                />
+                <Exercise
+                    icon={Presentation}
+                    title={t("teach")}
+                    text={t("teachText")}
+                    locked={trial}
+                    disabled={!trial && (sessionBusy || !tutor.affordable("session"))}
+                    onClick={pro(() => onSession("teach"))}
+                />
+                <Exercise
+                    icon={Code2}
+                    title={t("review")}
+                    text={t("reviewText")}
+                    note={t("costs", { count: AI_MODE_COST.review })}
+                    locked={trial}
+                    disabled={!trial && !tutor.affordable("review")}
+                    onClick={pro(() => setView("code"))}
+                />
+            </div>
         </div>
     );
 }
@@ -250,8 +301,8 @@ function Exercise({
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="border-gm-line bg-gm-void enabled:hover:border-gm-grape-hi focus-visible:outline-gm-cyan flex w-full cursor-pointer items-start gap-3 rounded-2xl border-2 p-3 text-start transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 disabled:cursor-default">
-            <span className="bg-gm-deep border-gm-line grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2">
+            className="enabled:hover:bg-gm-deep focus-visible:outline-gm-cyan flex w-full cursor-pointer items-start gap-3 px-2 py-3 text-start transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 disabled:cursor-default motion-reduce:transition-none">
+            <span className="grid h-8 w-8 shrink-0 place-items-center">
                 <Icon className="text-gm-gold h-4 w-4" aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">

@@ -3,14 +3,7 @@
 import { speechLocale } from "../speech";
 import { canSpeak, pickBrowserVoice, primeBrowserVoice } from "./browserVoice";
 import { baseLanguage, detectLanguage } from "./languages";
-import {
-    cancelNaturalVoice,
-    naturalVoiceSpeaks,
-    naturalVoiceState,
-    sayNaturally,
-    startNaturalVoice,
-    type SpokenAudio,
-} from "./naturalVoice";
+import { kokoro, kokoroSpeaks, naturalVoiceSpeaks, supertonic, type SpokenAudio } from "./naturalVoice";
 import { voiceSettings } from "./settings";
 import { SentenceCutter } from "./text";
 
@@ -152,11 +145,19 @@ function naturalVoice(context: AudioContext, events: VoiceEvents): Voice {
     let pause = 0;
 
     const make = () => {
-        const { naturalVoice: which, rate } = voiceSettings();
+        const { naturalVoice: which, kokoroVoice, rate } = voiceSettings();
         for (const item of queue.slice(0, AHEAD)) {
             if (item.sound) continue;
-            // The model's own pace is a little slow for an explanation.
-            item.sound = sayNaturally(item.sentence.text, item.sentence.language, which, rate * 1.05);
+            const { text, language } = item.sentence;
+            const model = speechModel(language);
+            item.sound = model
+                ? model.say(
+                      text,
+                      language,
+                      model === kokoro ? kokoroVoice : which,
+                      model === kokoro ? rate : rate * 1.05,
+                  )
+                : Promise.reject(new Error("unsupported"));
             item.sound.catch(() => undefined);
         }
     };
@@ -194,7 +195,8 @@ function naturalVoice(context: AudioContext, events: VoiceEvents): Voice {
         } catch {
             if (stopped) return;
             stopped = true;
-            cancelNaturalVoice();
+            supertonic.cancel();
+            kokoro.cancel();
             events.failed(queue.map(({ sentence }) => sentence));
         }
     };
@@ -209,7 +211,8 @@ function naturalVoice(context: AudioContext, events: VoiceEvents): Voice {
             stopped = true;
             queue.length = 0;
             source?.stop();
-            cancelNaturalVoice();
+            supertonic.cancel();
+            kokoro.cancel();
         },
         level() {
             analyser.getFloatTimeDomainData(wave);
@@ -220,11 +223,14 @@ function naturalVoice(context: AudioContext, events: VoiceEvents): Voice {
     };
 }
 
-/** Should this answer be read with the natural voice? */
-function wantsNatural(language: string): boolean {
-    if (voiceSettings().engine !== "natural" || !naturalVoiceSpeaks(language)) return false;
-    const { phase } = naturalVoiceState();
-    return phase !== "failed" && phase !== "unsupported" && phase !== "absent" && phase !== "downloading";
+/** Kokoro covers English and Mandarin. Use the installed multilingual voice for other languages. */
+export function speechModel(language: string) {
+    const { engine } = voiceSettings();
+    if (engine === "browser") return null;
+    const model =
+        engine === "kokoro" && kokoroSpeaks(language) ? kokoro : naturalVoiceSpeaks(language) ? supertonic : null;
+    if (!model || ["failed", "unsupported", "absent", "downloading"].includes(model.state().phase)) return null;
+    return model;
 }
 
 /* ---------- Both together ---------- */
@@ -242,10 +248,10 @@ export function createSpeaker(
     { eager = false }: { eager?: boolean } = {},
 ): Speaker | null {
     active?.stop();
-    const context = voiceSettings().engine === "natural" ? audioContext() : null;
+    const context = voiceSettings().engine !== "browser" ? audioContext() : null;
     if (!canSpeak() && !context) return null;
 
-    const cutter = new SentenceCutter(undefined, eager && wantsNatural(language));
+    const cutter = new SentenceCutter(undefined, eager && !!speechModel(language));
     let spoken = language;
     let voice: Voice | null = null;
     let complete = false;
@@ -278,7 +284,7 @@ export function createSpeaker(
         for (const text of sentences) {
             spoken = detectLanguage(text, spoken);
             if (!voice) {
-                if (context && wantsNatural(spoken)) voice = naturalVoice(context, voiceEvents);
+                if (context && speechModel(spoken)) voice = naturalVoice(context, voiceEvents);
                 else if (canSpeak()) voice = browserVoice(voiceEvents);
                 else {
                     end(false);
@@ -317,11 +323,11 @@ export function stopSpeaking(): void {
 
 /** Call from a click or tap that may lead to speech, or Safari and Chrome keep the page quiet. */
 export function primeSpeech(): void {
-    if (voiceSettings().engine === "natural") {
+    if (voiceSettings().engine !== "browser") {
         void audioContext()
             ?.resume()
             .catch(() => undefined);
-        void startNaturalVoice();
+        void (voiceSettings().engine === "kokoro" ? kokoro : supertonic).start();
     }
     primeBrowserVoice();
 }

@@ -43,7 +43,13 @@ export interface EarOptions {
     /** 1 is a chat. More gives time to think before the turn counts as over. */
     patience(): number;
     /** The Worker's speech-to-text, where this account may use it. */
-    transcribe: ((audio: Blob) => Promise<{ ok: true; text: string } | { ok: false; code: string }>) | null;
+    transcribe:
+        | ((audio: Blob, signal: AbortSignal) => Promise<{ ok: true; text: string } | { ok: false; code: string }>)
+        | null;
+    /** Turn-by-turn transcription can detect the language from each recording. */
+    preferTranscription?: boolean;
+    /** Local audio can be monitored for interruptions without uploading the tutor's turn. */
+    local?: boolean;
 }
 
 export interface Ear {
@@ -74,8 +80,8 @@ interface Brands {
 }
 
 /** Can the learner simply talk while the tutor speaks? */
-export function canHearWhileSpeaking(): boolean {
-    if (typeof navigator === "undefined" || !canRecognizeSpeech() || !navigator.mediaDevices?.getUserMedia)
+export function canHearWhileSpeaking(local = false): boolean {
+    if (typeof navigator === "undefined" || (!local && !canRecognizeSpeech()) || !navigator.mediaDevices?.getUserMedia)
         return false;
     const agent = (navigator as Navigator & { userAgentData?: Brands }).userAgentData;
     const chromium = agent?.brands.find(({ brand }) => brand === "Chromium");
@@ -85,6 +91,8 @@ export function canHearWhileSpeaking(): boolean {
 export const canHear = (transcribes: boolean): boolean => canRecognizeSpeech() || (transcribes && canRecord());
 
 export function openEar(options: EarOptions, events: EarEvents): Ear {
+    if (options.local || (options.preferTranscription && options.transcribe && canRecord()))
+        return recordingEar(options, events);
     return canRecognizeSpeech() ? recognisingEar(options, events) : recordingEar(options, events);
 }
 
@@ -106,6 +114,7 @@ function recognisingEar(options: EarOptions, events: EarEvents): Ear {
     /** Words of this turn from recognitions that have ended. */
     let before = "";
     let shown = "";
+    let shownFinal = false;
     let said: string[] = [];
     let echoUntil = 0;
     let recognition: InstanceType<NonNullable<ReturnType<typeof recognitionConstructor>>> | null = null;
@@ -166,23 +175,27 @@ function recognisingEar(options: EarOptions, events: EarEvents): Ear {
             mode = "listen";
             events.onInterrupt();
         }
-        if (mode !== "listen" || text === shown) return;
+        if (mode !== "listen") return;
+        const final = settled();
+        if (text === shown && final === shownFinal) return;
+        if (text !== shown) events.onWords(text);
         shown = text;
-        events.onWords(text);
-        if (!text) return;
-        if (open) later(turnOver, pauseAfter(text, settled(), options.patience()));
+        shownFinal = final;
+        if (open && !text) later(quiet, QUIET_MS);
+        else if (open) later(turnOver, pauseAfter(text, final, options.patience()));
         // Here the browser ends the turn; this is for the ones that forget to.
         else later(() => recognition?.stop(), 4000);
     };
 
     const failed = (code: string) => {
+        const wasListening = mode === "listen";
         off();
         if (RECOGNITION_FALLBACK_ERRORS.has(code) || code === "broken") {
-            disableNativeRecognition();
+            if (code !== "language-not-supported") disableNativeRecognition();
             if (options.transcribe && canRecord()) {
-                // The browser's own recognition does not work here: record instead, now and from now on.
                 fallback = recordingEar(options, events);
-                fallback.listen();
+                // Recording during a tutor answer would send the speaker audio for transcription.
+                if (wasListening) fallback.listen();
                 return;
             }
         }
@@ -440,11 +453,16 @@ function recordingEar(options: EarOptions, events: EarEvents): Ear {
     let analyser: AnalyserNode | null = null;
     let context: AudioContext | null = null;
     let ticker = 0;
+    let pending: AbortController | null = null;
+    let watching = false;
+    let echo = "";
     /** Goes up with every turn, so what belongs to an earlier one is dropped. */
     let turn = 0;
 
     const off = () => {
         turn += 1;
+        pending?.abort();
+        pending = null;
         window.clearInterval(ticker);
         analyser = null;
         void context?.close().catch(() => undefined);
@@ -460,42 +478,76 @@ function recordingEar(options: EarOptions, events: EarEvents): Ear {
         const own = turn;
         events.onDone();
         const audio = await active.stop();
-        const result = audio ? await options.transcribe?.(audio) : null;
         if (own !== turn) return;
+        const controller = new AbortController();
+        pending = controller;
+        const result = audio ? await options.transcribe?.(audio, controller.signal) : null;
+        if (own !== turn) return;
+        pending = null;
         if (result && !result.ok) events.onError(result.code);
-        else if (result?.text.trim()) events.onTurn(result.text.trim());
-        else events.onQuiet();
+        else {
+            const text = withoutEcho(result?.text.trim() ?? "", echo);
+            if (!text || isOnlyWait(text) || (echo && !isInterruption(text, true))) events.onQuiet();
+            else events.onTurn(text);
+        }
     };
-    return {
-        listen() {
-            off();
-            const own = turn;
-            void startRecording(() => void finish()).then(
-                got => {
-                    if (own !== turn) {
-                        got.cancel();
+    const start = (monitor: boolean) => {
+        off();
+        watching = monitor;
+        echo = "";
+        const own = turn;
+        const timedOut = () => {
+            if (own !== turn) return;
+            if (watching) off();
+            else void finish();
+        };
+        void startRecording(timedOut, monitor).then(
+            got => {
+                if (own !== turn) {
+                    got.cancel();
+                    return;
+                }
+                recording = got;
+                if (typeof AudioContext === "undefined") return;
+                context = new AudioContext();
+                void context.resume().catch(() => undefined);
+                analyser = listenTo(context, got.stream);
+                const silence = createSilenceWatch(options.patience());
+                let sustained = 0;
+                ticker = window.setInterval(() => {
+                    if (!analyser || context?.state !== "running") return;
+                    const level = loudness(analyser);
+                    const heard = silence(level);
+                    if (watching) {
+                        // Keep the entire beginning of an interruption. Ignore a click and short room noise.
+                        sustained = level >= 0.025 && heard === "speaking" ? sustained + TICK_MS : 0;
+                        if (sustained >= 250) {
+                            watching = false;
+                            events.onInterrupt();
+                        }
                         return;
                     }
-                    recording = got;
-                    if (typeof AudioContext === "undefined") return;
-                    context = new AudioContext();
-                    analyser = listenTo(context, got.stream);
-                    const silence = createSilenceWatch(options.patience());
-                    ticker = window.setInterval(() => {
-                        if (!analyser || context?.state !== "running") return;
-                        const heard = silence(loudness(analyser));
-                        if (heard === "done") void finish();
-                        else if (heard === "nothing") {
-                            off();
-                            events.onQuiet();
-                        }
-                    }, TICK_MS);
-                },
-                () => own === turn && events.onError("not-allowed"),
-            );
+                    if (heard === "done") void finish();
+                    else if (heard === "nothing") {
+                        off();
+                        events.onQuiet();
+                    }
+                }, TICK_MS);
+            },
+            (error: unknown) => {
+                if (own !== turn || watching) return;
+                events.onError(
+                    error instanceof Error && error.name === "NotFoundError" ? "audio-capture" : "not-allowed",
+                );
+            },
+        );
+    };
+    return {
+        listen: () => start(false),
+        watch: () => (options.local && canHearWhileSpeaking(true) ? start(true) : off()),
+        said: sentence => {
+            if (watching) echo = (echo + " " + sentence).slice(-600);
         },
-        watch: off,
-        said: () => undefined,
         finish: () => void finish(),
         close: off,
         level: () => (analyser ? Math.min(loudness(analyser) * 8, 1) : null),

@@ -4,14 +4,17 @@
 // Why a page of its own, and not a worker of each app: twelve apps on three domains share one voice service,
 // and this page can ask for shared memory (_headers), which makes the voice two to three times as fast.
 //
-//   app -> here   { devMasteryVoice: 1, type: "state" | "install" | "load" | "say" | "cancel" | "remove", … }
+//   app -> here   { devMasteryVoice: 1, type: "state" | "install" | "load" | "say" | "transcribe" | "cancel" | "remove", … }
 //   here -> app   { devMasteryVoice: 1, type: "here" | "state" | "progress" | "ready" | "said" | "failed", … }
 //                 "failed" carries an error: network, damaged, space, not_installed, slow, cancelled, engine
 //
 // Nothing that is said leaves the browser: text comes in by message and sound goes back by message.
 
 const PROTOCOL = 1;
-const CACHE = "dev-mastery-voice-v1";
+const requested = new URLSearchParams(location.search).get("model");
+const model = requested === "parakeet" || requested === "kokoro" ? requested : "supertonic";
+const manifestFile = model === "supertonic" ? "manifest.json" : model + ".json";
+const CACHE = "dev-mastery-voice-v1" + (model === "supertonic" ? "" : "-" + model);
 const SPEED_KEY = "dev-mastery-voice-speed";
 /** The model takes a few hundred MB of memory; it is put away when nobody spoke for this long. */
 const IDLE_MS = 5 * 60_000;
@@ -56,13 +59,13 @@ function readManifest() {
     manifestPromise ??= (async () => {
         const cache = await caches.open(CACHE);
         try {
-            const response = await fetch("manifest.json");
+            const response = await fetch(manifestFile);
             if (!response.ok) throw new Error(String(response.status));
-            await cache.put("manifest.json", response.clone());
+            await cache.put(manifestFile, response.clone());
             return await response.json();
         } catch {
             // Offline: what was kept with the model still describes it.
-            const kept = await cache.match("manifest.json");
+            const kept = await cache.match(manifestFile);
             if (kept) return kept.json();
             throw new VoiceError("network");
         }
@@ -103,7 +106,7 @@ async function install(onProgress) {
     const manifest = await readManifest();
     const cache = await caches.open(CACHE);
     const wanted = new Set(partsOf(manifest).map(part => new URL(part.path, self.location.href).href));
-    wanted.add(new URL("manifest.json", self.location.href).href);
+    wanted.add(new URL(manifestFile, self.location.href).href);
     // Parts of an older version go first, so an update never needs twice the space.
     for (const request of await cache.keys()) if (!wanted.has(request.url)) await cache.delete(request);
 
@@ -200,10 +203,14 @@ async function measure() {
 function load() {
     loading ??= (async () => {
         const files = await readFiles();
-        engine = new Worker("engine.js");
+        engine = new Worker(model === "supertonic" ? "engine.js" : "sherpa.js");
         const opened = new Promise((resolve, reject) => {
             waiting.set("open", { resolve, reject });
-            engine.onerror = event => reject(new VoiceError("engine", event.message));
+            engine.onerror = event => {
+                const failure = new VoiceError("engine", event.message);
+                for (const request of waiting.values()) request.reject(failure);
+                unload();
+            };
         });
         engine.onmessage = event => {
             const { type, id, ...result } = event.data;
@@ -214,9 +221,9 @@ function load() {
             else if (type === "cancelled") request?.reject(new VoiceError("cancelled"));
             else request?.resolve(result);
         };
-        engine.postMessage({ type: "open", files, threads: threads() }, Object.values(files));
+        engine.postMessage({ type: "open", model, files, threads: threads() }, Object.values(files));
         await opened;
-        steps = await measure();
+        if (model === "supertonic") steps = await measure();
         stayAwake();
     })();
     loading.catch(unload);
@@ -246,7 +253,29 @@ const handlers = {
         await load();
         return { type: "ready", steps };
     },
+    async transcribe({ id, samples }) {
+        if (
+            model !== "parakeet" ||
+            !(samples instanceof Float32Array) ||
+            !samples.length ||
+            samples.length > 16000 * 65
+        )
+            throw new VoiceError("engine");
+        await load();
+        const { text } = await work({ type: "transcribe", id, samples });
+        return { type: "transcribed", text };
+    },
     async say({ id, text, language, voice, speed }) {
+        if (
+            model === "parakeet" ||
+            typeof text !== "string" ||
+            text.length > 1000 ||
+            !Number.isInteger(voice) ||
+            voice < 0 ||
+            voice > 9 ||
+            !(speed >= 0.5 && speed <= 2)
+        )
+            throw new VoiceError("engine");
         await load();
         const { samples, sampleRate } = await work({ type: "say", id, text, language, voice, speed, steps });
         return { type: "said", samples, sampleRate };
@@ -258,7 +287,7 @@ const handlers = {
     async remove() {
         unload();
         manifestPromise = null;
-        localStorage.removeItem(SPEED_KEY);
+        if (model === "supertonic") localStorage.removeItem(SPEED_KEY);
         await caches.delete(CACHE);
         return handlers.state();
     },
@@ -285,4 +314,4 @@ self.addEventListener("message", event => {
 });
 
 // The app waits for this line before it asks anything (and gives up when it never comes).
-if (self.parent !== self) self.parent.postMessage({ devMasteryVoice: PROTOCOL, type: "here" }, "*");
+if (self.parent !== self) self.parent.postMessage({ devMasteryVoice: PROTOCOL, type: "here", model }, "*");

@@ -6,13 +6,7 @@ import { AudioLines, Check, Download, Loader2 } from "lucide-react";
 import { Button } from "@mastery/ui/button";
 
 import type { AiStringKey, AiTranslate } from "../../aiStrings";
-import {
-    checkNaturalVoice,
-    installNaturalVoice,
-    naturalVoiceSpeaks,
-    useNaturalVoiceState,
-    type NaturalVoiceError,
-} from "../../voice/naturalVoice";
+import { kokoro, kokoroSpeaks, supertonic, naturalVoiceSpeaks, type NaturalVoiceError } from "../../voice/naturalVoice";
 import { updateVoiceSettings, useVoiceSettings } from "../../voice/settings";
 
 export const NATURAL_ERRORS: Readonly<Record<NaturalVoiceError, AiStringKey>> = {
@@ -25,12 +19,6 @@ export const NATURAL_ERRORS: Readonly<Record<NaturalVoiceError, AiStringKey>> = 
 };
 
 export const megabytes = (bytes: number) => Math.round(bytes / 1e6);
-
-/** Download the natural voice and let the tutor speak with it as soon as it is there. */
-export async function downloadNaturalVoice(): Promise<void> {
-    const result = await installNaturalVoice();
-    if (result.phase === "ready") updateVoiceSettings({ engine: "natural" });
-}
 
 /** How far the download is. */
 export function NaturalProgress({ loaded, bytes, t }: { loaded: number; bytes: number; t: AiTranslate }) {
@@ -69,25 +57,31 @@ export function NaturalStarting({ t }: { t: AiTranslate }) {
 /**
  * Asks whether to download the natural voice, where somebody is about to hear the tutor. It shows itself only
  * where that makes sense: a computer that can run the voice and does not have it, a language the voice speaks,
- * and nobody who said no before. Nothing is downloaded without a yes: it is 160 MB.
+ * and nobody who said no before. Downloads require a click.
  */
 export function NaturalVoiceOffer({ language, t }: { language: string; t: AiTranslate }) {
-    const { offerDeclined } = useVoiceSettings();
-    const natural = useNaturalVoiceState();
+    const { offerDeclined, engine } = useVoiceSettings();
+    const model = kokoroSpeaks(language) ? kokoro : supertonic;
+    const natural = model.useState();
     /** Said yes here, so what becomes of it is shown here too. */
     const [accepted, setAccepted] = useState(false);
-    const wanted = naturalVoiceSpeaks(language) && !offerDeclined;
+    const wanted =
+        (kokoroSpeaks(language) || naturalVoiceSpeaks(language)) &&
+        !offerDeclined &&
+        !(engine === "natural" && naturalVoiceSpeaks(language));
     useEffect(() => {
-        if (wanted) void checkNaturalVoice();
-    }, [wanted]);
+        if (wanted) void model.check();
+    }, [wanted, model]);
 
     const { phase } = natural;
     const busy = phase === "downloading" || phase === "starting";
     if (!(phase === "downloading" || (accepted ? phase !== "unsupported" : wanted && phase === "absent"))) return null;
 
-    const download = () => {
+    const download = async () => {
         setAccepted(true);
-        void downloadNaturalVoice();
+        const result = await model.install();
+        if (result.phase === "ready")
+            updateVoiceSettings({ engine: model === kokoro || engine === "kokoro" ? "kokoro" : "natural" });
     };
     return (
         <section className="border-gm-gold-edge bg-gm-deep space-y-2.5 rounded-2xl border-2 p-3" aria-live="polite">
@@ -103,7 +97,7 @@ export function NaturalVoiceOffer({ language, t }: { language: string; t: AiTran
                     </h4>
                     {(phase === "absent" || busy) && (
                         <p className="text-gm-ink-soft text-xs leading-relaxed">
-                            {busy ? t("offerLoading") : t("offerText")}
+                            {model === kokoro ? "Kokoro" : "Supertonic 3"} · {busy ? t("offerLoading") : t("offerText")}
                         </p>
                     )}
                 </div>

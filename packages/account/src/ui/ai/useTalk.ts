@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { AI_SESSION_TURNS, type AiSessionKind } from "../../ai";
+import { AI_SESSION_TURNS, type AiSessionKind, type InterviewSetup } from "../../ai";
 import { RECOGNITION_FALLBACK_ERRORS } from "../../speech";
 import { canHear, canHearWhileSpeaking, openEar, type Ear, type EarEvents } from "../../voice/ear";
 import { detectLanguage, languageName } from "../../voice/languages";
+import { parakeet, parakeetUnderstands, transcribeLocally } from "../../voice/naturalVoice";
+import { useVoiceSettings } from "../../voice/settings";
 import { createSpeaker, primeSpeech, stopSpeaking, type Speaker } from "../../voice/speaker";
 import type { Conversation, SendOptions, SendResult } from "./useConversation";
 import type { Tutor } from "./useTutor";
@@ -25,7 +27,7 @@ export interface Talk {
     /** What the learner said last. */
     heard: string;
     notice: string | null;
-    begin(purpose: Purpose): void;
+    begin(purpose: Purpose, interview?: InterviewSetup): void;
     /** The big button: done speaking, interrupt, or go on, depending on the phase. */
     tap(): void;
     end(): void;
@@ -40,14 +42,23 @@ const PATIENCE = { chat: 1, session: 1.6 } as const;
  * A conversation by voice: listening, thinking, speaking, and listening again. The learner can take the word
  * at any time; then the tutor stops and remembers how much of its answer was heard.
  */
-export function useTalk(tutor: Tutor, conversation: Conversation, language: string, active: boolean): Talk {
+export function useTalk(
+    tutor: Tutor,
+    conversation: Conversation,
+    language: string,
+    active: boolean,
+    autoLanguage = false,
+): Talk {
     const { t, trial } = tutor;
+    const local = useVoiceSettings().parakeet && !trial;
+    const [usingParakeet, setUsingParakeet] = useState(false);
     const [running, setRunning] = useState(false);
     const [phase, setPhase] = useState<Phase>("idle");
     const [caption, setCaption] = useState("");
     const [heard, setHeard] = useState("");
     const [notice, setNotice] = useState<string | null>(null);
     const ear = useRef<Ear | null>(null);
+    const voiceLanguage = useRef(language);
     const speaker = useRef<Speaker | null>(null);
     /** The sentences of this answer that were said. */
     const said = useRef<string[]>([]);
@@ -87,6 +98,7 @@ export function useTalk(tutor: Tutor, conversation: Conversation, language: stri
     /** Say an answer while it arrives, then listen for the reply. */
     const converse = async (ask: (options: SendOptions) => Promise<SendResult | null>, last: boolean) => {
         const conversing = ear.current;
+        const spoken = voiceLanguage.current;
         stopSpeaking();
         setNotice(null);
         setCaption("");
@@ -95,7 +107,7 @@ export function useTalk(tutor: Tutor, conversation: Conversation, language: stri
         said.current = [];
         let text = "";
         const own = createSpeaker(
-            language,
+            spoken,
             {
                 onSentence: sentence => {
                     if (speaker.current !== own) return;
@@ -110,8 +122,8 @@ export function useTalk(tutor: Tutor, conversation: Conversation, language: stri
                     if (last) end();
                     else if (finished && said.current.length) listen();
                     else {
-                        const spoken = languageName(detectLanguage(text, language));
-                        rest(said.current.length ? null : t("browserNone", { language: spoken }));
+                        const name = languageName(detectLanguage(text, spoken));
+                        rest(said.current.length ? null : t("browserNone", { language: name }));
                     }
                 },
             },
@@ -120,7 +132,7 @@ export function useTalk(tutor: Tutor, conversation: Conversation, language: stri
         speaker.current = own;
         const result = await ask({
             spoken: true,
-            language,
+            language: spoken,
             onDelta: delta => {
                 text += delta;
                 if (speaker.current === own) own?.push(delta);
@@ -140,7 +152,7 @@ export function useTalk(tutor: Tutor, conversation: Conversation, language: stri
 
     /** The learner takes the word. */
     const interrupt = () => {
-        if (said.current.length) conversation.interrupted(said.current.join(" "));
+        if (speaker.current) conversation.interrupted(said.current.slice(0, -1).join(" "));
         said.current = [];
         quiet();
         conversation.stop();
@@ -163,7 +175,8 @@ export function useTalk(tutor: Tutor, conversation: Conversation, language: stri
         onInterrupt: interrupt,
         onQuiet: () => rest(t("tapToTalk")),
         onError: code => {
-            if (code === "not-allowed") rest(t("errorMic"));
+            if (code === "local_stt") rest(t("localError"));
+            else if (code === "not-allowed") rest(t("errorMic"));
             else if (code === "audio-capture") rest(t("errorNoMic"));
             else if (code === "broken" || RECOGNITION_FALLBACK_ERRORS.has(code)) rest(t("errorDictation"));
             else rest(tutor.errorText(code));
@@ -173,7 +186,13 @@ export function useTalk(tutor: Tutor, conversation: Conversation, language: stri
     const latest = useRef({ events, conversation });
     latest.current = { events, conversation };
 
-    const begin = (purpose: Purpose) => {
+    const begin = (purpose: Purpose, interview?: InterviewSetup) => {
+        if (conversation.busy || (purpose !== "free" && !conversation.session && !tutor.affordable("session"))) return;
+        const spoken = conversation.session?.interview?.language ?? interview?.language ?? language;
+        const useLocal = local && parakeetUnderstands(spoken);
+        setUsingParakeet(useLocal);
+        if (useLocal) void parakeet.start();
+        voiceLanguage.current = spoken;
         primeSpeech();
         setNotice(null);
         setHeard("");
@@ -181,9 +200,15 @@ export function useTalk(tutor: Tutor, conversation: Conversation, language: stri
         ear.current?.close();
         ear.current = openEar(
             {
-                language,
+                language: spoken,
                 patience: () => PATIENCE[latest.current.conversation.session ? "session" : "chat"],
-                transcribe: trial ? null : audio => tutor.transcribe(audio, language),
+                preferTranscription: autoLanguage || useLocal,
+                local: useLocal,
+                transcribe: useLocal
+                    ? transcribeLocally
+                    : trial
+                      ? null
+                      : (audio, signal) => tutor.transcribe(audio, autoLanguage ? null : spoken, signal),
             },
             {
                 onWords: text => latest.current.events.onWords(text),
@@ -195,7 +220,7 @@ export function useTalk(tutor: Tutor, conversation: Conversation, language: stri
             },
         );
         if (conversation.session || purpose === "free") listen();
-        else void converse(options => conversation.startSession(purpose, options), false);
+        else void converse(options => conversation.startSession(purpose, { ...options, interview }), false);
     };
 
     const tap = () => {
@@ -212,7 +237,7 @@ export function useTalk(tutor: Tutor, conversation: Conversation, language: stri
     };
 
     const available = canHear(!trial);
-    const handsFree = useMemo(() => canHearWhileSpeaking(), []);
+    const handsFree = usingParakeet ? canHearWhileSpeaking(true) : !autoLanguage && canHearWhileSpeaking();
     const level = useCallback(
         () => (speaker.current && said.current.length ? speaker.current.level() : (ear.current?.level() ?? null)),
         [],

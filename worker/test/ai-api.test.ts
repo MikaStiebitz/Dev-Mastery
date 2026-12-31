@@ -238,6 +238,18 @@ describe.skipIf(sqlite === null)("AI tutor", () => {
         expect(count(sqlite!, "SELECT audio_seconds FROM ai_usage WHERE user_id = ?1", account.id)).toBe(3);
     });
 
+    it("rejects non-audio formats before invoking the model", async () => {
+        grantPro(account.id);
+        const reply = await call("POST", "/v1/ai/transcribe", {
+            env,
+            token: account.token,
+            raw: "a".repeat(4000),
+            headers: { "Content-Type": "text/plain" },
+        });
+        expect(reply.status).toBe(415);
+        expect(ai.calls).toHaveLength(0);
+    });
+
     it("lets Whisper find out the language itself, and helps it with the app's terms", async () => {
         grantPro(account.id);
         await call("POST", "/v1/ai/transcribe?app=git", {

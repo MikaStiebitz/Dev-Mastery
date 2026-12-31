@@ -25,6 +25,23 @@ export const SPOKEN_LANGUAGES: readonly (readonly [code: string, name: string])[
     ["ja", "日本語"],
     ["ko", "한국어"],
     ["zh", "中文"],
+    ["bg", "Български"],
+    ["cs", "Čeština"],
+    ["da", "Dansk"],
+    ["el", "Ελληνικά"],
+    ["et", "Eesti"],
+    ["fi", "Suomi"],
+    ["hr", "Hrvatski"],
+    ["hu", "Magyar"],
+    ["id", "Bahasa Indonesia"],
+    ["lt", "Lietuvių"],
+    ["lv", "Latviešu"],
+    ["mt", "Malti"],
+    ["ro", "Română"],
+    ["sk", "Slovenčina"],
+    ["sl", "Slovenščina"],
+    ["sv", "Svenska"],
+    ["vi", "Tiếng Việt"],
 ];
 
 /** What the tutor says when somebody tries out its voice, in each of them. */
@@ -46,6 +63,23 @@ export const GREETINGS: Readonly<Record<string, string>> = {
     ja: "こんにちは！あなたの先生です。今日は何を学びたいですか？",
     ko: "안녕하세요! 저는 당신의 튜터예요. 오늘은 무엇을 배우고 싶나요?",
     zh: "你好！我是你的导师。今天想学什么？",
+    bg: "Здравей! Аз съм твоят учител. Какво искаш да научиш днес?",
+    cs: "Ahoj! Jsem tvůj tutor. Co se chceš dnes naučit?",
+    da: "Hej! Jeg er din tutor. Hvad vil du gerne lære i dag?",
+    el: "Γεια σου! Είμαι ο βοηθός σου. Τι θέλεις να μάθεις σήμερα;",
+    et: "Tere! Olen sinu juhendaja. Mida soovid täna õppida?",
+    fi: "Hei! Olen tutorisi. Mitä haluaisit oppia tänään?",
+    hr: "Bok! Ja sam tvoj tutor. Što želiš danas naučiti?",
+    hu: "Szia! Én vagyok a mentorod. Mit szeretnél ma tanulni?",
+    id: "Halo! Aku tutormu. Apa yang ingin kamu pelajari hari ini?",
+    lt: "Labas! Aš tavo mokytojas. Ką šiandien norėtum išmokti?",
+    lv: "Sveiki! Es esmu tavs skolotājs. Ko tu gribi šodien iemācīties?",
+    mt: "Bongu! Jien it-tutur tiegħek. Xi tixtieq titgħallem illum?",
+    ro: "Salut! Sunt tutorele tău. Ce ai vrea să înveți astăzi?",
+    sk: "Ahoj! Som tvoj tútor. Čo sa chceš dnes naučiť?",
+    sl: "Živjo! Sem tvoj mentor. Kaj bi se rad danes naučil?",
+    sv: "Hej! Jag är din handledare. Vad vill du lära dig idag?",
+    vi: "Xin chào! Mình là gia sư của bạn. Hôm nay bạn muốn học gì?",
 };
 
 export const baseLanguage = (code: string): string => code.toLowerCase().split(/[-_]/)[0] ?? "";
@@ -67,6 +101,21 @@ const COMMON_WORDS: Readonly<Record<string, ReadonlySet<string>>> = Object.fromE
         pl: "jest nie to na jak co do się czy ale dla tego twój który możesz w z i",
         pt: "os as não uma que com para em se como você seu está mas mais do da no na é um ao",
         tr: "ve bir bu ne için ile değil mi nasıl da de var çok sen olarak daha gibi ama hangi",
+        cs: "jsem jsme jsou není když jestli příklad můžeš který které tvoje dnes chceš",
+        da: "jeg ikke hvad hvordan noget skulle også vælge gerne meget måske hvilken",
+        et: "olen oled mida kuidas miks selle meie teie või ning õppida",
+        fi: "olen olet mitä miten jonka kanssa tästä mutta koska haluaisit tänään",
+        hr: "jesam što želiš danas naučiti kako zašto možeš može tvoj također",
+        hu: "vagyok vagy mit hogyan azért hogy igen lehet kell szeretnél tanulni",
+        id: "aku kamu yang ini itu apa bagaimana dengan untuk ingin belajar hari",
+        lt: "aš tavo ką kaip kodėl šiandien norėtum išmokti gali galima kuri",
+        lv: "es tavs tu ko kā kāpēc šodien iemācīties varētu vēlies",
+        mt: "jien tiegħek illum tixtieq titgħallem għaliex kif biex meta din jew",
+        ro: "sunt tău ce cum este vrei înveți astăzi pentru dacă și cumva",
+        sk: "som tvoj čo ako prečo dnes naučiť chceš keď ktorá môžeš",
+        sl: "sem tvoj kaj kako zakaj danes lahko želiš hočeš naučil mogoče",
+        sv: "jag är inte vad hur något också gärna vilken skulle dig idag",
+        vi: "mình bạn của muốn học hôm nay gì trong được không với như nào",
     }).map(([language, words]) => [language, new Set(words.split(" "))]),
 );
 
@@ -78,9 +127,14 @@ function scriptLanguage(text: string): string | null {
     if (share(/[\u3040-\u30ff]/g) > 0.1) return "ja";
     if (share(/[\uac00-\ud7af]/g) > 0.3) return "ko";
     if (share(/[\u4e00-\u9fff]/g) > 0.3) return "zh";
+    if (share(/\p{Script=Greek}/gu) > 0.3) return "el";
     if (share(/[\u0900-\u097f]/g) > 0.3) return "hi";
     if (share(/[\u0600-\u06ff]/g) > 0.3) return /[پچژگک]/.test(text) ? "fa" : "ar";
-    if (share(/[\u0400-\u04ff]/g) > 0.3) return /[іїєґ]/i.test(text) ? "uk" : "ru";
+    if (share(/[\u0400-\u04ff]/g) > 0.3) {
+        if (/[іїєґ]/i.test(text)) return "uk";
+        if (/(?:^|[^\p{L}])(?:здравей|съм|какво|твоят|днес)(?=$|[^\p{L}])/iu.test(text)) return "bg";
+        return "ru";
+    }
     return null;
 }
 
